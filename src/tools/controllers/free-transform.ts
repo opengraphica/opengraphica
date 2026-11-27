@@ -17,7 +17,7 @@ import historyStore from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import workingFileStore, {
     getAllSizableLayerBoundingPoints, getLayerBoundingPoints, getCanvasRenderingContext2DSettings,
-    getLayerById, visibleLayerIds
+    getLayerById, visibleLayerIds, getLayersByType, layerOrder
 } from '@/store/working-file';
 
 import { DecomposedMatrix, decomposeMatrix } from '@/lib/dom-matrix';
@@ -29,6 +29,7 @@ import { isShiftKeyPressed } from '@/lib/keyboard';
 import { clockwiseAngle2d, pointDistance2d } from '@/lib/math';
 import { AsyncCallbackQueue } from '@/lib/timing';
 import { textMetaDefaults } from '@/lib/text-common';
+import { calculateTextPlacement } from '@/lib/text-render';
 import { dismissTutorialNotification, scheduleTutorialNotification, waitForNoOverlays } from '@/lib/tutorial';
 
 import { CreateNewLayersFromSelectionAction } from '@/actions/create-new-layers-from-selection';
@@ -1089,6 +1090,21 @@ export default class CanvasFreeTransformController extends BaseCanvasMovementCon
             resultPixelTest: undefined,
         };
         drawWorkingFileToCanvas2d(workingCanvas, ctx, { initialTransform, selectionTest });
+        for (const textLayer of getLayersByType<WorkingFileTextLayer>('text')) {
+            if (selectionTest.resultId != null && layerOrder.value[textLayer.id] < layerOrder.value[selectionTest.resultId]) continue;
+            const lineDirection = textLayer.data.lineDirection;
+            const isHorizontal = ['ltr', 'rtl'].includes(lineDirection);
+            const textPlacement = calculateTextPlacement(textLayer.data, {
+                wrapSize: isHorizontal ? textLayer.width : textLayer.height,
+            });
+            const layerSpacePoint = viewTransformPoint.matrixTransform(textLayer.transform.inverse());
+            if (
+                layerSpacePoint.x > textPlacement.left && layerSpacePoint.x < textPlacement.right
+                && layerSpacePoint.y > textPlacement.top && layerSpacePoint.y < textPlacement.bottom
+            ) {
+                selectionTest.resultId = textLayer.id;
+            }
+        }
         return selectionTest.resultId != null ? selectionTest.resultId : null;
     }
 
