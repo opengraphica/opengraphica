@@ -1,140 +1,178 @@
 {
     "brightness": {
         "name": "layerFilter.brightness.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "chroma": {
         "name": "layerFilter.chroma.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "colorBlindness": {
         "name": "layerFilter.colorBlindness.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "contrast": {
         "name": "layerFilter.contrast.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "gradientMap": {
         "name": "layerFilter.gradientMap.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "grayscale": {
         "name": "layerFilter.grayscale.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "hue": {
         "name": "layerFilter.hue.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "negative": {
         "name": "layerFilter.negative.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
     "whiteBalance": {
         "name": "layerFilter.whiteBalance.name",
-        "group": "color"
+        "group": "color",
+        "isSafeForGroupLayer": true
     },
 
     "instagram1997": {
         "name": "layerFilter.instagram1997.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramAden": {
         "name": "layerFilter.instagramAden.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramClarendon": {
         "name": "layerFilter.instagramClarendon.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramGingham": {
         "name": "layerFilter.instagramGingham.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramInkwell": {
         "name": "layerFilter.instagramInkwell.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramLofi": {
         "name": "layerFilter.instagramLofi.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramToaster": {
         "name": "layerFilter.instagramToaster.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
     "instagramXpro2": {
         "name": "layerFilter.instagramXpro2.name",
-        "group": "instagramFilter"
+        "group": "instagramFilter",
+        "isSafeForGroupLayer": true
     },
 
     "gaussianBlur": {
         "name": "layerFilter.gaussianBlur.name",
-        "group": "blur"
+        "group": "blur",
+        "isSafeForGroupLayer": false
     },
     "monteCarloBlur": {
         "name": "layerFilter.monteCarloBlur.name",
-        "group": "blur"
+        "group": "blur",
+        "isSafeForGroupLayer": false
     },
     "pixelize": {
         "name": "layerFilter.pixelize.name",
-        "group": "blur"
+        "group": "blur",
+        "isSafeForGroupLayer": false
     },
     "tiltShiftBlur": {
         "name": "layerFilter.tiltShiftBlur.name",
-        "group": "blur"
+        "group": "blur",
+        "isSafeForGroupLayer": false
     },
     "zoomBlur": {
         "name": "layerFilter.zoomBlur.name",
-        "group": "blur"
+        "group": "blur",
+        "isSafeForGroupLayer": false
     },
 
     "cylinderBend": {
         "name": "layerFilter.cylinderBend.name",
-        "group": "distort"
+        "group": "distort",
+        "isSafeForGroupLayer": true
     },
     "emboss": {
         "name": "layerFilter.emboss.name",
-        "group": "distort"
+        "group": "distort",
+        "isSafeForGroupLayer": true
+    },
+    "newsprint": {
+        "name": "layerFilter.newsprint.name",
+        "group": "distort",
+        "isSafeForGroupLayer": true
     },
     "shapeMask": {
         "name": "layerFilter.shapeMask.name",
-        "group": "distort"
+        "group": "distort",
+        "isSafeForGroupLayer": true
     },
     "whirlPinch": {
         "name": "layerFilter.whirlPinch.name",
-        "group": "distort"
+        "group": "distort",
+        "isSafeForGroupLayer": true
     },
 
     "dropShadow": {
         "name": "layerFilter.dropShadow.name",
-        "group": "lightShadow"
+        "group": "lightShadow",
+        "isSafeForGroupLayer": false
     },
     "highlightBloom": {
         "name": "layerFilter.highlightBloom.name",
-        "group": "lightShadow"
+        "group": "lightShadow",
+        "isSafeForGroupLayer": false
     },
     "mechanicalVignette": {
         "name": "layerFilter.mechanicalVignette.name",
-        "group": "lightShadow"
+        "group": "lightShadow",
+        "isSafeForGroupLayer": true
     },
     "naturalVignette": {
         "name": "layerFilter.naturalVignette.name",
-        "group": "lightShadow"
+        "group": "lightShadow",
+        "isSafeForGroupLayer": true
     },
 
     "filmGrain": {
         "name": "layerFilter.filmGrain.name",
-        "group": "noise"
+        "group": "noise",
+        "isSafeForGroupLayer": true
     },
     "spread": {
         "name": "layerFilter.spread.name",
-        "group": "noise"
+        "group": "noise",
+        "isSafeForGroupLayer": true
     },
 
     "radialSpeedLines": {
         "name": "layerFilter.radialSpeedLines.name",
-        "group": "artistic"
+        "group": "artistic",
+        "isSafeForGroupLayer": true
     }
 }
