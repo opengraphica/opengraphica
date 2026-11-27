@@ -80,18 +80,22 @@ export default store;
 
 export const visibleLayerIds = ref(new Set<number>());
 
+export const layerOrder = ref<Record<number, number>>({}); // layerId -> order
+
 export function calculateLayerOrder(parent?: WorkingFileLayer<ColorModel>[], order: number = 0): number {
     let isStart = false;
     if (!parent) {
         parent = store.get('layers');
         visibleLayerIds.value.clear();
         isStart = true;
+        layerOrder.value = {};
     }
     for (const layer of parent) {
         if (layer.visible) {
             visibleLayerIds.value.add(layer.id);
         }
         appEmitter.emit('app.workingFile.layerReordered', { layer: layer as never, order });
+        layerOrder.value[layer.id] = order;
         order++;
         if (layer.type === 'group') {
             order = calculateLayerOrder((layer as WorkingFileGroupLayer<ColorModel>).layers, order);
