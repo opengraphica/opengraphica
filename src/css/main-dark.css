@@ -8615,6 +8615,9 @@ body.og-full-page .opengraphica {
 .opengraphica .og-button--round.og-button--small {
   --og-button-border-radius: 2rem;
 }
+.opengraphica .og-button--darker {
+  --og-button-base-background: var(--og-button-darker-background);
+}
 .opengraphica .og-button--primary {
   --og-button-background: var(--og-button-primary-background);
   --og-button-color: var(--og-button-primary-color);
@@ -8660,9 +8663,9 @@ body.og-full-page .opengraphica {
   --og-button-hover-color: var(--og-button-danger-hover-color);
 }
 .opengraphica .og-button--color-swatch {
-  background-image: url("../images/transparency-bg.png");
+  background: var(--og-surface-100);
   position: relative;
-  border-color: var(--og-button-swatch-background);
+  border: 1px solid var(--og-surface-100);
   color: var(--og-button-swatch-color);
   overflow: hidden;
 }
@@ -8673,11 +8676,27 @@ body.og-full-page .opengraphica {
   bottom: 0;
   left: 0;
   right: 0;
+  border-radius: 100%;
+  background-image: url("../images/transparency-bg.png");
+}
+.opengraphica .og-button--color-swatch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
   background: var(--og-button-swatch-background);
 }
+.opengraphica .og-button--color-swatch:active {
+  transform: scale(1);
+}
+.opengraphica .og-button--color-swatch .og-button__label {
+  z-index: 1;
+}
 .opengraphica .og-button--color-swatch:hover:not(:disabled) {
-  background-image: url("../images/transparency-bg.png");
-  border-color: var(--og-button-swatch-background);
+  background: var(--og-surface-100);
+  border-color: var(--og-surface-100);
   color: var(--og-button-swatch-color);
 }
 .opengraphica .og-button-group {
@@ -8849,6 +8868,7 @@ body.og-full-page .opengraphica {
 .opengraphica .og-color-picker-preview {
   display: inline-flex;
   flex-direction: row;
+  min-height: 2.5rem;
 }
 .opengraphica .og-color-picker-preview .og-color-picker-preview__color {
   display: block;
@@ -8856,11 +8876,9 @@ body.og-full-page .opengraphica {
   position: relative;
   height: 100%;
   width: 3rem;
-  background-image: url("../images/transparency-bg.png");
-  background-repeat: repeat;
   border: 1px solid var(--el-border-color);
   border-right: none;
-  border-radius: var(--el-border-radius-base) 0 0 var(--el-border-radius-base);
+  border-radius: 0.5rem 0 0 0.5rem;
   overflow: hidden;
   --preview-color: #ffffff;
 }
@@ -8871,14 +8889,64 @@ body.og-full-page .opengraphica {
   bottom: 0;
   left: 0;
   right: 0;
+  background-image: url("../images/transparency-bg.png");
+  background-repeat: repeat;
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+.opengraphica .og-color-picker-preview .og-color-picker-preview__color:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
   background: var(--preview-color);
 }
-.opengraphica .og-color-picker-preview .og-color-picker-preview__color + .el-input {
+.opengraphica .og-color-picker-preview .el-input {
   height: 100%;
 }
-.opengraphica .og-color-picker-preview .og-color-picker-preview__color + .el-input > .el-input__wrapper {
+.opengraphica .og-color-picker-preview .el-input + .el-input > .el-input__wrapper {
+  border-left: 0;
+}
+.opengraphica .og-color-picker-preview .el-input > .el-input__wrapper {
+  border-radius: 0;
   height: 100%;
+}
+.opengraphica .og-color-picker-preview .el-input:last-child > .el-input__wrapper {
   border-radius: 0 var(--el-input-border-radius, var(--el-border-radius-base)) var(--el-input-border-radius, var(--el-border-radius-base)) 0;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-red .el-input__wrapper, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-green .el-input__wrapper, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-blue .el-input__wrapper, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-lightness .el-input__wrapper, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-chroma .el-input__wrapper, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-hue .el-input__wrapper {
+  --el-input-border-color: transparent;
+  position: relative;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-red .el-input__wrapper::before, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-green .el-input__wrapper::before, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-blue .el-input__wrapper::before, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-lightness .el-input__wrapper::before, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-chroma .el-input__wrapper::before, .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-hue .el-input__wrapper::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.125rem;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-red .el-input__wrapper::before {
+  background: #B9000A;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-green .el-input__wrapper::before {
+  background: #2EB600;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-blue .el-input__wrapper {
+  border-radius: 0 var(--el-input-border-radius, var(--el-border-radius-base)) 0 0;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-blue .el-input__wrapper::before {
+  background: #0050BA;
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-lightness .el-input__wrapper::before {
+  background: linear-gradient(90deg in oklab, #000000 0%, #FFFFFF 100%);
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-chroma .el-input__wrapper::before {
+  background: linear-gradient(90deg in oklab, var(--zero-chroma, #000000) 0%, var(--full-chroma, #FF0000) 100%);
+}
+.opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-hue .el-input__wrapper::before {
+  background: linear-gradient(90deg in oklab, oklch(70% 0.18 0deg), oklch(70% 0.18 45deg), oklch(70% 0.18 90deg), oklch(70% 0.18 135deg), oklch(70% 0.18 180deg), oklch(70% 0.18 225deg), oklch(70% 0.18 270deg), oklch(70% 0.18 315deg), oklch(70% 0.18 360deg));
 }
 .opengraphica .og-color-picker-gradient {
   position: relative;
@@ -28385,6 +28453,7 @@ body.og-full-page .opengraphica {
   --og-button-base-focus-outline-color: var(--og-primary-600);
   --og-button-base-pressed-background: var(--og-primary-500);
   --og-button-base-pressed-color: var(--og-surface-900);
+  --og-button-darker-background: var(--og-surface-700);
   --og-button-primary-background: var(--og-primary-500);
   --og-button-primary-border-color: var(--og-primary-500);
   --og-button-primary-color: var(--og-surface-900);

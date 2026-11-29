@@ -118,7 +118,7 @@
                     <el-popover
                         v-model:visible="presetSettingsVisibility[presetIndex]"
                         trigger="click"
-                        popper-class="p-0"
+                        popper-class="p-0!"
                     >
                         <template #reference>
                             <el-button type="primary" link :aria-label="t('toolbar.drawGradient.stopDialog.presetSettings')">

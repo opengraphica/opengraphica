@@ -9,6 +9,8 @@
     --og-button-base-pressed-background: var(--og-primary-500);
     --og-button-base-pressed-color: var(--og-surface-900);
 
+    --og-button-darker-background: var(--og-surface-50);
+
     --og-button-primary-background: var(--og-primary-500);
     --og-button-primary-border-color: var(--og-primary-500);
     --og-button-primary-color: var(--og-surface-0);
@@ -36,6 +38,8 @@
     --og-button-base-focus-outline-color: var(--og-primary-600);
     --og-button-base-pressed-background: var(--og-primary-500);
     --og-button-base-pressed-color: var(--og-surface-900);
+
+    --og-button-darker-background: var(--og-surface-700);
 
     --og-button-primary-background: var(--og-primary-500);
     --og-button-primary-border-color: var(--og-primary-500);
@@ -171,7 +175,7 @@
             outline-offset: 0;
         }
     }
-    
+
     .og-button--small {
         --og-button-border-radius: var(--og-border-radius-medium);
 
@@ -210,6 +214,10 @@
         &.og-button--small {
             --og-button-border-radius: 2rem;
         }
+    }
+
+    .og-button--darker {
+        --og-button-base-background: var(--og-button-darker-background);
     }
 
     .og-button--primary {
@@ -267,9 +275,9 @@
     }
 
     .og-button--color-swatch {
-        background-image: url("../images/transparency-bg.png");
+        background: var(--og-surface-100);
         position: relative;
-        border-color: var(--og-button-swatch-background);
+        border: 1px solid var(--og-surface-100);
         color: var(--og-button-swatch-color);
         overflow: hidden;
 
@@ -280,12 +288,31 @@
             bottom: 0;
             left: 0;
             right: 0;
+            border-radius: 100%;
+            background-image: url("../images/transparency-bg.png");
+        }
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
             background: var(--og-button-swatch-background);
         }
 
+        &:active {
+            transform: scale(1);
+        }
+
+        .og-button__label {
+            z-index: 1;
+        }
+
         &:hover:not(:disabled) {
-            background-image: url("../images/transparency-bg.png");
-            border-color: var(--og-button-swatch-background);
+            background: var(--og-surface-100);
+            border-color: var(--og-surface-100);
             color: var(--og-button-swatch-color);
         }
     }

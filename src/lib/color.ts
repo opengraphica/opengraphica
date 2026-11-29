@@ -143,6 +143,14 @@ export function colorToRgba(color: Partial<ColorModel>, colorModelName: ColorMod
             return newColor;
         }
         return color as RGBAColor;
+    } else if (colorModelName === 'laba') {
+        const newColor = linearSrgbaToSrgba(oklabToLinearSrgba(color));
+        newColor.conversionSpace = conversionSpace;
+        return newColor;
+    } else if (colorModelName === 'lcha') {
+        const newColor = linearSrgbaToSrgba(oklabToLinearSrgba(lchaToLaba(color)));
+        newColor.conversionSpace = conversionSpace;
+        return newColor;
     } else {
         return color as RGBAColor;
     }
@@ -226,6 +234,17 @@ export function colorToHsva(color: Partial<ColorModel>, colorModelName: ColorMod
         return color as HSVAColor;
     } else {
         return color as HSVAColor;
+    }
+}
+
+export function colorToLcha(color: Partial<ColorModel>, colorModelName: ColorModelName, colorConversionSpace?: ColorConversionSpace): LCHAColor {
+    const conversionSpace = colorConversionSpace ?? color.conversionSpace ?? 'srgb';
+    if (colorModelName === 'rgba') {
+        const newColor = labaToLcha(linearSrgbaToOklab(srgbaToLinearSrgba(color)));
+        newColor.conversionSpace = conversionSpace;
+        return newColor;
+    } else {
+        return color as LCHAColor;
     }
 }
 

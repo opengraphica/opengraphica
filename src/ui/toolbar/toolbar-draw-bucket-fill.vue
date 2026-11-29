@@ -146,7 +146,7 @@ import OgPopover from '@/ui/element/popover.vue';
 import FloatingDock from '@/ui/dock/floating-dock.vue';
 
 import appEmitter from '@/lib/emitter';
-import { colorToHsla } from '@/lib/color';
+import { colorToLcha } from '@/lib/color';
 
 import type { RGBAColor } from '@/types';
 
@@ -217,7 +217,7 @@ const colorPaletteCount = computed<number>({
 const colorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return colorPalette.value.map((color) => {
         return {
-            isLight: colorToHsla(color, 'rgba').l > 0.6,
+            isLight: colorToLcha(color, 'rgba').l > 0.65,
             color,
         }
     });

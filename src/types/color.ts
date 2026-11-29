@@ -6,6 +6,7 @@ export interface GenericColor {
     is: 'color';
     style: string; // CSS or canvas style statement that takes the conversion of image color space to the screen color space into account.
     conversionSpace?: ColorConversionSpace;
+    name?: string;
 }
 
 export interface RGBAColor extends GenericColor {

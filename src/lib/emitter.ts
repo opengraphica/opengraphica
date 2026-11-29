@@ -69,6 +69,7 @@ interface AppEmitterEvents {
     };
     'app.workingFile.notifyImageLoadedFromClipboard': undefined;
     'app.workingFile.notifyImageLoadedFromDragAndDrop': undefined;
+    'editor.dialog.delete': undefined;
     'editor.history.beforeStep': {
         trigger: 'do' | 'undo' | 'redo';
     };

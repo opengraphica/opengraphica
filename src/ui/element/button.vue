@@ -20,6 +20,10 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    darker: {
+        type: Boolean,
+        default: false,
+    },
     disabled: {
         type: Boolean,
         default: false,
@@ -74,6 +78,7 @@ const emit = defineEmits<{
 const classList = computed(() => {
     return [
         props.danger ? 'og-button--danger' : undefined,
+        props.darker ? 'og-button--darker' : undefined,
         props.icon ? 'og-button--icon' : undefined,
         props.outline ? 'og-button--outline' : undefined,
         props.primary ? 'og-button--primary' : undefined,
