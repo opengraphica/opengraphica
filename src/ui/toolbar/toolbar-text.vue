@@ -213,7 +213,7 @@ import FloatingDock from '@/ui/dock/floating-dock.vue';
 
 import defaultFontFamilies from '@/config/default-font-families.json';
 
-import { colorToHsla } from '@/lib/color';
+import { colorToLcha } from '@/lib/color';
 import appEmitter from '@/lib/emitter';
 import { textMetaDefaults } from '@/lib/text-common';
 
@@ -453,7 +453,7 @@ const fillColorPaletteCount = computed<number>({
 const fillColorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return fillColorPalette.value.map((color) => {
         return {
-            isLight: colorToHsla(color, 'rgba').l > 0.6,
+            isLight: colorToLcha(color, 'rgba').l > 0.65,
             color,
         }
     });

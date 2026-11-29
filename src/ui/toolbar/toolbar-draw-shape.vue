@@ -285,7 +285,7 @@ import FloatingDock from '@/ui/dock/floating-dock.vue';
 import { ConvertVectorShapesToPathsAction } from '@/actions/convert-vector-shapes-to-paths';
 
 import appEmitter from '@/lib/emitter';
-import { colorToHsla } from '@/lib/color';
+import { colorToLcha } from '@/lib/color';
 
 import { BundleAction } from '@/actions/bundle';
 import historyStore from '@/store/history';
@@ -376,7 +376,7 @@ const fillShowColorPaletteSettings = ref<boolean>(false);
 const fillColorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return colorPalette.value.map((color) => {
         return {
-            isLight: colorToHsla(color, 'rgba').l > 0.6,
+            isLight: colorToLcha(color, 'rgba').l > 0.65,
             color,
         }
     });
@@ -453,7 +453,7 @@ const strokeShowColorPaletteSettings = ref<boolean>(false);
 const strokeColorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return colorPalette.value.map((color) => {
         return {
-            isLight: colorToHsla(color, 'rgba').l > 0.6,
+            isLight: colorToLcha(color, 'rgba').l > 0.65,
             color,
         }
     });

@@ -73,7 +73,7 @@ const popover = ref<HTMLDivElement>();
 const floatingArrow = ref<HTMLDivElement>();
 const zIndex = ref<string | undefined>();
 
-const { floatingStyles, middlewareData, placement } = useFloating(
+const { floatingStyles, middlewareData, placement, update } = useFloating(
     computed(() => props.reference),
     popover,
     {
@@ -130,5 +130,9 @@ function hideIfClickedOutsidePopover(event: PointerEvent) {
         emit('update:visible', false);
     }
 }
+
+defineExpose({
+    updatePlacement: update,
+})
 
 </script>

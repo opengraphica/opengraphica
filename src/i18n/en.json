@@ -216,8 +216,31 @@
     "dock": {
         "colorPicker": {
             "title": "Color Picker",
+            "colorModel": "Color Model",
+            "colorModelOption": {
+                "hex": "Hex",
+                "rgb": "RGB",
+                "lch": "LCH"
+            },
+            "red": "Red",
+            "green": "Green",
+            "blue": "Blue",
+            "lightness": "Lightness",
+            "chroma": "Chroma",
+            "hue": "Hue",
             "pickColorFromImage": "Pick Color From Image",
-            "hexCode": "Hex Code"
+            "hexCode": "Hex Code",
+            "displayOptions": "Display Options",
+            "favoriteColors": "Favorite Colors",
+            "favoriteColorButton": "Select Color",
+            "addFavoriteColor": "Add Favorite Color",
+            "removeFavoriteColor": "Remove Selected Favorite Color",
+            "importPalette": "Import Palette",
+            "exportPalette": "Export Palette",
+            "importPaletteError": {
+                "title": "Import Error",
+                "message": "An error occurred when importing the palette file. It could be corrupted, or have the wrong file extension."
+            }
         },
         "layers": {
             "title": "Layers",
@@ -1281,6 +1304,22 @@
                 "stuckiSerpentine": "Stucki (serpentine)"
             }
         },
+        "fileExportPalette": {
+            "title": "Export Palette",
+            "noColors": "There are no favorited colors to export.",
+            "fileName": "File Name",
+            "fileType": "File Type",
+            "fileTypeOption": {
+                "aco": "Photoshop Swatches (.aco)",
+                "act": "Adobe Color Table (.act)",
+                "ase": "Adobe Swatch Exchange (.ase)",
+                "afpalette": "Affinity Palette (.afpalette)",
+                "cps": "Clip Studio Paint Color Set (.cps)",
+                "gpl": "GIMP Palette (.gpl)",
+                "kpl": "Krita Palette (.kpl)",
+                "swatches": "Procreate Swatches (.swatches)"
+            }
+        },
         "fileNew": {
             "title": "New Image",
             "preset": "Preset",
@@ -1665,6 +1704,14 @@
                 "addFont": {
                     "name": "Add Font",
                     "description": "Add a font to the file."
+                },
+                "importPaletteFile": {
+                    "name": "Import Palette File",
+                    "descriptin": "Import a color palette exported from another program."
+                },
+                "exportPalette": {
+                    "name": "Export Palette",
+                    "description": "Export the favorite colors as a color palette for use in other programs."
                 }
             }
         },

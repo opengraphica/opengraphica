@@ -271,7 +271,7 @@ async function toBlobWithMaxFileSize(
     return bestBlob;
 }
 
-async function save(blob: Blob, fileName: string, fileHandle?: FileSystemFileHandle | null) {
+export async function save(blob: Blob, fileName: string, fileHandle?: FileSystemFileHandle | null) {
     if (window.Capacitor?.isNativePlatform()) {
         const { Directory, Filesystem } = await import('@capacitor/filesystem');
         const { default: writeBlob } = await import('capacitor-blob-writer');

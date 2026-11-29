@@ -126,6 +126,18 @@
                     "type": "ui",
                     "target": "file-add-font"
                 }
+            },
+            "importPaletteFile": {
+                "action": {
+                    "type": "function",
+                    "target": "file/import.importPaletteFile"
+                }
+            },
+            "exportPalette": {
+                "action": {
+                    "type": "ui",
+                    "target": "file-export-palette"
+                }
             }
         }
     },

@@ -161,7 +161,11 @@ module.exports = function setupConfig(config) {
                 'vue-i18n': 'vue-i18n/dist/vue-i18n.esm-bundler.js',
                 'webdav/web': path.resolve(__dirname, 'node_modules/webdav/dist/web/index.js')
             },
-            extensions: ['.js', '.mjs', '.ts', '.vue', '.json']
+            extensions: ['.js', '.mjs', '.ts', '.vue', '.json'],
+            fallback: {
+                https: false,
+                http: false,
+            }
         },
         plugins: [
             new DefinePlugin({
@@ -347,6 +351,10 @@ module.exports = function setupConfig(config) {
                     gifken: {
                         test: /[\\/]node_modules[\\/]gifken[\\/]/,
                         name: 'gifken'
+                    },
+                    jscolorengine: {
+                        test: /[\\/]node_modules[\\/]gifken[\\/]/,
+                        name: 'jscolorengine',
                     },
                     micromark: {
                         test: /[\\/]node_modules[\\/]micromark[\\/]/,

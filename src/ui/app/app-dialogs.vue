@@ -52,14 +52,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, onErrorCaptured, onMounted, onUnmounted } from 'vue';
+import { computed, defineAsyncComponent, ref, onErrorCaptured, onMounted, onUnmounted, watch } from 'vue';
 import { useI18n } from '@/i18n';
 import { checkWebUpdates } from '@/check-updates';
+
+import editorStore from '@/store/editor';
+
 import Dock from '@/ui/dock/dock.vue';
 import Module from '@/ui/module/module.vue';
-import editorStore from '@/store/editor';
+
 import ElLoading from 'element-plus/lib/components/loading/index';
+
 import appEmitter, { AppEmitterEvents } from '@/lib/emitter';
+import { hasVisibleDialogs } from '@/lib/keyboard';
 
 const ElDialog = defineAsyncComponent(() => import(`element-plus/lib/components/dialog/index`));
 
@@ -96,6 +101,14 @@ const loading = ref(false);
 
 const isAllDialogsHidden = computed(() => {
     return editorStore.state.isToolHidingDialogs;
+});
+
+watch(() => [dialogs.value.length, isAllDialogsHidden.value] as const, ([dialogCount, dialogsHidden]) => {
+    if (dialogCount > 0 && !dialogsHidden) {
+        hasVisibleDialogs.value = true;
+    } else {
+        hasVisibleDialogs.value = false;
+    }
 });
 
 onMounted(() => {

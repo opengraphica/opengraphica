@@ -18,6 +18,7 @@ export const isCtrlOrMetaKeyPressed = ref<boolean>(false);
 export const isShiftKeyPressed = ref<boolean>(false);
 export const isAltKeyPressed = ref<boolean>(false);
 export const isAnyModifierKeyPressed = ref<boolean>(false);
+export const hasVisibleDialogs = ref<boolean>(false);
 
 interface ShortcutDefinition {
     alt: boolean;
@@ -82,28 +83,32 @@ async function onDocumentKeyDown(e: KeyboardEvent) {
         isAltKeyPressed.value = true;
         isAnyModifierKeyPressed.value = true;
     } else if (e.key === 'Escape') {
-        if (isInput(e.target)) return;
+        if (isInput(e.target) || hasVisibleDialogs.value) return;
         appEmitter.emit('editor.tool.cancelCurrentAction');
     } else if (e.key === 'Enter') {
-        if (isInput(e.target)) return;
+        if (isInput(e.target) || hasVisibleDialogs.value) return;
         appEmitter.emit('editor.tool.commitCurrentAction');
     } else if (e.key === 'Delete') {
         if (isInput(e.target)) return;
-        appEmitter.emit('editor.tool.delete');
+        if (hasVisibleDialogs.value) {
+            appEmitter.emit('editor.dialog.delete');
+        } else {
+            appEmitter.emit('editor.tool.delete');
+        }
     } else if (e.key === 'ArrowDown') {
-        if (isInput(e.target)) return;
+        if (isInput(e.target) || hasVisibleDialogs.value) return;
         e.preventDefault();
         appEmitter.emit('editor.tool.arrowDown');
     } else if (e.key === 'ArrowLeft') {
-        if (isInput(e.target)) return;
+        if (isInput(e.target) || hasVisibleDialogs.value) return;
         e.preventDefault();
         appEmitter.emit('editor.tool.arrowLeft');
     } else if (e.key === 'ArrowRight') {
-        if (isInput(e.target)) return;
+        if (isInput(e.target) || hasVisibleDialogs.value) return;
         e.preventDefault();
         appEmitter.emit('editor.tool.arrowRight');
     } else if (e.key === 'ArrowUp') {
-        if (isInput(e.target)) return;
+        if (isInput(e.target) || hasVisibleDialogs.value) return;
         e.preventDefault();
         appEmitter.emit('editor.tool.arrowUp');
     } else if (isAnyModifierKeyPressed.value === true) {
@@ -145,6 +150,7 @@ export async function runShortcutAction(action: ShortcutDefinition['action']) {
             await runModule(actionSplit[0], actionSplit[1]);
         } catch (error) {
             appEmitter.emit('app.notify', {
+                type: 'error',
                 title: t(`moduleGroup.${actionSplit[0]}.modules.${actionSplit[1]}.name`),
                 message: 'Error running action: ' + error,
                 duration: 5000,

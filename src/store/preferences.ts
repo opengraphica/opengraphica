@@ -40,6 +40,9 @@ interface PreferencesState {
     // Enable the max file size in the export dialog, by default.
     exportEnableMaxFileSize: boolean;
 
+    // The default file type selection that shows in the export palette dialog.
+    exportPaletteDefaultFileType: 'aco' | 'act' | 'ase' | 'afpalette' | 'cps' | 'gpl' | 'kpl' | 'swatches';
+
     // Maximum number of history events before discarding.
     historyStatesMax: number;
 
@@ -140,6 +143,7 @@ const store = new PerformantStore<PreferencesStore>({
         exportDefaultFileType: 'png',
         exportDefaultMaxFileSize: 10,
         exportEnableMaxFileSize: false,
+        exportPaletteDefaultFileType: 'gpl',
         historyStatesMax: 50,
         imageSmoothingZoomRatio: 1.25,
         keyboardMapConfig: [],
@@ -176,6 +180,7 @@ const store = new PerformantStore<PreferencesStore>({
         'exportDefaultFileType',
         'exportDefaultMaxFileSize',
         'exportEnableMaxFileSize',
+        'exportPaletteDefaultFileType',
         'languageOverride',
         'menuBarPosition',
         'multiTouchDownTimeout',

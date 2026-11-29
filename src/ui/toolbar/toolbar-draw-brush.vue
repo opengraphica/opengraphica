@@ -172,7 +172,7 @@ import FloatingDock from '@/ui/dock/floating-dock.vue';
 import DockBrushEditor from '@/ui/dock/dock-brush-editor.vue';
 
 import appEmitter from '@/lib/emitter';
-import { colorToHsla } from '@/lib/color';
+import { colorToLcha } from '@/lib/color';
 import { createImageFromCanvas } from '@/lib/image';
 
 import type { RGBAColor } from '@/types';
@@ -273,7 +273,7 @@ const colorPaletteCount = computed<number>({
 const colorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return colorPalette.value.map((color) => {
         return {
-            isLight: colorToHsla(color, 'rgba').l > 0.6,
+            isLight: colorToLcha(color, 'rgba').l > 0.65,
             color,
         }
     });
