@@ -1,11 +1,19 @@
 // WARNING: When updating these types, ensure you also update the validation in file parsers.
-export type ColorModelName = 'rgba' | 'cmyka' | 'hsla' | 'hsva' | 'laba' | 'lcha';
-export type ColorConversionSpace = 'srgb' | 'oklab';
+export type ColorModelName = 'rgba' | 'cmyka' | 'hsla' | 'hsva' | 'hwba' | 'laba' | 'lcha' | 'xyza';
+export type ColorSpaceName = 'srgb' | 'srgb-linear' | 'oklab' | 'okhsv' | 'cielab'
+    | 'display-p3' | 'a98-rgb' | 'prophoto-rgb' | 'rec2020' | 'xyz-d65' | 'xyz-d50';
 
 export interface GenericColor {
     is: 'color';
-    style: string; // CSS or canvas style statement that takes the conversion of image color space to the screen color space into account.
-    conversionSpace?: ColorConversionSpace;
+    // CSS or canvas style statement that takes the conversion of
+    // image color space to the screen color space into account.
+    style: string;
+    // Color space used for conversion between color models, where it would
+    // otherwise be ambiguous (such as okhsv vs hsv conversion to sRGB)
+    conversionSpace?: ColorSpaceName;
+    // If you were to draw the color to the screen in its current state,
+    // this is the color space that the screen should be configured to accept.
+    displaySpace?: ColorSpaceName;
     name?: string;
     printType?: 'spot' | 'process';
 }
@@ -39,6 +47,13 @@ export interface HSVAColor extends GenericColor {
     alpha: number;
 }
 
+export interface HWBAColor extends GenericColor {
+    h: number;
+    w: number;
+    b: number;
+    alpha: number;
+}
+
 export interface LABAColor extends GenericColor {
     l: number;
     a: number;
@@ -53,15 +68,24 @@ export interface LCHAColor extends GenericColor {
     alpha: number;
 }
 
-export type ColorModel = RGBAColor | CMYKAColor | HSLAColor | HSVAColor | LABAColor | LCHAColor;
+export interface XYZAColor extends GenericColor {
+    x: number;
+    y: number;
+    z: number;
+    alpha: number;
+}
+
+export type ColorModel = RGBAColor | CMYKAColor | HSLAColor | HSVAColor | HWBAColor | LABAColor | LCHAColor | XYZAColor;
 
 type ColorModelNameMap = {
     rgba: RGBAColor;
     cmyka: CMYKAColor;
     hsla: HSLAColor;
     hsva: HSVAColor;
+    hwba: HWBAColor;
     laba: LABAColor;
     lcha: LCHAColor;
+    xyza: XYZAColor;
 };
 export type ColorModelNameToModel<T extends ColorModelName> = ColorModelNameMap[T];
 

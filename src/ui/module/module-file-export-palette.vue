@@ -82,6 +82,7 @@ const fileTypeOptions = [
     { value: 'act', label: t('module.fileExportPalette.fileTypeOption.act') },
     { value: 'ase', label: t('module.fileExportPalette.fileTypeOption.ase') },
     // { value: 'afpalette', label: t('module.fileExportPalette.fileTypeOption.afpalette') },
+    { value: 'dtgc', label: t('module.fileExportPalette.fileTypeOption.dtgc') },
     // { value: 'cps', label: t('module.fileExportPalette.fileTypeOption.cps') },
     // { value: 'cxf', label: t('module.fileExportPalette.fileTypeOption.cxf') },
     { value: 'gpl', label: t('module.fileExportPalette.fileTypeOption.gpl') },
@@ -125,6 +126,11 @@ async function onExport() {
                     blob = await exportPaletteFile();
                     break;
                 }
+                case 'dtgc': {
+                    const { exportPaletteFile } = await import('@/modules/file/formats/dtgc-json-save');
+                    blob = await exportPaletteFile();
+                    break;
+                }
                 case 'gpl': {
                     const { exportPaletteFile } = await import('@/modules/file/formats/gpl-save');
                     blob = await exportPaletteFile();
@@ -139,9 +145,13 @@ async function onExport() {
             if (!blob) {
                 throw new Error('Invalid file type.');
             }
+            let extension: string = formData.fileType;
+            if (extension === 'dtgc') {
+                extension = 'tokens.json';
+            }
             preferencesStore.set('exportPaletteDefaultFileType', formData.fileType);
             const fileName = formData.fileName.replace(knownFileExtensions, '');
-            await save(blob, (fileName ? fileName : 'opengraphica-palette') + '.' + formData.fileType);
+            await save(blob, (fileName ? fileName : 'opengraphica-palette') + '.' + extension);
         } catch (error) {
             console.warn('[src/ui/module/module-file-export-palette.vue]', error);
             $notify({

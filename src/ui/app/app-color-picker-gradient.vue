@@ -42,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { defineComponent, onMounted, onUnmounted, ref, type PropType, watch, toRef, nextTick } from 'vue';
+import { onMounted, onUnmounted, ref, type PropType, watch, toRef, nextTick } from 'vue';
 import { useI18n } from '@/i18n';
 import ElSlider from 'element-plus/lib/components/slider/index';
 import { colorToRgba, colorToHsva, getColorModelName, convertColorModel, generateColorStyle, hexToColor, createColor } from '@/lib/color';
@@ -176,7 +176,8 @@ async function setupOkhsv() {
     let saturationValueContainerClientRect = saturationValueContainer.value!.getBoundingClientRect();
     saturationValueHandleContainerClientRect = saturationValueHandleContainer.value!.getBoundingClientRect();
 
-    pickedColor.value = colorToHsva(colorToRgba(pickedColor.value, 'hsva', 'srgb'), 'rgba', 'oklab');
+    pickedColor.value.displaySpace = 'okhsv';
+    pickedColor.value = colorToHsva(colorToRgba(pickedColor.value, 'hsva'), 'rgba', 'okhsv');
     hue.value = hexToColor(pickedColor.value.style, 'hsva').s > 0 ? pickedColor.value.h : 0;
 
     let valueGradientShaderMaterial = new ShaderMaterial({

@@ -295,7 +295,7 @@ watch(() => pickerGradientLoading.value, (pickerGradientLoading, wasPickerGradie
 
 watch([toRef(props, 'color')], ([inputColor]) => {
     outputColorModelName = getColorModelName(inputColor);
-    workingColor.value = colorToRgba(inputColor, outputColorModelName, inputColor.conversionSpace);
+    workingColor.value = colorToRgba(inputColor, outputColorModelName);
 }, { immediate: true });
 
 /*----------------*\
@@ -565,6 +565,7 @@ async function onDisplayOptionsSelect(action: string) {
                     {
                         description: 'Color Palette',
                         accept: {
+                            'application/design-tokens+json': ['.tokens.json', '.json'],
                             'application/octet-stream': ['.act'],
                             'application/x-adobe-aco': ['.aco'],
                             'application/x-adobe-ase': ['.ase'],
