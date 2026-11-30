@@ -372,6 +372,10 @@ module.exports = function setupConfig(config) {
                         test: /[\\/]src[\\/]ui[\\/](el-form-item-group|el-form-item-aligned-groups)/,
                         name: 'og-element-form'
                     },
+                    opengraphicaLibColor: {
+                        test: /[\\/]src[\\/]lib[\\/]color/,
+                        name: 'lib-color'
+                    },
                     opengraphicaToolsMcp: {
                         test: /[\\/]src[\\/]tools[\\/]mcp[\\/]/,
                         name: 'tools-mcp'

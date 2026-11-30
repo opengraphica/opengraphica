@@ -41,7 +41,7 @@ interface PreferencesState {
     exportEnableMaxFileSize: boolean;
 
     // The default file type selection that shows in the export palette dialog.
-    exportPaletteDefaultFileType: 'aco' | 'act' | 'ase' | 'afpalette' | 'cps' | 'gpl' | 'kpl' | 'swatches';
+    exportPaletteDefaultFileType: 'aco' | 'act' | 'ase' | 'afpalette' | 'cps' | 'cxf' | 'dtgc' | 'gpl' | 'kpl' | 'swatches';
 
     // Maximum number of history events before discarding.
     historyStatesMax: number;

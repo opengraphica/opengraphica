@@ -8,7 +8,7 @@ export async function importPaletteFile(options: ImportPaletteFileOptions) {
     let mimeType = file.type;
     if (
         mimeType.length === 0
-        || ['application/octet-stream', 'application/x-photoshop-swatch', 'application/x-photoshop'].includes(mimeType)
+        || ['application/json', 'application/octet-stream', 'application/x-photoshop-swatch', 'application/x-photoshop'].includes(mimeType)
     ) {
         const extension = file.name.split('.').pop();
         switch (extension) {
@@ -24,12 +24,32 @@ export async function importPaletteFile(options: ImportPaletteFileOptions) {
             case 'gpl':
                 mimeType = 'application/x-gimp-palette';
                 break;
+            case 'json':
+                mimeType = 'application/json';
+                break;
             case 'kpl':
                 mimeType = 'application/x-krita-palette';
                 break;
         }
+        const extension2 = file.name.split('.').slice(-2).join('.');
+        switch (extension2) {
+            case 'tokens.json':
+                mimeType = 'application/design-tokens+json';
+                break;
+        }
     }
     switch (mimeType) {
+        case 'application/design-tokens+json': {
+            const { importPaletteFile } = await import('./formats/dtgc-json-open');
+            await importPaletteFile(file);
+            break;
+        }
+        case 'application/json': {
+            // TODO - If more JSON formats are supported, need to do some detection.
+            const { importPaletteFile } = await import('./formats/dtgc-json-open');
+            await importPaletteFile(file);
+            break;
+        };
         case 'application/x-adobe-aco': {
             const { importPaletteFile } = await import('./formats/aco-open');
             await importPaletteFile(file);

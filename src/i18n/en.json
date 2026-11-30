@@ -1328,6 +1328,7 @@
                 "afpalette": "Affinity Palette (.afpalette)",
                 "cps": "Clip Studio Paint Color Set (.cps)",
                 "cxf": "Color Exchange Format (.cxf)",
+                "dtgc": "Design Tokens JSON (.tokens.json)",
                 "gpl": "GIMP Palette (.gpl)",
                 "kpl": "Krita Palette (.kpl)",
                 "swatches": "Procreate Swatches (.swatches)"
