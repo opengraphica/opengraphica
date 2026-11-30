@@ -99,11 +99,44 @@ function hueToRgb(p: number, q: number, t: number) {
     return p;
 }
 
+export function colorToCmyka(color: Partial<ColorModel>, colorModelName: ColorModelName, colorConversionSpace?: ColorConversionSpace): CMYKAColor {
+    const conversionSpace = colorConversionSpace ?? color.conversionSpace ?? 'srgb';
+
+    if (colorModelName === 'cmyka') {
+
+        return color as CMYKAColor;
+
+    } else if (colorModelName === 'rgba') {
+
+        const { r, g, b, alpha, style } = color as RGBAColor;
+        const k = 1 - Math.max(r, g, b);
+        const c = k === 1 ? 0 : (1 - r - k) / (1 - k);
+        const m = k === 1 ? 0 : (1 - g - k) / (1 - k);
+        const y = k === 1 ? 0 : (1 - b - k) / (1 - k);
+        return { is: 'color', c, m, y, k, alpha, style, conversionSpace };
+
+    }
+
+    console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+    console.trace();
+    return { is: 'color', c: 0, m: 0, y: 0, k: 0, alpha: 1, style: '#000000' };
+}
+
 export function colorToRgba(color: Partial<ColorModel>, colorModelName: ColorModelName, colorConversionSpace?: ColorConversionSpace): RGBAColor {
     const conversionSpace = colorConversionSpace ?? color.conversionSpace ?? 'srgb';
-    if (colorModelName === 'hsla') {
+
+    if (colorModelName === 'cmyka') {
+
+        const { c, m, y, k, alpha, style } = color as CMYKAColor;
+        const r = (1 - c) * (1 - k);
+        const g = (1 - m) * (1 - k);
+        const b = (1 - y) * (1 - k);
+        return { is: 'color', r, g, b, alpha, style, conversionSpace };
+
+    } else if (colorModelName === 'hsla') {
+
         const { h, s, l, alpha, style } = color as HSLAColor;
-        let r, g, b;
+        let r: number, g: number, b: number;
         if (s == 0) {
             r = g = b = l; // achromatic
         }
@@ -114,10 +147,12 @@ export function colorToRgba(color: Partial<ColorModel>, colorModelName: ColorMod
             g = hueToRgb(p, q, h);
             b = hueToRgb(p, q, h - 1 / 3);
         }
-
         return { is: 'color', r, g, b, alpha, style, conversionSpace };
+
     } else if (colorModelName === 'hsva') {
+
         if (conversionSpace === 'srgb') {
+
             const { h, s, v, alpha, style } = color as HSVAColor;
             let r = 0, g = 0, b = 0;
 
@@ -137,29 +172,54 @@ export function colorToRgba(color: Partial<ColorModel>, colorModelName: ColorMod
             }
 
             return { is: 'color', r, g, b, alpha, style, conversionSpace };
+
         } else if (conversionSpace === 'oklab') {
+
             const newColor = okhsvToRgba(color as HSVAColor);
             newColor.conversionSpace = conversionSpace;
             return newColor;
+
         }
-        return color as RGBAColor;
+
+        console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+        console.trace();
+        return { is: 'color', r: 0, g: 0, b: 0, alpha: 1, style: '#000000' };
+
     } else if (colorModelName === 'laba') {
+
         const newColor = linearSrgbaToSrgba(oklabToLinearSrgba(color));
         newColor.conversionSpace = conversionSpace;
         return newColor;
+
     } else if (colorModelName === 'lcha') {
+
         const newColor = linearSrgbaToSrgba(oklabToLinearSrgba(lchaToLaba(color)));
         newColor.conversionSpace = conversionSpace;
         return newColor;
-    } else {
+
+    } else if (colorModelName === 'rgba') {
+
         return color as RGBAColor;
+
+    } else {
+
+        console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+        console.trace();
+        return { is: 'color', r: 0, g: 0, b: 0, alpha: 1, style: '#000000' };
+
     }
 }
 
 export function colorToHsla(color: Partial<ColorModel>, colorModelName: ColorModelName): HSLAColor {
-    if (colorModelName === 'hsva') {
+
+    if (colorModelName === 'hsla') {
+
+        return color as HSLAColor;
+
+    } if (colorModelName === 'hsva') {
+
         const { h, s, v, alpha, style } = color as HSVAColor;
-        let h2;
+        let h2: number;
         return {
             is: 'color',
             h,
@@ -168,7 +228,9 @@ export function colorToHsla(color: Partial<ColorModel>, colorModelName: ColorMod
             alpha,
             style,
         };
+
     } else if (colorModelName === 'rgba') {
+
         const { r, g, b, alpha, style } = color as RGBAColor;
         const max = Math.max(r, g, b), min = Math.min(r, g, b);
         let h = 0, s = 0;
@@ -188,14 +250,21 @@ export function colorToHsla(color: Partial<ColorModel>, colorModelName: ColorMod
             h /= 6;
         }
         return { is: 'color', h, s, l, alpha, style };
+
     } else {
-        return color as HSLAColor;
+
+        console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+        console.trace();
+        return { is: 'color', h: 0, s: 0, l: 0, alpha: 1, style: '#000000' };
+
     }
 }
 
 export function colorToHsva(color: Partial<ColorModel>, colorModelName: ColorModelName, colorConversionSpace?: ColorConversionSpace): HSVAColor {
     const conversionSpace = colorConversionSpace ?? color.conversionSpace ?? 'srgb';
+
     if (colorModelName === 'hsla') {
+
         const { h, s, l, alpha, style } = color as HSLAColor;
         const s2 = s * (l < 0.5 ? l : 1 - l);
         return {
@@ -207,7 +276,13 @@ export function colorToHsva(color: Partial<ColorModel>, colorModelName: ColorMod
             style,
             conversionSpace,
         };
+
+    } else if (colorModelName === 'hsva') {
+
+        return color as HSVAColor;
+
     } else if (colorModelName === 'rgba') {
+
         if (conversionSpace === 'srgb') {
             const { r, g, b, alpha, style } = color as RGBAColor;
             const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -231,20 +306,39 @@ export function colorToHsva(color: Partial<ColorModel>, colorModelName: ColorMod
             newColor.conversionSpace = conversionSpace;
             return newColor;
         }
-        return color as HSVAColor;
+
+        console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+        console.trace();
+        return { is: 'color', h: 0, s: 0, v: 0, alpha: 1, style: '#000000' };
+
     } else {
-        return color as HSVAColor;
+
+        console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+        console.trace();
+        return { is: 'color', h: 0, s: 0, v: 0, alpha: 1, style: '#000000' };
+
     }
 }
 
 export function colorToLcha(color: Partial<ColorModel>, colorModelName: ColorModelName, colorConversionSpace?: ColorConversionSpace): LCHAColor {
     const conversionSpace = colorConversionSpace ?? color.conversionSpace ?? 'srgb';
-    if (colorModelName === 'rgba') {
+
+    if (colorModelName === 'lcha') {
+
+        return color as LCHAColor;
+
+    } else if (colorModelName === 'rgba') {
+
         const newColor = labaToLcha(linearSrgbaToOklab(srgbaToLinearSrgba(color)));
         newColor.conversionSpace = conversionSpace;
         return newColor;
+
     } else {
-        return color as LCHAColor;
+
+        console.warn('[src/lib/color.ts] Defaulting color during conversion.', color, colorModelName);
+        console.trace();
+        return { is: 'color', l: 0, c: 0, h: 0, alpha: 1, style: '#000000' };
+
     }
 }
 
@@ -625,10 +719,14 @@ export function convertColorModel(color: ColorModel, targetColorModelName: 'cmyk
 export function convertColorModel(color: ColorModel, targetColorModelName: ColorModelName): ColorModel;
 export function convertColorModel(color: ColorModel, targetColorModelName: ColorModelName): any {
     const currentColorModel = getColorModelName(color);
-    if (targetColorModelName === 'hsla') {
+    if (targetColorModelName === 'cmyka') {
+        return colorToCmyka(color, currentColorModel);
+    } else if (targetColorModelName === 'hsla') {
         return colorToHsla(color, currentColorModel);
     } else if (targetColorModelName === 'hsva') {
         return colorToHsva(color, currentColorModel);
+    } else if (targetColorModelName === 'lcha') {
+        return colorToLcha(color, currentColorModel);
     } else if (targetColorModelName === 'rgba') {
         return colorToRgba(color, currentColorModel);
     }

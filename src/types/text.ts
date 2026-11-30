@@ -1,6 +1,6 @@
 import { ColorModel } from './color';
 
-import type { Glyph } from '@/lib/opentype.js';
+import type { Glyph } from '@opengraphica/opentype.js';
 
 // WARNING: When updating these types, ensure you also update the validation in file parsers.
 export type TextBoundary = 'dynamic' | 'box';

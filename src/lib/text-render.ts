@@ -11,7 +11,7 @@ import type {
     TextDocument, TextDocumentLine, TextDocumentSpan, TextDocumentSpanBidiRun,
     RenderTextLineInfo, RenderTextGlyphInfo, CalculatedTextPlacement
 } from '@/types';
-import type { Font, Glyph } from '@/lib/opentype.js';
+import type { Font, Glyph } from '@opengraphica/opentype.js';
 
 const bidi = bidiFactory();
 

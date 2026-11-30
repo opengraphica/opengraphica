@@ -1,2 +1,2 @@
 
-export const knownFileExtensions = /(\.(txt|json|ora|png|jpg|jpeg|webp|gif|bmp|tif|tiff|svg|mp4|aco|act|ase|afpalette|cps|gpl|kpl|swatches))$/ig;
+export const knownFileExtensions = /(\.(aco|act|afpalette|ase|bmp|cps|cxf|gif|gpl|jpg|jpeg|json|kpl|mp4|ora|png|svg|swatches|tif|tiff|txt|webp))$/ig;

@@ -17,7 +17,7 @@ import { updateTextMaterial } from './material';
 import { Clipper, PathPoint } from '@/lib/clipper';
 
 import type { BufferGeometry, Material, Object3D, ShaderMaterial } from 'three';
-import type { Glyph } from '@/lib/opentype';
+import type { Glyph } from '@opengraphica/opentype.js';
 
 interface GeometryMaterialGroup {
     fill: string;

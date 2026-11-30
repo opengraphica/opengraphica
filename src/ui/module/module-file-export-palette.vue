@@ -79,13 +79,14 @@ const form = ref<typeof ElForm>();
 const loading = ref<boolean>(false);
 
 const fileTypeOptions = [
-    // { value: 'aco', label: t('module.fileExportPalette.fileTypeOption.aco') },
-    // { value: 'act', label: t('module.fileExportPalette.fileTypeOption.act') },
-    // { value: 'ase', label: t('module.fileExportPalette.fileTypeOption.ase') },
+    { value: 'act', label: t('module.fileExportPalette.fileTypeOption.act') },
+    { value: 'ase', label: t('module.fileExportPalette.fileTypeOption.ase') },
     // { value: 'afpalette', label: t('module.fileExportPalette.fileTypeOption.afpalette') },
     // { value: 'cps', label: t('module.fileExportPalette.fileTypeOption.cps') },
+    // { value: 'cxf', label: t('module.fileExportPalette.fileTypeOption.cxf') },
     { value: 'gpl', label: t('module.fileExportPalette.fileTypeOption.gpl') },
     { value: 'kpl', label: t('module.fileExportPalette.fileTypeOption.kpl') },
+    { value: 'aco', label: t('module.fileExportPalette.fileTypeOption.aco') },
     // { value: 'swatches', label: t('module.fileExportPalette.fileTypeOption.swatches') },
 ];
 
@@ -109,13 +110,30 @@ async function onExport() {
         try {
             let blob: Blob | null = null;
             switch (formData.fileType) {
+                case 'aco': {
+                    const { exportPaletteFile } = await import('@/modules/file/formats/aco-save');
+                    blob = await exportPaletteFile();
+                    break;
+                }
+                case 'act': {
+                    const { exportPaletteFile } = await import('@/modules/file/formats/act-save');
+                    blob = await exportPaletteFile();
+                    break;
+                }
+                case 'ase': {
+                    const { exportPaletteFile } = await import('@/modules/file/formats/ase-save');
+                    blob = await exportPaletteFile();
+                    break;
+                }
                 case 'gpl': {
                     const { exportPaletteFile } = await import('@/modules/file/formats/gpl-save');
                     blob = await exportPaletteFile();
+                    break;
                 }
                 case 'kpl': {
                     const { exportPaletteFile } = await import('@/modules/file/formats/kpl-save');
                     blob = await exportPaletteFile();
+                    break;
                 }
             }
             if (!blob) {
@@ -124,7 +142,8 @@ async function onExport() {
             preferencesStore.set('exportPaletteDefaultFileType', formData.fileType);
             const fileName = formData.fileName.replace(knownFileExtensions, '');
             await save(blob, (fileName ? fileName : 'opengraphica-palette') + '.' + formData.fileType);
-        } catch (error: any) {
+        } catch (error) {
+            console.warn('[src/ui/module/module-file-export-palette.vue]', error);
             $notify({
                 type: 'error',
                 dangerouslyUseHTMLString: true,
@@ -133,7 +152,7 @@ async function onExport() {
         }
         emit('close');
         loading.value = false;
-    } catch (error: any) {
+    } catch (error) {
         $notify({
             type: 'error',
             dangerouslyUseHTMLString: true,
