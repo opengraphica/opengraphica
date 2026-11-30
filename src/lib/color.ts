@@ -170,7 +170,11 @@ export function colorToRgba(
 
     } else if (colorModelName === 'hsva') {
 
-        if (oldDisplaySpace === 'okhsv') {
+        if (oldDisplaySpace === 'display-p3') {
+            const displayP3Color = hsvaToRgba(color as HSVAColor);
+            displayP3Color.displaySpace = 'display-p3';
+            return colorToRgba(displayP3Color, 'rgba', conversionSpace);
+        } else if (oldDisplaySpace === 'okhsv') {
             const srgb = okhsvToSrgba(color as HSVAColor);
             if (conversionSpace === 'srgb-linear') {
                 return srgbaToLinearSrgba(srgb);

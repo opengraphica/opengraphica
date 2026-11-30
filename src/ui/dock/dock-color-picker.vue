@@ -571,6 +571,7 @@ async function onDisplayOptionsSelect(action: string) {
                             'application/x-adobe-ase': ['.ase'],
                             'application/x-gimp-palette': ['.gpl'],
                             'application/x-krita-palette': ['.kpl'],
+                            'application/zip': ['.swatches'],
                         },
                     },
                 ],
