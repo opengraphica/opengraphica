@@ -52,6 +52,7 @@
         "@capgo/capacitor-share-target": "8.0.54",
         "@capgo/capacitor-updater": "8.52.1",
         "@floating-ui/vue": "1.1.6",
+        "@opengraphica/opentype.js": "2.0.1",
         "bidi-js": "1.0.3",
         "bootstrap-icons": "1.11.3",
         "capacitor-blob-writer": "1.1.20",

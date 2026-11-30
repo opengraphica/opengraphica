@@ -1,4 +1,4 @@
-import { parse, type Font } from './opentype';
+import { parse, type Font } from '@opengraphica/opentype.js';
 
 // TODO - remove this import from this file (1.8MB in web worker)
 // Need to create a solution to load the default fonts when hosted on the "file:" protocol (Ubuntu Touch).

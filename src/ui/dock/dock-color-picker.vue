@@ -565,6 +565,9 @@ async function onDisplayOptionsSelect(action: string) {
                     {
                         description: 'Color Palette',
                         accept: {
+                            'application/octet-stream': ['.act'],
+                            'application/x-adobe-aco': ['.aco'],
+                            'application/x-adobe-ase': ['.ase'],
                             'application/x-gimp-palette': ['.gpl'],
                             'application/x-krita-palette': ['.kpl'],
                         },
@@ -576,6 +579,7 @@ async function onDisplayOptionsSelect(action: string) {
                 selectedFavoriteColorIndex.value = -1;
                 showFavoriteColors.value = true;
             } catch (error) {
+                console.warn(error);
                 appEmitter.emit('app.notify', {
                     type: 'error',
                     title: t('dock.colorPicker.importPaletteError.title'),
