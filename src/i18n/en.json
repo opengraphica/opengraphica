@@ -1332,6 +1332,9 @@
                 "gpl": "GIMP Palette (.gpl)",
                 "kpl": "Krita Palette (.kpl)",
                 "swatches": "Procreate Swatches (.swatches)"
+            },
+            "warning": {
+                "procreateLimitedSwatches": "Procreate swatch files support a maximum of 30 colors. Only the first 30 colors will be exported."
             }
         },
         "fileNew": {

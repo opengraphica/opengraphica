@@ -8,7 +8,7 @@ export async function importPaletteFile(options: ImportPaletteFileOptions) {
     let mimeType = file.type;
     if (
         mimeType.length === 0
-        || ['application/json', 'application/octet-stream', 'application/x-photoshop-swatch', 'application/x-photoshop'].includes(mimeType)
+        || ['application/json', 'application/octet-stream', 'application/x-photoshop-swatch', 'application/x-photoshop', 'application/zip'].includes(mimeType)
     ) {
         const extension = file.name.split('.').pop();
         switch (extension) {
@@ -29,6 +29,9 @@ export async function importPaletteFile(options: ImportPaletteFileOptions) {
                 break;
             case 'kpl':
                 mimeType = 'application/x-krita-palette';
+                break;
+            case 'swatches':
+                mimeType = 'application/x-procreate-swatches';
                 break;
         }
         const extension2 = file.name.split('.').slice(-2).join('.');
@@ -72,6 +75,11 @@ export async function importPaletteFile(options: ImportPaletteFileOptions) {
         }
         case 'application/x-krita-palette': {
             const { importPaletteFile } = await import('./formats/kpl-open');
+            await importPaletteFile(file);
+            break;
+        }
+        case 'application/x-procreate-swatches': {
+            const { importPaletteFile } = await import('./formats/swatches-open');
             await importPaletteFile(file);
             break;
         }

@@ -17,21 +17,31 @@
             :closable="false"
             class="mb-4!">
         </el-alert>
-        <el-form-item-group v-else>
-            <el-form-item :label="t('module.fileExportPalette.fileName')" prop="fileName">
-                <el-input v-model="formData.fileName" clearable></el-input>
-            </el-form-item>
-            <el-form-item :label="t('module.fileExportPalette.fileType')" prop="fileType" >
-                <el-select v-model="formData.fileType">
-                    <el-option
-                        v-for="option in fileTypeOptions"
-                        :key="option.value"
-                        :label="option.label"
-                        :value="option.value">
-                    </el-option>
-                </el-select>
-            </el-form-item>
-        </el-form-item-group>
+        <template v-else>
+            <el-form-item-group>
+                <el-form-item :label="t('module.fileExportPalette.fileName')" prop="fileName">
+                    <el-input v-model="formData.fileName" clearable></el-input>
+                </el-form-item>
+                <el-form-item :label="t('module.fileExportPalette.fileType')" prop="fileType" >
+                    <el-select v-model="formData.fileType">
+                        <el-option
+                            v-for="option in fileTypeOptions"
+                            :key="option.value"
+                            :label="option.label"
+                            :value="option.value">
+                        </el-option>
+                    </el-select>
+                </el-form-item>
+            </el-form-item-group>
+            <el-alert
+                v-if="formData.fileType === 'swatches'"
+                type="warning"
+                :title="t('module.fileExportPalette.warning.procreateLimitedSwatches')"
+                show-icon
+                :closable="false"
+                class="my-4!">
+            </el-alert>
+        </template>
         <div v-if="favoriteColors.length > 0" class="text-right">
             <el-button @click="onCancel">{{ t('button.cancel') }}</el-button>
             <el-button type="primary" native-type="submit">{{ t('button.export') }}</el-button>
@@ -88,7 +98,7 @@ const fileTypeOptions = [
     { value: 'gpl', label: t('module.fileExportPalette.fileTypeOption.gpl') },
     { value: 'kpl', label: t('module.fileExportPalette.fileTypeOption.kpl') },
     { value: 'aco', label: t('module.fileExportPalette.fileTypeOption.aco') },
-    // { value: 'swatches', label: t('module.fileExportPalette.fileTypeOption.swatches') },
+    { value: 'swatches', label: t('module.fileExportPalette.fileTypeOption.swatches') },
 ];
 
 const formData = reactive({
@@ -138,6 +148,11 @@ async function onExport() {
                 }
                 case 'kpl': {
                     const { exportPaletteFile } = await import('@/modules/file/formats/kpl-save');
+                    blob = await exportPaletteFile();
+                    break;
+                }
+                case 'swatches': {
+                    const { exportPaletteFile } = await import('@/modules/file/formats/swatches-save');
                     blob = await exportPaletteFile();
                     break;
                 }
