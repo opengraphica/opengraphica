@@ -1,4 +1,5 @@
 import { BaseAction } from './base';
+import { difference, union, intersect, Paths64, FillRule } from 'clipper2-ts';
 
 import {
     activeSelectionMask, appliedSelectionMask,
@@ -16,7 +17,6 @@ import { ClearSelectionAction } from './clear-selection';
 import { InsertLayerAction } from './insert-layer';
 import { UpdateLayerAction } from './update-layer';
 
-import { Clipper, PolyType, ClipType, Paths, PolyFillType } from '@/lib/clipper';
 import { decomposeMatrix } from '@/lib/dom-matrix';
 import { findPointListBounds, findRectListBounds } from '@/lib/math';
 import {
@@ -217,7 +217,7 @@ export class DeleteLayerSelectionAreaAction extends BaseAction {
 
                     const polylines = await pathToPolylines(d);
 
-                    const clipper = new Clipper();
+                    const subjectPaths: Paths64 = [];
                     for (const polyline of polylines) {
                         for (const command of polyline) {
                             scrapPoint.x = command.x;
@@ -226,20 +226,21 @@ export class DeleteLayerSelectionAreaAction extends BaseAction {
                             command.x = xfPoint.x;
                             command.y = xfPoint.y;
                         }
-                        clipper.AddPath(polyline, PolyType.ptSubject, true);
+                        subjectPaths.push(polyline);
                     }
 
+                    const clipPaths: Paths64 = [];
                     for (const path of (this.appliedSelectionPaths || appliedSelectionPaths.value)) {
-                        clipper.AddPath(path, PolyType.ptClip, true);
+                        clipPaths.push(path);
                     }
-                    const solution: Paths = [];
-                    let clipType = ClipType.ctDifference;
+                    let solution: Paths64;
                     if (this.selectionCombineMode === 'add') {
-                        clipType = ClipType.ctUnion;
+                        solution = union(subjectPaths, clipPaths, FillRule.EvenOdd);
                     } else if (this.selectionCombineMode === 'intersect') {
-                        clipType = ClipType.ctIntersection;
+                        solution = intersect(subjectPaths, clipPaths, FillRule.EvenOdd);
+                    } else {
+                        solution = difference(subjectPaths, clipPaths, FillRule.EvenOdd);
                     }
-                    clipper.Execute(clipType, solution, PolyFillType.pftEvenOdd, PolyFillType.pftEvenOdd);
 
                     if (solution.length > 0) {
 

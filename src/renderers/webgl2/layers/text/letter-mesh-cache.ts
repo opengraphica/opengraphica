@@ -1,3 +1,8 @@
+import {
+    area, inflatePaths, difference, getBounds, pointInPolygon,
+    isPositive, Paths64, JoinType, EndType, FillRule
+} from 'clipper2-ts';
+
 import { mergeGeometries } from '@/renderers/webgl2/geometries/buffer-geometry-utils';
 
 import { BackSide } from 'three/src/constants';
@@ -14,13 +19,13 @@ import { Vector3 } from 'three/src/math/Vector3';
 
 import { updateTextMaterial } from './material';
 
-import { Clipper, PathPoint } from '@/lib/clipper';
-
 import type { BufferGeometry, Material, Object3D, ShaderMaterial } from 'three';
 import type { Glyph } from '@opengraphica/opentype.js';
 
 interface GeometryMaterialGroup {
-    fill: string;
+    fill?: string;
+    stroke?: string;
+    strokeSize?: number;
     glyphGroups: Map<string, GlyphGroup>;
     material?: ShaderMaterial;
     mergedGeometry?: BufferGeometry;
@@ -41,6 +46,7 @@ interface GlyphGroupInstance {
     fontSize: number;
     line: number;
     character: number;
+    drawType: 'fill' | 'stroke';
 }
 
 interface StagedGlyph {
@@ -53,6 +59,8 @@ interface StagedGlyph {
     y: number;
     fontSize: number;
     fill: string;
+    stroke: string;
+    strokeSize: number;
 }
 
 type MergedGeometryKey = Array<number | string | boolean>;
@@ -87,7 +95,7 @@ export class LetterMeshCache {
         for (const materialGroup of this.geometryMaterialGroups.values()) {
             materialGroup.material?.dispose();
             materialGroup.material = this.material.clone();
-            updateTextMaterial(materialGroup.material, { fill: materialGroup.fill });
+            updateTextMaterial(materialGroup.material, { fill: materialGroup.fill ?? materialGroup.stroke });
             if (materialGroup.mergedMesh) {
                 materialGroup.mergedMesh.material = materialGroup.material;
             }
@@ -115,14 +123,17 @@ export class LetterMeshCache {
         glyph: Glyph,
         fontName: string,
         isFallback: boolean,
+        offset: number,
     ) {
-        return (isFallback ? 'fallback,' : '') + fontName + ',' + glyph.unicodes.join(',');
+        return (isFallback ? 'fallback,' : '') + fontName + ',' + offset.toFixed(2) + ',' + glyph.unicodes.join(',');
     }
 
     createGeometryMaterialGroupKey(
-        fill: string,
+        fill?: string,
+        stroke?: string,
+        strokeSize?: number,
     ) {
-        return fill;
+        return `${fill}_${stroke}_${strokeSize}`;
     }
 
     createGlyphGroupKey(
@@ -143,6 +154,8 @@ export class LetterMeshCache {
         y: number,
         fontSize: number,
         fill: string,
+        stroke: string,
+        strokeSize: number,
     ) {
         this.stagedGlyphs.set(line * 10000 + character, {
             glyph,
@@ -154,6 +167,8 @@ export class LetterMeshCache {
             y,
             fontSize,
             fill,
+            stroke,
+            strokeSize,
         });
     }
 
@@ -161,28 +176,22 @@ export class LetterMeshCache {
         glyph: Glyph,
         fontName: string,
         isFallback: boolean,
+        offset: number,
     ) {
-        const commands = glyph.getPath(0, 0, 1000, {}).commands;
+        const commands = glyph.getPath(0, 0, 100000, {}).commands;
         let currentPath: Path | null = null;
 
-        const paths: Array<{
-            points: PathPoint[];
-            clockwise: boolean;
-            bounds: ReturnType<typeof Clipper.GetBounds>;
-            holes: Array<Path>;
-        }> = [];
+        const clipPaths: Paths64 = [];
 
         // Translate path commands to segmented polygon paths
         for (const command of commands) {
             if (command.type === 'M' || command.type === 'Z') {
                 if (currentPath != null) {
-                    const points = currentPath.getPoints();
-                    paths.push({
-                        points,
-                        clockwise: Clipper.Orientation(points),
-                        bounds: Clipper.GetBounds([points]),
-                        holes: [],
-                    });
+                    if (command.type === 'Z') {
+                        currentPath.closePath();
+                    }
+                    clipPaths.push(currentPath.getPoints());
+                    currentPath = null;
                 }
             }
             if (command.type === 'M') {
@@ -194,54 +203,93 @@ export class LetterMeshCache {
                 currentPath?.quadraticCurveTo(command.x1, command.y1, command.x, command.y);
             } else if (command.type === 'C') {
                 currentPath?.bezierCurveTo(command.x1, command.y1, command.x2, command.y2, command.x, command.y);
-            } else if (command.type === 'Z') {
-                currentPath?.closePath();
             }
         }
         if (currentPath != null) {
-            const points = currentPath.getPoints();
-            paths.push({
-                points,
-                clockwise: Clipper.Orientation(points),
-                bounds: Clipper.GetBounds([points]),
-                holes: [],
-            });
+            clipPaths.push(currentPath.getPoints());
+        }
+
+        let shapePaths: Paths64 = clipPaths;
+
+        // Offset (for letter stroke)
+        if (offset > 0) {
+            // const scale = 100;
+            // clipPaths.forEach((clipPath) => {
+            //     clipPath.forEach((point) => {
+            //         point.x *= scale;
+            //         point.y *= scale;
+            //     });
+            // });
+            const outer = inflatePaths(
+                clipPaths,
+                offset / 2,
+                JoinType.Round,
+                EndType.Polygon,
+            );
+            const inner = inflatePaths(
+                clipPaths,
+                -offset / 2,
+                JoinType.Round,
+                EndType.Polygon,
+            );
+            shapePaths = difference(outer, inner, FillRule.NonZero);
+            // shapePaths.forEach((shapePath) => {
+            //     shapePath.forEach((point) => {
+            //         point.x /= scale;
+            //         point.y /= scale;
+            //     });
+            // });
         }
 
         // Find holes
-        for (let i = paths.length - 1; i >= 0; i--) {
-            parentPathCheck:
-            for (let j = 0; j < paths.length; j++) {
-                if (i === j) continue;
-                if (paths[i].clockwise === paths[j].clockwise) continue;
-                if (!(
-                    paths[i].bounds.left >= paths[j].bounds.left
-                    && paths[i].bounds.right <= paths[j].bounds.right
-                    && paths[i].bounds.top >= paths[j].bounds.top
-                    && paths[i].bounds.bottom <= paths[j].bounds.bottom
-                )) continue;
-                const checkPointCount = Math.min(10, paths[i].points.length);
-                for (let p = 0; p < checkPointCount; p++) {
-                    const pi = Math.floor((p / checkPointCount) * paths[i].points.length);
-                    if (!Clipper.PointInPolygon(paths[i].points[pi], paths[j].points)) continue parentPathCheck;
+        const holes: Record<number, Paths64> = {};
+        const holeIndices = new Set<number>();
+        const absoluteAreas = shapePaths.map((path) => Math.abs(area(path)));
+        for (let i = shapePaths.length - 1; i >= 0; i--) {
+            if (isPositive(shapePaths[i])) continue;
+            const holePath = shapePaths[i];
+            const holeBounds = getBounds(holePath);
+            let parentIndex = -1;
+            let smallestParentArea = Infinity;
+            const probe = holePath[0];
+            for (let j = 0; j < shapePaths.length; j++) {
+                if (i === j || !isPositive(shapePaths[j])) continue;
+                const parentPath = shapePaths[j];
+                const parentBounds = getBounds(parentPath);
+                if (
+                    holeBounds.left < parentBounds.left ||
+                    holeBounds.right > parentBounds.right ||
+                    holeBounds.top < parentBounds.top ||
+                    holeBounds.bottom > parentBounds.bottom
+                ) {
+                    continue;
                 }
-                paths[j].holes.push(
-                    new Path().setFromPoints(paths[i].points.map((point) => new Vector2(point.x, point.y))),
-                );
-                paths.splice(i, 1);
-                break;
+                if (!pointInPolygon(probe, parentPath)) continue;
+                const parentArea = absoluteAreas[j];
+                if (parentArea < smallestParentArea) {
+                    smallestParentArea = parentArea;
+                    parentIndex = j;
+                }
+            }
+            if (parentIndex !== -1) {
+                holes[parentIndex] ??= [];
+                holes[parentIndex].push(holePath);
+                holeIndices.add(i);
             }
         }
 
         // Generate a shape based on polygons and holes
         const shapeGeometries: ShapeGeometry[] = [];
-        for (const path of paths) {
+        for (const [pathIndex, path] of shapePaths.entries()) {
+            if (holeIndices.has(pathIndex)) continue;
             const shape = new Shape();
             shape.setFromPoints(
-                path.points.map((point) => new Vector2(point.x, point.y)),
+                path.map((point) => new Vector2(point.x, point.y)),
             );
-            for (const hole of path.holes) {
-                shape.holes.push(hole);
+            for (const hole of holes[pathIndex] ?? []) {
+                shape.holes.push(
+                    new Path().setFromPoints(hole.map((point) => new Vector2(point.x, point.y))),
+                );
             }
             shapeGeometries.push(new ShapeGeometry(shape));
         }
@@ -257,17 +305,19 @@ export class LetterMeshCache {
         }
 
         if (geometry) {
-            const geometryKey = this.createGlyphGeometryKey(glyph, fontName, isFallback);
+            const geometryKey = this.createGlyphGeometryKey(glyph, fontName, isFallback, offset);
             this.glyphGeometries.set(geometryKey, geometry);
         }
 
         return geometry;
     }
 
-    getGeometryMaterialGroup(
-        fill: string,
+    getOrCreateGeometryMaterialGroup(
+        fill?: string,
+        stroke?: string,
+        strokeSize?: number,
     ) {
-        const materialGroupKey = this.createGeometryMaterialGroupKey(fill);
+        const materialGroupKey = this.createGeometryMaterialGroupKey(fill, stroke, strokeSize);
         let materialGroup = this.geometryMaterialGroups.get(materialGroupKey);
         if (materialGroup) return materialGroup;
 
@@ -275,6 +325,8 @@ export class LetterMeshCache {
             glyphGroups: new Map(),
             mergedGeometry: undefined,
             fill,
+            stroke,
+            strokeSize,
         };
         this.geometryMaterialGroups.set(materialGroupKey, materialGroup);
         return materialGroup;
@@ -316,6 +368,7 @@ export class LetterMeshCache {
         fontSize: number,
         line: number,
         character: number,
+        drawType: 'fill' | 'stroke',
     ) {
         let existingInstance: GlyphGroupInstance | undefined;
         for (const instance of glyphGroupInstances) {
@@ -337,6 +390,7 @@ export class LetterMeshCache {
                 fontSize,
                 line,
                 character,
+                drawType,
             });
         }
     }
@@ -344,11 +398,17 @@ export class LetterMeshCache {
     finalize() {
         // Add new glyphs
         for (const stagedGlyph of this.stagedGlyphs.values()) {
-            const { glyph, fontName, isFallbackFont, fill, x, y, fontSize, line, character } = stagedGlyph;
+            const { glyph, fontName, isFallbackFont, fill, stroke, strokeSize, x, y, fontSize, line, character } = stagedGlyph;
 
-            const materialGroup = this.getGeometryMaterialGroup(fill);
-            const glyphGroup = this.getGlyphGroup(materialGroup, glyph, fontName, isFallbackFont);
-            this.updateGlyphGroupInstance(glyphGroup.instances, x, y, fontSize, line, character);
+            const fillMaterialGroup = this.getOrCreateGeometryMaterialGroup(fill);
+            const fillGlyphGroup = this.getGlyphGroup(fillMaterialGroup, glyph, fontName, isFallbackFont);
+            this.updateGlyphGroupInstance(fillGlyphGroup.instances, x, y, fontSize, line, character, 'fill');
+
+            if (strokeSize > 0) {
+                const strokeMaterialGroup = this.getOrCreateGeometryMaterialGroup(undefined, stroke, strokeSize);
+                const strokeGlyphGroup = this.getGlyphGroup(strokeMaterialGroup, glyph, fontName, isFallbackFont);
+                this.updateGlyphGroupInstance(strokeGlyphGroup.instances, x, y, fontSize, line, character, 'stroke');
+            }
         }
 
         // Re-generate geometries and remove old glyphs
@@ -378,7 +438,14 @@ export class LetterMeshCache {
                     if (
                         expectedGlyph?.glyph !== glyphGroup.glyph
                         || expectedGlyph?.fontName !== glyphGroup.fontName
-                        || expectedGlyph?.fill !== materialGroup.fill
+                        || (
+                            materialGroup.fill != null
+                                ? expectedGlyph?.fill !== materialGroup.fill
+                                : (
+                                    expectedGlyph?.stroke !== materialGroup.stroke
+                                    || expectedGlyph?.strokeSize !== materialGroup.strokeSize
+                                )
+                        )
                     ) {
                         glyphGroup.instances.splice(i, 1);
                         continue;
@@ -391,9 +458,12 @@ export class LetterMeshCache {
                     isMaterialGroupUsed = true;
                     isGlyphGroupUsed = true;
 
-                    const geometryKey = this.createGlyphGeometryKey(glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback);
+                    const geometryOffset = ((materialGroup.strokeSize ?? 0) / glyphInstance.fontSize) * 100000;
+                    const geometryKey = this.createGlyphGeometryKey(
+                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback, geometryOffset,
+                    );
                     const geometry = this.glyphGeometries.get(geometryKey) ?? this.createLetterGeometry(
-                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback,
+                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback, geometryOffset,
                     );
                     if (!geometry) continue;
 
@@ -435,7 +505,7 @@ export class LetterMeshCache {
                         matrix.compose(
                             new Vector3(geometry.x, geometry.y, 0),
                             new Quaternion().setFromEuler(new Euler(0, 0, 0)),
-                            new Vector3(geometry.fontSize * 0.001, geometry.fontSize * 0.001, geometry.fontSize * 0.001),
+                            new Vector3(geometry.fontSize * 0.00001, geometry.fontSize * 0.00001, geometry.fontSize * 0.00001),
                         );
                         geometries.push(geometry.geometry.clone().applyMatrix4(matrix));
                     }
@@ -450,7 +520,7 @@ export class LetterMeshCache {
                             materialGroup.mergedMesh.geometry = materialGroup.mergedGeometry;
                         } else {
                             materialGroup.mergedMesh = new Mesh(materialGroup.mergedGeometry, materialGroup.material);
-                            materialGroup.mergedMesh.renderOrder = this.order + 0.1;
+                            materialGroup.mergedMesh.renderOrder = this.order + 0.1 + (materialGroup.fill ? 0.1 : 0);
                         }
                         this.parent.add(materialGroup.mergedMesh);
                     }
@@ -459,7 +529,7 @@ export class LetterMeshCache {
                     if (!materialGroup.material) {
                         materialGroup.material = this.material?.clone();
                         if (materialGroup.material) {
-                            updateTextMaterial(materialGroup.material, { fill: materialGroup.fill });
+                            updateTextMaterial(materialGroup.material, { fill: materialGroup.fill ?? materialGroup.stroke });
                             if (materialGroup.mergedMesh) {
                                 materialGroup.mergedMesh.material = materialGroup.material;
                             }
@@ -490,7 +560,7 @@ export class LetterMeshCache {
         this.order = order;
         for (const materialGroup of this.geometryMaterialGroups.values()) {
             if (materialGroup.mergedMesh) {
-                materialGroup.mergedMesh.renderOrder = order + 0.1;
+                materialGroup.mergedMesh.renderOrder = order + 0.1 + (materialGroup.fill ? 0.1 : 0);
             }
         }
     }

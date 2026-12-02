@@ -37,6 +37,7 @@
         @input="onInput($event)"
         @keydown="onKeyDown($event)"
         @clear="onClear($event)"
+        @wheel="onWheel($event)"
     >
         <template v-if="$slots['prefix']" v-slot:prefix>
             <slot name="prefix" />
@@ -299,6 +300,62 @@ export default defineComponent({
         function onClear() {
             emit('clear');
         }
+        function onWheel(e: WheelEvent) {
+            const pixelStep = 10;
+            const lineHeight = 40;
+            const pageHeight = 800;
+
+            let sY = 0, pY = 0;
+
+            // Legacy
+            if ('detail' in event) { sY = event.detail; }
+            if ('wheelDelta' in event) { sY = -event.wheelDelta / 120; }
+            if ('wheelDeltaY' in event) { sY = -event.wheelDeltaY / 120; }
+
+            // Side scrolling on FF with DOMMouseScroll
+            if ('axis' in event && event.axis === event.HORIZONTAL_AXIS) {
+                sY = 0;
+            }
+
+            pY = sY * pixelStep;
+
+            if ('deltaY' in event) { pY = event.deltaY; }
+
+            if (pY && event.deltaMode) {
+                if (event.deltaMode == 1) { // delta in LINE units
+                    pY *= lineHeight;
+                } else { // delta in PAGE units
+                    pY *= pageHeight;
+                }
+            }
+
+            try {
+                lastEvaluatedValue = MathExpressionParser.evaluate(displayValue.value);
+            } catch (error: any) {
+                // Do nothing.
+            }
+            if (props.precision != null) {
+                lastEvaluatedValue = Math.round(Math.pow(10, props.precision) * lastEvaluatedValue) / Math.pow(10, props.precision);
+            }
+
+            let increment = Math.abs(pY) / 10;
+            const power = 10 ** Math.floor(Math.log10(increment));
+            for (const factor of [1, 5, 10]) {
+                const candidate = factor * power;
+                if (candidate >= increment) {
+                    increment = candidate;
+                    break;
+                };
+                increment = 10 * power;
+            }
+            increment = Math.max(props.step, Math.ceil(increment / props.step - Number.EPSILON) * props.step);
+
+            lastEvaluatedValue += -Math.sign(pY) * increment;
+            lastEvaluatedValue = Math.max(props.min, Math.min(props.max, lastEvaluatedValue));
+            displayValue.value = lastEvaluatedValue + '';
+            emit('change', lastEvaluatedValue);
+            emit('update:modelValue', lastEvaluatedValue);
+        }
 
         function focus() {
             if (input.value) {
@@ -327,7 +384,8 @@ export default defineComponent({
             onChange,
             onInput,
             onKeyDown,
-            onClear
+            onClear,
+            onWheel,
         };
     }
 });

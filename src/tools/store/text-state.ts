@@ -40,10 +40,11 @@ export const editingLayerCssTransform = computed<string>(() => {
 export const editingTextLayer = ref<WorkingFileTextLayer | null>(null);
 
 interface PermanentStorageState {
-    fillColorPalette: RGBAColor[];
+    colorPalette: RGBAColor[];
     fillColorPaletteIndex: number;
     lineAlignment: TextDocument['lineAlignment'];
     lineDirection: TextDocument['lineDirection'];
+    strokeColorPaletteIndex: number;
     wrapDirection: TextDocument['wrapDirection'];
     wrapAt: TextDocument['wrapAt'];
 }
@@ -51,7 +52,7 @@ interface PermanentStorageState {
 const permanentStorage = new PerformantStore<{ dispatch: {}; state: PermanentStorageState; }>({
     name: 'textStateStore',
     state: {
-        fillColorPalette: [
+        colorPalette: [
             {
                 is: 'color',
                 r: 0,
@@ -80,16 +81,22 @@ const permanentStorage = new PerformantStore<{ dispatch: {}; state: PermanentSto
         fillColorPaletteIndex: 0,
         lineAlignment: 'start',
         lineDirection: 'ltr',
+        strokeColorPaletteIndex: 0,
         wrapDirection: 'ttb',
         wrapAt: 'wordThenLetter',
     },
-    restore: ['fillColorPalette', 'fillColorPaletteIndex', 'lineAlignment', 'lineDirection', 'wrapDirection', 'wrapAt'],
+    restore: [
+        'colorPalette', 'fillColorPaletteIndex', 'lineAlignment', 'lineDirection',
+        'strokeColorPaletteIndex', 'strokeSize', 'wrapDirection', 'wrapAt',
+    ],
 });
 
-export const fillColorPalette = permanentStorage.getDeepWritableRef('fillColorPalette');
+export const colorPalette = permanentStorage.getDeepWritableRef('colorPalette');
 export const fillColorPaletteIndex = permanentStorage.getWritableRef('fillColorPaletteIndex');
+export const strokeColorPaletteIndex = permanentStorage.getWritableRef('strokeColorPaletteIndex');
 
-toolbarTextMeta.fillColor = fillColorPalette.value[fillColorPaletteIndex.value];
+toolbarTextMeta.fillColor = colorPalette.value[fillColorPaletteIndex.value];
+toolbarTextMeta.strokeColor = colorPalette.value[strokeColorPaletteIndex.value];
 
 export const toolbarTextDefaults = reactive({
     lineAlignment: permanentStorage.getWritableRef('lineAlignment'),
@@ -108,3 +115,7 @@ if (['ttb', 'btt'].includes(toolbarTextDefaults.lineDirection) && !['ltr', 'rtl'
 export const fillColorPaletteDockTop = ref(0);
 export const fillColorPaletteDockLeft = ref(0);
 export const fillColorPaletteDockVisible = ref<boolean>(false);
+
+export const strokeColorPaletteDockTop = ref(0);
+export const strokeColorPaletteDockLeft = ref(0);
+export const strokeColorPaletteDockVisible = ref<boolean>(false);

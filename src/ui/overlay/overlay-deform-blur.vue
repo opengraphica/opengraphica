@@ -38,9 +38,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, toRefs } from 'vue';
+import { union, Paths64, FillRule } from 'clipper2-ts';
 import { brushShape, brushSize, cursorHoverPosition, cursorHoverAngle } from '@/tools/store/deform-blur-state';
 
-import { Clipper, PolyType, ClipType, Paths, PolyFillType } from '@/lib/clipper';
 import appEmitter, { type AppEmitterEvents } from '@/lib/emitter';
 import { findPointListBounds } from '@/lib/math';
 
@@ -138,13 +138,17 @@ function calculateSelectedLayerBounds() {
     const layers = getSelectedLayers();
     
     if (layers.length > 0) {
-        const clipper = new Clipper();
+        const subjectPaths: Paths64 = [];
+        const clipPaths: Paths64 = [];
         for (const [layerIndex, layer] of layers.entries()) {
             const path = getLayerBoundingPoints(layer);
-            clipper.AddPath(path, layerIndex === 0 ? PolyType.ptSubject : PolyType.ptClip, true);
+            if (layerIndex === 0) {
+                subjectPaths.push(path);
+            } else {
+                clipPaths.push(path);
+            }
         }
-        const solution: Paths = [];
-        clipper.Execute(ClipType.ctUnion, solution, PolyFillType.pftEvenOdd, PolyFillType.pftEvenOdd);
+        const solution = union(subjectPaths, clipPaths, FillRule.EvenOdd);
 
         selectedLayerBoundaryPoints.value = solution.map((solutions) => {
             return solutions.map(({ x, y }) => new DOMPoint(x, y));

@@ -1,5 +1,6 @@
 import mitt from 'mitt';
 import { ref } from 'vue';
+import { union, difference, intersect, Paths64, FillRule } from 'clipper2-ts';
 
 import { drawWorkingFileToCanvas2d } from '@/lib/canvas';
 import { createImageFromCanvas, createEmptyCanvasWith2dContext } from '@/lib/image';
@@ -8,7 +9,6 @@ import canvasStore from '@/store/canvas';
 import { PerformantStore } from '@/store/performant-store';
 import workingFileStore, { getCanvasRenderingContext2DSettings } from '@/store/working-file';
 
-import { Clipper, PolyType, ClipType, Paths, PolyFillType } from '@/lib/clipper';
 import { pathToPolylines } from '@/lib/vector-process';
 
 import { VectorPathCommandType } from '@/types/vector';
@@ -283,32 +283,29 @@ export async function createAppliedSelectionPaths(
     if (appliedSelectionPaths.length === 0 && selectionCombineModeOverride !== 'subtract') {
         appliedSelectionPaths = await pathToPolylines(activeSelectionPathOverride);
     } else {
-        const clipper = new Clipper();
+        const subjectPaths: Paths64 = [];
         if (appliedSelectionPaths.length === 0 && selectionCombineModeOverride === 'subtract') {
             const canvasWidth = workingFileStore.get('width');
             const canvasHeight = workingFileStore.get('height');
-            clipper.AddPath(
-                [{ x: 0, y: 0 }, { x: canvasWidth, y: 0 }, { x: canvasWidth, y: canvasHeight }, { x: 0, y: canvasHeight }],
-                PolyType.ptSubject,
-                true,
-            );
+            subjectPaths.push([{ x: 0, y: 0 }, { x: canvasWidth, y: 0 }, { x: canvasWidth, y: canvasHeight }, { x: 0, y: canvasHeight }]);
         } else {
             for (const path of appliedSelectionPaths) {
-                clipper.AddPath(path, PolyType.ptSubject, true);
+                subjectPaths.push(path);
             }
         }
         const clipPolylines = await pathToPolylines(activeSelectionPathOverride);
+        const clipPaths: Paths64 = [];
         for (const clipPolyline of clipPolylines) {
-            clipper.AddPath(clipPolyline, PolyType.ptClip, true);
+            clipPaths.push(clipPolyline);
         }
-        const solution: Paths = [];
-        let clipType = ClipType.ctUnion;
+        let solution: Paths64;
         if (selectionCombineModeOverride === 'subtract') {
-            clipType = ClipType.ctDifference;
+            solution = difference(subjectPaths, clipPaths, FillRule.EvenOdd);
         } else if (selectionCombineModeOverride === 'intersect') {
-            clipType = ClipType.ctIntersection;
+            solution = intersect(subjectPaths, clipPaths, FillRule.EvenOdd);
+        } else {
+            solution = union(subjectPaths, clipPaths, FillRule.EvenOdd);
         }
-        clipper.Execute(clipType, solution, PolyFillType.pftEvenOdd, PolyFillType.pftEvenOdd);
         appliedSelectionPaths = [];
         for (const paths of solution) {
             const commands: Array<VectorPathCommandMove | VectorPathCommandLine> = [];

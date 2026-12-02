@@ -186,9 +186,9 @@ async function generateLayer(
         text.setAttribute('font-size', `${textMetaDefaults.size}`);
         text.setAttribute('fill', `${textMetaDefaults.fillColor.style.slice(0, 7)}`);
         text.setAttribute('fill-opacity', `${textMetaDefaults.fillColor.alpha}`);
-        text.setAttribute('stroke', `${textMetaDefaults.stroke1Color.style.slice(0, 7)}`);
-        text.setAttribute('stroke-opacity', `${textMetaDefaults.stroke1Color.alpha}`);
-        text.setAttribute('stroke-width', `${textMetaDefaults.stroke1Size}`);
+        text.setAttribute('stroke', `${textMetaDefaults.strokeColor.style.slice(0, 7)}`);
+        text.setAttribute('stroke-opacity', `${textMetaDefaults.strokeColor.alpha}`);
+        text.setAttribute('stroke-width', `${textMetaDefaults.strokeSize}`);
         text.setAttribute('opacity', `${layer.opacity}`);
 
         const isHorizontal = ['ltr', 'rtl'].includes(layer.data.lineDirection);
@@ -292,12 +292,12 @@ function applyTextSpanMetaAttributes(tspan: SVGTSpanElement, meta: Partial<TextD
         tspan.setAttribute('fill', `${meta.fillColor.style.slice(0, 7)}`);
         tspan.setAttribute('fill-opacity', `${meta.fillColor.alpha}`);
     }
-    if (meta.stroke1Color) {
-        tspan.setAttribute('stroke', `${meta.stroke1Color.style.slice(0, 7)}`);
-        tspan.setAttribute('stroke-opacity', `${meta.stroke1Color.alpha}`);
+    if (meta.strokeColor) {
+        tspan.setAttribute('stroke', `${meta.strokeColor.style.slice(0, 7)}`);
+        tspan.setAttribute('stroke-opacity', `${meta.strokeColor.alpha}`);
     }
-    if (meta.stroke1Size) {
-        tspan.setAttribute('stroke-width', `${meta.stroke1Size}`);
+    if (meta.strokeSize) {
+        tspan.setAttribute('stroke-width', `${meta.strokeSize}`);
     }
 }
 

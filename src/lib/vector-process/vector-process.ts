@@ -5,9 +5,10 @@ import wasmLoadModule, {
     simplify_path as wasmSimplifyPath
 } from './build/vector_process_wasm';
 
+import { union, Paths64, FillRule } from 'clipper2-ts';
+
 import { Path } from 'three/src/extras/core/Path';
 
-import { Clipper, PolyType, ClipType, Paths, PolyFillType } from '@/lib/clipper';
 import { clockwiseAngle2d, findPointListBounds, isEqualApprox } from '@/lib/math';
 import { serializeVectorPathCommands, parseVectorPathCommand } from '@/lib/svg';
 
@@ -191,15 +192,15 @@ export async function movePathBrushStroke(
     path: string,
 ): Promise<void> {
     const clipPolylines = await pathToPolylines(path);
-    const clipper = new Clipper();
+    const subjectPaths: Paths64 = [];
     for (const path of brushStrokes[strokeIndex]) {
-        clipper.AddPath(path, PolyType.ptSubject, true);
+        subjectPaths.push(path);
     }
+    const clipPaths: Paths64 = [];
     for (const clipPolyline of clipPolylines) {
-        clipper.AddPath(clipPolyline, PolyType.ptClip, true);
+        clipPaths.push(clipPolyline);
     }
-    const solution: Paths = [];
-    clipper.Execute(ClipType.ctUnion, solution, PolyFillType.pftEvenOdd, PolyFillType.pftEvenOdd);
+    const solution = union(subjectPaths, clipPaths, FillRule.EvenOdd);
     brushStrokes[strokeIndex] = solution;
 }
 
