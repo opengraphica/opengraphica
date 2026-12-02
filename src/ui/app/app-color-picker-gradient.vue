@@ -45,7 +45,7 @@
 import { onMounted, onUnmounted, ref, type PropType, watch, toRef, nextTick } from 'vue';
 import { useI18n } from '@/i18n';
 import ElSlider from 'element-plus/lib/components/slider/index';
-import { colorToRgba, colorToHsva, getColorModelName, convertColorModel, generateColorStyle, hexToColor, createColor } from '@/lib/color';
+import { colorToRgba, colorToHsva, getColorModelName, convertColorModel, generateColorStyle, hexToColor, createColor, hsvaToRgba } from '@/lib/color';
 import { ColorModel, ColorModelName, HSVAColor } from '@/types';
 import vPointer from '@/directives/pointer';
 import workingFileStore from '@/store/working-file';
@@ -95,8 +95,10 @@ let isPointerDownSaturationValueGradient: boolean = false;
 let disposeThreejsAssets: () => void = () => {};
 let setThreejsHsvGradientHue: (hue: number) => void = () => {};
 
-watch([toRef(props, 'modelValue')], ([inputColor]) => {
-    if (!isPointerDownSaturationValueGradient) {
+watch([toRef(props, 'modelValue')], onChangeModelValue);
+
+function onChangeModelValue([inputColor]: [ColorModel]) {
+    if (!isPointerDownSaturationValueGradient && !preloading.value) {
         outputColorModelName = getColorModelName(inputColor);
         let oldPickedColor = JSON.parse(JSON.stringify(pickedColor.value));
         let newPickedColor = colorToHsva(inputColor, outputColorModelName, useOkhsv.value ? 'oklab' : 'srgb');
@@ -120,17 +122,20 @@ watch([toRef(props, 'modelValue')], ([inputColor]) => {
             pickedColorOpaqueStyle.value = generateColorStyle({ ...pickedColor.value, alpha: 1 }, 'hsva', workingFileStore.state.colorSpace);
         }
     }
-}, { immediate: true });
+}
 
 onMounted(async () => {
     try {
-        setupOkhsv();
+        setupOkhsv().then(() => {
+            onChangeModelValue([props.modelValue]);
+        });
         useOkhsv.value = true;
     } catch (error) {}
     await nextTick();
     if (!useOkhsv.value) {
         preloading.value = false;
         emit('update:preload', false);
+        onChangeModelValue([props.modelValue]);
     }
 });
 
