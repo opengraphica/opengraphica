@@ -122,12 +122,9 @@ export interface TextDocumentSpanMeta<T extends ColorModel = ColorModel> {
     strikethroughColor: T | null;
     strikethroughThickness: number;
     fillColor: T;
-    stroke1Color: T;
-    stroke1Size: number;
-    stroke1IsBehind: boolean;
-    stroke2Color: T;
-    stroke2Size: number;
-    stroke2IsBehind: boolean;
+    strokeColor: T;
+    strokeSize: number;
+    strokeIsBehind: boolean;
     tracking: number; // Offset to adjust the default kerning between letters
     leading: number; // Offset to adjust the default spacing between lines of text
 }

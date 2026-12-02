@@ -131,7 +131,7 @@
         </div>
         <!-- Fill Style Dock -->
         <floating-dock v-if="fillStyleDockVisible" v-model:top="fillStyleDockTop" v-model:left="fillStyleDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-size-slider" class="text-sm mr-4">
+            <label class="text-sm mr-4">
                 {{ t('toolbar.drawShape.fillStyle.label') }}
             </label>
             <div class="flex flex-wrap gap-2 max-w-105">
@@ -174,7 +174,7 @@
         </floating-dock>
         <!-- Stroke Style Dock -->
         <floating-dock v-if="strokeStyleDockVisible" v-model:top="strokeStyleDockTop" v-model:left="strokeStyleDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-size-slider" class="text-sm mr-4">
+            <label class="text-sm mr-4">
                 {{ t('toolbar.drawShape.strokeStyle.label') }}
             </label>
             <div class="flex flex-col gap-2">

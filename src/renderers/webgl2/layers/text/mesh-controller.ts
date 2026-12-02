@@ -189,6 +189,8 @@ export class TextLayerMeshController implements Webgl2RendererMeshController {
                         wrapOffsetStart + wrapOffsetLine + (line.wrapOffset * wrapSign) + drawOffset.y + line.heightAboveBaseline,
                         fontSize,
                         meta.fillColor?.style ?? textMetaDefaults.fillColor.style,
+                        meta.strokeColor?.style ?? textMetaDefaults.strokeColor.style,
+                        meta.strokeSize ?? textMetaDefaults.strokeSize,
                     );
                 }
             }
@@ -206,6 +208,8 @@ export class TextLayerMeshController implements Webgl2RendererMeshController {
                         line.lineStartOffset + drawOffset.y + advanceOffset,
                         fontSize,
                         meta.fillColor?.style ?? textMetaDefaults.fillColor.style,
+                        meta.strokeColor?.style ?? textMetaDefaults.strokeColor.style,
+                        meta.strokeSize ?? textMetaDefaults.strokeSize,
                     );
                 }
             }

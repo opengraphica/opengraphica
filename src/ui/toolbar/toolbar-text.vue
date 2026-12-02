@@ -29,7 +29,7 @@
                     <template #prepend>
                         <span class="text-xs">{{ t('toolbar.text.size') }}</span>
                     </template>
-                    <el-input-number :aria-label="t('toolbar.text.size')" v-model="size" :precision="2" :step="0.01" size="small" style="width: 3rem"></el-input-number>
+                    <el-input-number :aria-label="t('toolbar.text.size')" v-model="size" :precision="2" :step="0.01" :min="1" :max="1000" size="small" style="width: 3rem"></el-input-number>
                 </el-input-group>
                 <el-button-group v-if="false" class="el-button-group--flex ml-3">
                     <!-- Bold -->
@@ -54,17 +54,39 @@
                     </el-button>
                 </el-button-group>
                 <!-- Fill Color -->
-                <el-input-group class="ml-3" :prepend-tooltip="t('toolbar.text.fillTooltip')">
-                    <template #prepend>
-                        <span class="text-xs">{{ t('toolbar.text.fill') }}</span>
-                    </template>
-                    <el-input-color
-                        v-model="fillColor"
-                        is-custom-picker
-                        :aria-label="t('toolbar.text.fill')"
-                        @pick="fillColorPaletteDockVisible = !fillColorPaletteDockVisible"
-                    />
-                </el-input-group>
+                 <div class="og-button-group ml-3!">
+                    <og-button v-model:pressed="fillColorPaletteDockVisible" outline solid small toggle
+                        @click="fillColorPaletteDockLeft = 0; fillColorPaletteDockTop = 0;">
+                        <i class="bi bi-palette-fill mr-1" aria-hidden="true" />
+                        {{ t('toolbar.text.fill') }}
+                        <div
+                            :style="{ backgroundImage: `url('${assetsBasePath}images/transparency-bg.png')` }"
+                            class="rounded-sm ml-2"
+                        >
+                            <div
+                                :style="{
+                                    'background': fillColor?.style,
+                                }"
+                                class="w-4 h-4 rounded-sm"
+                            />
+                        </div>
+                    </og-button>
+                    <og-button v-model:pressed="strokeColorPaletteDockVisible" outline solid small toggle
+                        @click="strokeColorPaletteDockLeft = 0; strokeColorPaletteDockTop = 0;">
+                        {{ t('toolbar.text.stroke') }}
+                        <div
+                            :style="{ backgroundImage: `url('${assetsBasePath}images/transparency-bg.png')` }"
+                            class="rounded-sm ml-2"
+                        >
+                            <div
+                                :style="{
+                                    'background': strokeColor?.style,
+                                }"
+                                class="w-4 h-4 rounded-sm"
+                            />
+                        </div>
+                    </og-button>
+                </div>
                 <!-- Alignment -->
                 <el-popover
                     placement="bottom"
@@ -146,15 +168,19 @@
                 </el-popover>
             </el-horizontal-scrollbar-arrows>
         </div>
+        <!-- Fill Style Dock -->
         <floating-dock
             v-if="fillColorPaletteDockVisible"
             v-model:top="fillColorPaletteDockTop"
             v-model:left="fillColorPaletteDockLeft"
             :visible="floatingDocksVisible"
         >
+            <label class="text-sm mr-4">
+                {{ t('toolbar.text.fill') }}
+            </label>
             <div class="flex flex-wrap gap-2 max-w-105">
                 <og-button
-                    v-for="(palette, colorIndex) of fillColorPaletteItems"
+                    v-for="(palette, colorIndex) of colorPaletteItems"
                     solid icon small toggle="active"
                     :pressed="colorIndex === fillColorPaletteIndex"
                     :aria-label="t('toolbar.text.fillColor')"
@@ -179,7 +205,7 @@
                         <el-form action="javascript:void(0)" label-position="top">
                             <el-form-item :label="t('toolbar.text.paletteCount')" class="!m-0 !p-0 !max-w-30">
                                 <el-input-number
-                                    v-model.lazy="fillColorPaletteCount"
+                                    v-model.lazy="colorPaletteCount"
                                     size="small"
                                     :min="1" :max="19" :step="1"
                                     @keydown.enter="showFillColorPaletteSettings = false"
@@ -188,6 +214,72 @@
                         </el-form>
                     </div>
                 </og-popover>
+            </div>
+        </floating-dock>
+        <!-- Stroke Style Dock -->
+        <floating-dock
+            v-if="strokeColorPaletteDockVisible"
+            v-model:top="strokeColorPaletteDockTop"
+            v-model:left="strokeColorPaletteDockLeft"
+            :visible="floatingDocksVisible"
+        >
+            <label class="text-sm mr-4">
+                {{ t('toolbar.text.stroke') }}
+            </label>
+            <div class="flex flex-col gap-2">
+                <div class="flex flex-wrap gap-2 max-w-105">
+                    <og-button
+                        v-for="(palette, colorIndex) of colorPaletteItems"
+                        solid icon small toggle="active"
+                        :pressed="colorIndex === strokeColorPaletteIndex"
+                        :aria-label="t('toolbar.text.strokeColor')"
+                        class="og-button--color-swatch"
+                        :style="{
+                            '--og-button-swatch-background': palette.color.style,
+                            '--og-button-swatch-color': palette.isLight ? '#000000' : '#ffffff',
+                        }"
+                        @click="onClickStrokeColorPalette($event, colorIndex)"
+                    >
+                        <i class="bi bi-palette-fill" aria-hidden="true" />
+                    </og-button>
+                    <og-button ref="showStrokeColorPaletteSettingsButton" :aria-label="t('button.settings')" small slim @click="onEditStrokePaletteSettings()">
+                        <span class="bi bi-gear-fill" aria-hidden="true" />
+                    </og-button>
+                    <og-popover
+                        v-model:visible="showStrokeColorPaletteSettings"
+                        placement="top" arrow :offset="16"
+                        :reference="showStrokeColorPaletteSettingsButton?.$el"
+                    >
+                        <div class="og-popover__content">
+                            <el-form action="javascript:void(0)" label-position="top">
+                                <el-form-item :label="t('toolbar.text.paletteCount')" class="!m-0 !p-0 !max-w-30">
+                                    <el-input-number
+                                        v-model.lazy="colorPaletteCount"
+                                        size="small"
+                                        :min="1" :max="19" :step="1"
+                                        @keydown.enter="showStrokeColorPaletteSettings = false"
+                                    />
+                                </el-form-item>
+                            </el-form>
+                        </div>
+                    </og-popover>
+                </div>
+                <div class="flex items-center">
+                    <label for="toolbar-draw-shape-stroke-width-slider" class="text-sm mr-4">
+                        {{ t('toolbar.text.strokeSize') }}
+                    </label>
+                    <el-slider
+                        id="toolbar-draw-shape-stroke-width-slider"
+                        v-model="scaledStrokeSize"
+                        :min="0"
+                        :max="1"
+                        :step="0.01"
+                        :format-tooltip="formatStrokeSizeTooltip"
+                        class="!w-30 !max-w-full"
+                        @input="onInputStrokeSize"
+                        @change="onChangeStrokeSize"
+                    />
+                </div>
             </div>
         </floating-dock>
     </div>
@@ -206,6 +298,7 @@ import ElInputNumber from '@/ui/el/el-input-number.vue';
 import ElPopover from '@/ui/el/el-popover.vue';
 import { ElRadioButton, ElRadioGroup } from 'element-plus/lib/components/radio/index';
 import ElSelect, { ElOption } from 'element-plus/lib/components/select/index';
+import ElSlider from 'element-plus/lib/components/slider/index';
 
 import OgButton from '@/ui/element/button.vue';
 import OgPopover from '@/ui/element/popover.vue';
@@ -220,22 +313,28 @@ import { textMetaDefaults } from '@/lib/text-common';
 import { runModule } from '@/modules';
 
 import { allStoredFontsByFamily } from '@/store/font';
+import preferencesStore from '@/store/preferences';
 import workingFileStore from '@/store/working-file';
 import {
-    fillColorPalette, fillColorPaletteIndex,
+    colorPalette, fillColorPaletteIndex,
     fillColorPaletteDockLeft, fillColorPaletteDockTop, fillColorPaletteDockVisible,
+    strokeColorPaletteIndex,
+    strokeColorPaletteDockLeft, strokeColorPaletteDockTop, strokeColorPaletteDockVisible,
     editingTextLayer, textToolbarEmitter, toolbarTextMeta, toolbarTextDefaults,
 } from '@/tools/store/text-state';
 
 import type { RGBAColor, TextDocument } from '@/types';
 
 const { t } = useI18n();
+const assetsBasePath = preferencesStore.state.assetsBasePath;
 
 const emit = defineEmits(['close']);
 
-/*------------*\
-| Toolbar Swap |
-\*------------*/
+/*----------------*\
+|                  |
+|   Toolbar Swap   |
+|                  |
+\*----------------*/
 
 const floatingDocksVisible = ref<boolean>(true);
 
@@ -251,9 +350,11 @@ function onToolbarSwap() {
     floatingDocksVisible.value = false;
 }
 
-/*-----------*\
-| Font Family |
-\*-----------*/
+/*---------------*\
+|                 |
+|   Font Family   |
+|                 |
+\*---------------*/
 
 const family = computed<string>({
     set(value) {
@@ -296,9 +397,11 @@ function onChangeFontFamily(value: string) {
     }
 }
 
-/*---------*\
-| Font Size |
-\*---------*/
+/*-------------*\
+|               |
+|   Font Size   |
+|               |
+\*-------------*/
 
 const size = computed<number>({
     set(value) {
@@ -313,9 +416,11 @@ const size = computed<number>({
     }
 });
 
-/*------------*\
-| Text Styling |
-\*------------*/
+/*----------------*\
+|                  |
+|   Text Styling   |
+|                  |
+\*----------------*/
 
 const bold = computed<boolean>({
     set(value) {
@@ -369,9 +474,11 @@ const underline = computed<number | null>({
     }
 });
 
-/*----------*\
-| Fill Color |
-\*----------*/
+/*--------------*\
+|                |
+|   Fill Color   |
+|                |
+\*--------------*/
 
 const fillColor = computed<RGBAColor>({
     set(value) {
@@ -390,7 +497,7 @@ const fillColor = computed<RGBAColor>({
     }
 });
 watch(() => fillColor.value, (newFillColor) => {
-    const currentPalette = fillColorPalette.value[fillColorPaletteIndex.value];
+    const currentPalette = colorPalette.value[fillColorPaletteIndex.value];
     if (currentPalette
         && currentPalette.r === newFillColor.r
         && currentPalette.g === newFillColor.g
@@ -401,7 +508,7 @@ watch(() => fillColor.value, (newFillColor) => {
     }
 
     let palleteIndex = -1;
-    for (let [index, color] of fillColorPalette.value.entries()) {
+    for (let [index, color] of colorPalette.value.entries()) {
         if (
             color.r === newFillColor.r
             && color.g === newFillColor.g
@@ -415,17 +522,171 @@ watch(() => fillColor.value, (newFillColor) => {
     fillColorPaletteIndex.value = palleteIndex;
 });
 
+const showFillColorPaletteSettingsButton = ref<typeof OgButton>();
+const showFillColorPaletteSettings = ref<boolean>(false);
+
+function onClickFillColorPalette(e: MouseEvent, index: number) {
+    if (index === fillColorPaletteIndex.value) {
+        e.preventDefault();
+        appEmitter.emit('app.dialogs.openFromDock', {
+            name: 'color-picker',
+            props: {
+                color: colorPalette.value[index],
+            },
+            onClose: (event?: any) => {
+                if (event?.color) {
+                    colorPalette.value[index] = event.color;
+                    fillColor.value = event.color;
+                }
+            }
+        });
+    } else {
+        fillColorPaletteIndex.value = index;
+        fillColor.value = colorPalette.value[index];
+    }
+}
+
+function onEditFillPaletteSettings() {
+    showFillColorPaletteSettings.value = !showFillColorPaletteSettings.value;
+}
+
+/*----------------*\
+|                  |
+|   Stroke Color   |
+|                  |
+\*----------------*/
+
+const strokeColor = computed<RGBAColor>({
+    set(value) {
+        toolbarTextMeta.strokeColor = value;
+        textToolbarEmitter.emit('toolbarMetaChanged', {
+            name: 'strokeColor',
+            value,
+        });
+    },
+    get() {
+        return (toolbarTextMeta.strokeColor ?? {
+            is: 'color',
+            style: '#000000',
+            r: 0, g: 0, b: 0, alpha: 1,
+        }) as RGBAColor;
+    }
+});
+watch(() => strokeColor.value, (newStrokeColor) => {
+    const currentPalette = colorPalette.value[strokeColorPaletteIndex.value];
+    if (currentPalette
+        && currentPalette.r === newStrokeColor.r
+        && currentPalette.g === newStrokeColor.g
+        && currentPalette.b === newStrokeColor.b
+        && currentPalette.alpha === newStrokeColor.alpha
+    ) {
+        return;
+    }
+
+    let palleteIndex = -1;
+    for (let [index, color] of colorPalette.value.entries()) {
+        if (
+            color.r === newStrokeColor.r
+            && color.g === newStrokeColor.g
+            && color.b === newStrokeColor.b
+            && color.alpha === newStrokeColor.alpha
+        ) {
+            palleteIndex = index;
+            break;
+        }
+    }
+    strokeColorPaletteIndex.value = palleteIndex;
+});
+
+const showStrokeColorPaletteSettingsButton = ref<typeof OgButton>();
+const showStrokeColorPaletteSettings = ref<boolean>(false);
+
+function onClickStrokeColorPalette(e: MouseEvent, index: number) {
+    if (index === strokeColorPaletteIndex.value) {
+        e.preventDefault();
+        appEmitter.emit('app.dialogs.openFromDock', {
+            name: 'color-picker',
+            props: {
+                color: colorPalette.value[index],
+            },
+            onClose: (event?: any) => {
+                if (event?.color) {
+                    colorPalette.value[index] = event.color;
+                    strokeColor.value = event.color;
+                }
+            }
+        });
+    } else {
+        strokeColorPaletteIndex.value = index;
+        strokeColor.value = colorPalette.value[index];
+    }
+}
+
+function onEditStrokePaletteSettings() {
+    showStrokeColorPaletteSettings.value = !showStrokeColorPaletteSettings.value;
+}
+
+/*---------------*\
+|                 |
+|   Stroke Size   |
+|                 |
+\*---------------*/
+
+const minStrokeSize = ref(0);
+const maxStrokeSize = ref(100);
+
+const strokeSize = computed<number>({
+    set(value) {
+        toolbarTextMeta.strokeSize = value;
+        textToolbarEmitter.emit('toolbarMetaChanged', {
+            name: 'strokeSize',
+            value,
+        });
+    },
+    get() {
+        return toolbarTextMeta.strokeSize ?? 0;
+    }
+});
+
+const scaledStrokeSize = computed<number>({
+    set(value) {
+        const easingValue = value * value;
+        strokeSize.value = Math.round(minStrokeSize.value + easingValue * (maxStrokeSize.value - minStrokeSize.value));
+    },
+    get() {
+        const scaledStrokeSize = (strokeSize.value - minStrokeSize.value) / (maxStrokeSize.value - minStrokeSize.value);
+        return Math.sqrt(scaledStrokeSize);
+    }
+});
+
+function formatStrokeSizeTooltip() {
+    const value = toolbarTextMeta.strokeSize ?? 0;
+    const percentage = (value - minStrokeSize.value) / (maxStrokeSize.value - minStrokeSize.value);
+    return `${(100 * percentage).toFixed(0)}% - ${value}px`;
+}
+
+function onInputStrokeSize() {
+    textToolbarEmitter.emit('strokeSizePreview', toolbarTextMeta.strokeSize);
+}
+
+function onChangeStrokeSize() {
+    textToolbarEmitter.emit('strokeSizeChanged', toolbarTextMeta.strokeSize);
+}
+
+/*------------------------*\
+|                          |
+|   Color Palette Common   |
+|                          |
+\*------------------------*/
+
 interface ColorPaletteItem {
     isLight: boolean;
     color: RGBAColor;
 }
 
-const showFillColorPaletteSettingsButton = ref<typeof OgButton>();
-const showFillColorPaletteSettings = ref<boolean>(false);
-
-const fillColorPaletteCount = computed<number>({
+const colorPaletteCount = computed<number>({
     get() {
-        return fillColorPalette.value.length;
+        return colorPalette.value.length;
     },
     set(count) {
         count = Math.round(count);
@@ -433,11 +694,14 @@ const fillColorPaletteCount = computed<number>({
         if (fillColorPaletteIndex.value >= count) {
             fillColorPaletteIndex.value = 0;
         }
-        if (fillColorPalette.value.length > count) {
-            fillColorPalette.value = fillColorPalette.value.slice(0, count);
-        } else if (fillColorPalette.value.length < count) {
-            for (let i = fillColorPalette.value.length; i < count; i++) {
-                fillColorPalette.value.push({
+        if (strokeColorPaletteIndex.value >= count) {
+            strokeColorPaletteIndex.value = 0;
+        }
+        if (colorPalette.value.length > count) {
+            colorPalette.value = colorPalette.value.slice(0, count);
+        } else if (colorPalette.value.length < count) {
+            for (let i = colorPalette.value.length; i < count; i++) {
+                colorPalette.value.push({
                     is: 'color',
                     r: 0,
                     g: 0,
@@ -450,8 +714,8 @@ const fillColorPaletteCount = computed<number>({
     }
 });
 
-const fillColorPaletteItems = computed<ColorPaletteItem[]>(() => {
-    return fillColorPalette.value.map((color) => {
+const colorPaletteItems = computed<ColorPaletteItem[]>(() => {
+    return colorPalette.value.map((color) => {
         return {
             isLight: colorToLcha(color, 'rgba').l > 0.65,
             color,
@@ -459,34 +723,11 @@ const fillColorPaletteItems = computed<ColorPaletteItem[]>(() => {
     });
 });
 
-function onClickFillColorPalette(e: MouseEvent, index: number) {
-    if (index === fillColorPaletteIndex.value) {
-        e.preventDefault();
-        appEmitter.emit('app.dialogs.openFromDock', {
-            name: 'color-picker',
-            props: {
-                color: fillColorPalette.value[index],
-            },
-            onClose: (event?: any) => {
-                if (event?.color) {
-                    fillColorPalette.value[index] = event.color;
-                    fillColor.value = event.color;
-                }
-            }
-        });
-    } else {
-        fillColorPaletteIndex.value = index;
-        fillColor.value = fillColorPalette.value[index];
-    }
-}
-
-function onEditFillPaletteSettings() {
-    showFillColorPaletteSettings.value = !showFillColorPaletteSettings.value;
-}
-
-/*--------------*\
-| Text Alignment |
-\*--------------*/
+/*------------------*\
+|                    |
+|   Text Alignment   |
+|                    |
+\*------------------*/
 
 const boundary = computed<TextDocument['boundary']>({
     set(value) {

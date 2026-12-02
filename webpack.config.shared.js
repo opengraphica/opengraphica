@@ -216,6 +216,10 @@ module.exports = function setupConfig(config) {
                         test: /[\\/]node_modules[\\/](async-validator)[\\/]/,
                         name: 'async-validator'
                     },
+                    clipper2Ts: {
+                        test: /[\\/]node_modules[\\/](clipper2-ts)[\\/]/,
+                        name: 'clipper2-ts'
+                    },
                     colorNamer: {
                         test: /[\\/]node_modules[\\/](color-namer)[\\/]/,
                         name: 'color-namer'
