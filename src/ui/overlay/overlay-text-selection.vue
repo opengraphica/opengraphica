@@ -106,11 +106,11 @@ const selectionBoxes = computed<SelectionBox[]>(() => {
                     const advanceStartRatio = (glyphSelectionStartCharacter - glyphCharacterIndex) / glyphCharacterCount;
                     const advance = glyph.advance * ((glyphSelectionEndCharacter - glyphSelectionStartCharacter) / glyphCharacterCount);
                     let x = textPlacement.isHorizontal
-                        ? glyph.advanceOffset + (glyph.advance * advanceStartRatio)
+                        ? line.lineStartOffset + glyph.advanceOffset + (glyph.advance * advanceStartRatio)
                         : wrapOffsetStart + wrapOffsetLine + (line.wrapOffset * wrapSign);
                     let y = textPlacement.isHorizontal
                         ? wrapOffsetStart + wrapOffsetLine + (line.wrapOffset * wrapSign) + line.heightAboveBaseline - glyph.fontAscender
-                        : glyph.advanceOffset + (glyph.advance * advanceStartRatio);
+                        : line.lineStartOffset + glyph.advanceOffset + (glyph.advance * advanceStartRatio);
                     let width = textPlacement.isHorizontal
                         ? advance
                         : line.largestCharacterWidth;

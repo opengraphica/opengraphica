@@ -327,7 +327,7 @@
                     "groupTitle": "Performance",
                     "renderer": {
                         "label": "Renderer",
-                        "2d": "Canvas 2D",
+                        "2d": "[UNSTABLE] Canvas 2D",
                         "webgl2": "WebGL2",
                         "webgl2Offscreen": "[UNSTABLE] WebGL2 Offscreen",
                         "wgpuWasm": "[UNSTABLE] WebGPU + WASM"
@@ -2196,10 +2196,17 @@
             "underline": "Underline",
             "fill": "Fill",
             "fillColor": "Fill Color",
+            "fillTooltip": "Color that shows inside the edges of the letter(s)",
             "stroke": "Stroke",
             "strokeColor": "Stroke Color",
             "strokeSize": "Size",
-            "fillTooltip": "Color that shows inside the edges of the letter(s)",
+            "strokeJoinType": "Join",
+            "strokeJoinTypeOption": {
+                "bevel": "Bevel",
+                "miter": "Miter",
+                "round": "Round",
+                "square": "Square"
+            },
             "paletteCount": "Palette Count",
             "alignment": {
                 "title": "Alignment",
@@ -2208,7 +2215,13 @@
                     "dynamic": "Dynamic",
                     "box": "Box"
                 },
-                "lineDirection": "Text Direction",
+                "lineAlignment": "Align",
+                "lineAlignmentOption": {
+                    "start": "Left / Start",
+                    "center": "Center",
+                    "end": "Right / End"
+                },
+                "lineDirection": "Direction",
                 "lineDirectionOption": {
                     "ltr": "Left-to-right",
                     "rtl": "Right-to-left",

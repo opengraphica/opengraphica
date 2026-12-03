@@ -61,7 +61,13 @@
                 </og-button>
             </el-horizontal-scrollbar-arrows>
         </div>
-        <floating-dock v-if="colorPaletteDockVisible" v-model:top="colorPaletteDockTop" v-model:left="colorPaletteDockLeft" :visible="floatingDocksVisible">
+        <floating-dock
+            v-if="colorPaletteDockVisible"
+            v-model:top="colorPaletteDockTop"
+            v-model:left="colorPaletteDockLeft"
+            :title="t('toolbar.drawBrush.brushColor')"
+            :visible="floatingDocksVisible"
+        >
             <div class="flex flex-wrap gap-2 max-w-105">
                 <og-button
                     v-for="(palette, colorIndex) of colorPaletteItems"
@@ -100,12 +106,15 @@
                 </og-popover>
             </div>
         </floating-dock>
-        <floating-dock v-if="sizeDockVisible" v-model:top="sizeDockTop" v-model:left="sizeDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-size-slider" class="text-sm mr-4">
-                {{ t('toolbar.drawBrush.brushSize') }}
-            </label>
+        <floating-dock
+            v-if="sizeDockVisible"
+            v-model:top="sizeDockTop"
+            v-model:left="sizeDockLeft"
+            :title="t('toolbar.drawBrush.brushSize')"
+            :visible="floatingDocksVisible"
+        >
             <el-slider
-                id="toolbar-draw-brush-size-slider"
+                :aria-label="t('toolbar.drawBrush.brushSize')"
                 v-model="scaledBrushSize"
                 :min="0"
                 :max="1"
@@ -116,12 +125,15 @@
                 @change="onChangeScaledBrushSize"
             />
         </floating-dock>
-        <floating-dock v-if="smoothingDockVisible" v-model:top="smoothingDockTop" v-model:left="smoothingDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-smoothing-slider" class="text-sm mr-4">
-                {{ t('toolbar.drawBrush.brushSmoothing') }}
-            </label>
+        <floating-dock
+            v-if="smoothingDockVisible"
+            v-model:top="smoothingDockTop"
+            v-model:left="smoothingDockLeft"
+            :title="t('toolbar.drawBrush.brushSmoothing')"
+            :visible="floatingDocksVisible"
+        >
             <el-slider
-                id="toolbar-draw-brush-smoothing-slider"
+                :aria-label="t('toolbar.drawBrush.brushSmoothing')"
                 v-model="scaledBrushSmoothing"
                 :min="0"
                 :max="1"

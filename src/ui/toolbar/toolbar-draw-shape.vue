@@ -130,10 +130,13 @@
             </el-horizontal-scrollbar-arrows>
         </div>
         <!-- Fill Style Dock -->
-        <floating-dock v-if="fillStyleDockVisible" v-model:top="fillStyleDockTop" v-model:left="fillStyleDockLeft" :visible="floatingDocksVisible">
-            <label class="text-sm mr-4">
-                {{ t('toolbar.drawShape.fillStyle.label') }}
-            </label>
+        <floating-dock
+            v-if="fillStyleDockVisible"
+            v-model:top="fillStyleDockTop"
+            v-model:left="fillStyleDockLeft"
+            :title="t('toolbar.drawShape.fillStyle.label')"
+            :visible="floatingDocksVisible"
+        >
             <div class="flex flex-wrap gap-2 max-w-105">
                 <og-button
                     v-for="(palette, colorIndex) of fillColorPaletteItems"
@@ -173,10 +176,13 @@
             </div>
         </floating-dock>
         <!-- Stroke Style Dock -->
-        <floating-dock v-if="strokeStyleDockVisible" v-model:top="strokeStyleDockTop" v-model:left="strokeStyleDockLeft" :visible="floatingDocksVisible">
-            <label class="text-sm mr-4">
-                {{ t('toolbar.drawShape.strokeStyle.label') }}
-            </label>
+        <floating-dock
+            v-if="strokeStyleDockVisible"
+            v-model:top="strokeStyleDockTop"
+            v-model:left="strokeStyleDockLeft"
+            :title="t('toolbar.drawShape.strokeStyle.label')"
+            :visible="floatingDocksVisible"
+        >
             <div class="flex flex-col gap-2">
                 <div class="flex flex-wrap gap-2 max-w-105">
                     <og-button
@@ -234,7 +240,12 @@
             </div>
         </floating-dock>
         <!-- Snapping Dock -->
-        <floating-dock v-if="snappingDockVisible" v-model:top="snappingDockTop" v-model:left="snappingDockLeft" :visible="floatingDocksVisible">
+        <floating-dock
+            v-if="snappingDockVisible"
+            v-model:top="snappingDockTop"
+            v-model:left="snappingDockLeft"
+            :visible="floatingDocksVisible"
+        >
             <el-form novalidate="novalidate" action="javascript:void(0)">
                 <el-form-item class="el-form-item--menu-item el-form-item--has-content-right mb-1" :label="t('toolbar.drawShape.snapping.enableSnapping')">
                     <el-switch v-model="useSnapping" />

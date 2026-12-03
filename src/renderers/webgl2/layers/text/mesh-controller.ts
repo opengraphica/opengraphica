@@ -191,6 +191,7 @@ export class TextLayerMeshController implements Webgl2RendererMeshController {
                         meta.fillColor?.style ?? textMetaDefaults.fillColor.style,
                         meta.strokeColor?.style ?? textMetaDefaults.strokeColor.style,
                         meta.strokeSize ?? textMetaDefaults.strokeSize,
+                        meta.strokeJoinType ?? textMetaDefaults.strokeJoinType,
                     );
                 }
             }
@@ -210,6 +211,7 @@ export class TextLayerMeshController implements Webgl2RendererMeshController {
                         meta.fillColor?.style ?? textMetaDefaults.fillColor.style,
                         meta.strokeColor?.style ?? textMetaDefaults.strokeColor.style,
                         meta.strokeSize ?? textMetaDefaults.strokeSize,
+                        meta.strokeJoinType ?? textMetaDefaults.strokeJoinType,
                     );
                 }
             }

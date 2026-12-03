@@ -22,6 +22,7 @@ export const textMetaDefaults: TextDocumentSpanMeta<RGBAColor> = Object.freeze({
     fillColor: { is: 'color', r: 0, g: 0, b: 0, alpha: 1, style: '#000000' } as RGBAColor,
     strokeColor: { is: 'color', r: 0, g: 0, b: 0, alpha: 1, style: '#000000' } as RGBAColor,
     strokeSize: 0,
+    strokeJoinType: 'round',
     strokeIsBehind: true,
     tracking: 0,
     leading: 0,

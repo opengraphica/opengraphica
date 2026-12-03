@@ -30,12 +30,15 @@
                 </og-button>
             </el-horizontal-scrollbar-arrows>
         </div>
-        <floating-dock v-if="opacityDockVisible" v-model:top="opacityDockTop" v-model:left="opacityDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-opacity-slider" class="text-sm mr-4">
-                {{ t('toolbar.deformBlur.brushOpacity') }}
-            </label>
+        <floating-dock
+            v-if="opacityDockVisible"
+            v-model:top="opacityDockTop"
+            v-model:left="opacityDockLeft"
+            :title="t('toolbar.deformBlur.brushOpacity')"
+            :visible="floatingDocksVisible"
+        >
             <el-slider
-                id="toolbar-draw-brush-opacity-slider"
+                :aria-label="t('toolbar.deformBlur.brushOpacity')"
                 v-model="scaledBrushOpacity"
                 :min="0"
                 :max="1"
@@ -44,12 +47,15 @@
                 class="!w-35 !max-w-full"
             />
         </floating-dock>
-        <floating-dock v-if="sizeDockVisible" v-model:top="sizeDockTop" v-model:left="sizeDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-size-slider" class="text-sm mr-4">
-                {{ t('toolbar.deformBlur.brushSize') }}
-            </label>
+        <floating-dock
+            v-if="sizeDockVisible"
+            v-model:top="sizeDockTop"
+            v-model:left="sizeDockLeft"
+            :title="t('toolbar.deformBlur.brushSize')"
+            :visible="floatingDocksVisible"
+        >
             <el-slider
-                id="toolbar-draw-brush-size-slider"
+                :aria-label="t('toolbar.deformBlur.brushSize')"
                 v-model="scaledBrushSize"
                 :min="0"
                 :max="1"
@@ -60,12 +66,15 @@
                 @change="onChangeScaledBrushSize"
             />
         </floating-dock>
-        <floating-dock v-if="strengthDockVisible" v-model:top="strengthDockTop" v-model:left="strengthDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-strength-slider" class="text-sm mr-4">
-                {{ t('toolbar.deformBlur.brushStrength') }}
-            </label>
+        <floating-dock
+            v-if="strengthDockVisible"
+            v-model:top="strengthDockTop"
+            v-model:left="strengthDockLeft"
+            :title="t('toolbar.deformBlur.brushStrength')"
+            :visible="floatingDocksVisible"
+        >
             <el-slider
-                id="toolbar-draw-brush-strength-slider"
+                :aria-label="t('toolbar.deformBlur.brushStrength')"
                 v-model="brushStrength"
                 :min="0"
                 :max="1"
@@ -74,12 +83,15 @@
                 class="!w-50 !max-w-full"
             />
         </floating-dock>
-        <floating-dock v-if="hardnessDockVisible" v-model:top="hardnessDockTop" v-model:left="hardnessDockLeft" :visible="floatingDocksVisible">
-            <label for="toolbar-draw-brush-hardness-slider" class="text-sm mr-4">
-                {{ t('toolbar.deformBlur.brushHardness') }}
-            </label>
+        <floating-dock
+            v-if="hardnessDockVisible"
+            v-model:top="hardnessDockTop"
+            v-model:left="hardnessDockLeft"
+            :title="t('toolbar.deformBlur.brushHardness')"
+            :visible="floatingDocksVisible"
+        >
             <el-slider
-                id="toolbar-draw-brush-hardness-slider"
+                :aria-label="t('toolbar.deformBlur.brushHardness')"
                 v-model="brushHardness"
                 :min="0"
                 :max="1"

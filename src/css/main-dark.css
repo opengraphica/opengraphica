@@ -8313,6 +8313,10 @@
   src: url("fonts/Roboto-Light.ttf");
 }
 @font-face {
+  font-family: RobotoBold;
+  src: url("fonts/Roboto-Bold.ttf");
+}
+@font-face {
   font-family: TextSecurityDisc;
   src: url("./fonts/TextSecurityDisc-Regular.woff");
 }
@@ -9309,6 +9313,21 @@ body.og-full-page .opengraphica {
     padding-bottom: 1.5rem;
     width: 100%;
   }
+}
+.opengraphica .og-floating-docks .og-floating-dock__title {
+  font-family: RobotoBold, sans-serif;
+  align-self: center;
+  background: var(--og-background-color-accent);
+  color: var(--og-button-base-color);
+  text-transform: uppercase;
+  font-size: 0.625rem;
+  font-weight: normal;
+  line-height: 1.8;
+  border-radius: 0.5rem;
+  padding: 0 0.375rem;
+  margin: 0 0.25rem 0 0.5rem;
+  pointer-events: none;
+  letter-spacing: 0.1em;
 }
 .opengraphica .og-floating-docks .og-floating-dock__grip {
   display: flex;
@@ -28417,6 +28436,7 @@ body.og-full-page .opengraphica {
 :root {
   --og-background-color: #191e29;
   --og-background-color-secondary: #191f26;
+  --og-background-color-accent: var(--og-surface-500);
   --og-body-background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAABGdBTUEAALGPC/xhBQAAAAFzUkdCAdnJLH8AAAAgY0hSTQAAeiYAAICEAAD6AAAAgOgAAHUwAADqYAAAOpgAABdwnLpRPAAAAAZiS0dEADMAOABERAtIiAAAAAlwSFlzAAAuIwAALiMBeKU/dgAAAAd0SU1FB+kDHhQYHIfMdSwAAAAfSURBVAjXY3RyD/7/8eNHBhhgQuYwMDAwMDGgAQwBALNHB4nNtmXTAAAAAElFTkSuQmCC");
   --og-body-background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAMAAACeL25MAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAAZQTFRF////zsrFFOhhzwAAAA9JREFUeNpiYGTAAAABBgAAJwAC/BnsgQAAAABJRU5ErkJggg==");
   --og-border-color-high-contrast: #8f949f;
