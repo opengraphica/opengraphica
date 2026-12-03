@@ -23,6 +23,7 @@
             >
                 <span class="bi bi-grip-vertical" aria-hidden="true" />
             </div>
+            <div v-if="title" class="og-floating-dock__title">{{ title }}</div>
             <div class="og-floating-dock__content" :class="contentClass">
                 <slot />
             </div>
@@ -50,6 +51,10 @@ const props = defineProps({
     left: {
         type: Number,
         default: 0,
+    },
+    title: {
+        type: String,
+        default: '',
     },
     visible: {
         type: Boolean,

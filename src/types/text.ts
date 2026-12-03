@@ -123,6 +123,7 @@ export interface TextDocumentSpanMeta<T extends ColorModel = ColorModel> {
     strikethroughThickness: number;
     fillColor: T;
     strokeColor: T;
+    strokeJoinType: 'bevel' | 'miter' | 'round' | 'square';
     strokeSize: number;
     strokeIsBehind: boolean;
     tracking: number; // Offset to adjust the default kerning between letters

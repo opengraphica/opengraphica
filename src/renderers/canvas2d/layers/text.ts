@@ -20,7 +20,7 @@ export default class TextLayerRenderer extends BaseLayerRenderer {
     onDraw(ctx: CanvasRenderingContext2D, layer: WorkingFileTextLayer<ColorModel>, options: DrawWorkingFileLayerOptions = {}) {
         this.createDrawableCanvas(layer);
 
-        if (this.textDrawableUuid && this.drawableCanvas) {
+        if (this.textDrawableUuid && this.drawableCanvas && !options.selectionTest) {
             const isHorizontal = layer.data.lineDirection === 'ltr' || layer.data.lineDirection === 'rtl';
             this.drawableCanvas.draw({
                 refresh: true,

@@ -43,7 +43,13 @@
                 </og-button>
             </el-horizontal-scrollbar-arrows>
         </div>
-        <floating-dock v-if="colorPaletteDockVisible" v-model:top="colorPaletteDockTop" v-model:left="colorPaletteDockLeft" :visible="floatingDocksVisible">
+        <floating-dock
+            v-if="colorPaletteDockVisible"
+            v-model:top="colorPaletteDockTop"
+            v-model:left="colorPaletteDockLeft"
+            :title="t('toolbar.drawBucketFill.brushColor')"
+            :visible="floatingDocksVisible"
+        >
             <div class="flex flex-wrap gap-2 max-w-105">
                 <og-button
                     v-for="(palette, colorIndex) of colorPaletteItems"
@@ -82,12 +88,15 @@
                 </og-popover>
             </div>
         </floating-dock>
-        <floating-dock v-if="strengthDockVisible" v-model:top="strengthDockTop" v-model:left="strengthDockLeft" :visible="strengthDockVisible">
-            <label for="toolbar-draw-bucket-fill-strength-slider" class="text-sm mr-4">
-                {{ t('toolbar.drawBucketFill.strength') }}
-            </label>
+        <floating-dock
+            v-if="strengthDockVisible"
+            v-model:top="strengthDockTop"
+            v-model:left="strengthDockLeft"
+            :title="t('toolbar.drawBucketFill.strength')"
+            :visible="strengthDockVisible"
+        >
             <el-slider
-                id="toolbar-draw-bucket-fill-strength-slider"
+                :aria-label="t('toolbar.drawBucketFill.strength')"
                 v-model="strength"
                 :min="0"
                 :max="1"
@@ -96,12 +105,15 @@
                 class="!w-30 !max-w-full"
             />
         </floating-dock>
-        <floating-dock v-if="featherDockVisible" v-model:top="featherDockTop" v-model:left="featherDockLeft" :visible="featherDockVisible">
-            <label for="toolbar-draw-bucket-fill-feather-slider" class="text-sm mr-4">
-                {{ t('toolbar.drawBucketFill.feather') }}
-            </label>
+        <floating-dock
+            v-if="featherDockVisible"
+            v-model:top="featherDockTop"
+            v-model:left="featherDockLeft"
+            :title="t('toolbar.drawBucketFill.feather')"
+            :visible="featherDockVisible"
+        >
             <el-slider
-                id="toolbar-draw-bucket-fill-feather-slider"
+                :aria-label="t('toolbar.drawBucketFill.feather')"
                 v-model="feather"
                 :min="0"
                 :max="1"
@@ -110,7 +122,12 @@
                 class="!w-30 !max-w-full"
             />
         </floating-dock>
-        <floating-dock v-if="settingsDockVisible" v-model:top="settingsDockTop" v-model:left="settingsDockLeft" :visible="settingsDockVisible">
+        <floating-dock
+            v-if="settingsDockVisible"
+            v-model:top="settingsDockTop"
+            v-model:left="settingsDockLeft"
+            :visible="settingsDockVisible"
+        >
             <el-form novalidate="novalidate" action="javascript:void(0)">
                 <el-form-item class="el-form-item--menu-item el-form-item--has-content-right mb-1" :label="t('toolbar.drawBucketFill.antialias')">
                     <el-switch v-model="antialias" />

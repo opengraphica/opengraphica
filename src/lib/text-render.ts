@@ -631,33 +631,47 @@ export function calculateTextPlacement(document: TextDocument, options: Calculat
     }
 
     // Now that the longest line length is known, figure out text alignment offsets.
+    const lineAlignmentMaxSize = document.boundary === 'box' ? wrapSize : longestLineSize;
     for (const lineInfo of linesToDraw) {
-        if (lineInfo.lineAlignment === 'end') {
-            lineInfo.lineStartOffset = longestLineSize - lineInfo.lineSize;
-        } else if (lineInfo.lineAlignment === 'center') {
-            lineInfo.lineStartOffset = (longestLineSize - lineInfo.lineSize) / 2;
+        const lineAlignment = lineInfo.lineAlignment ?? document.lineAlignment;
+        if (lineAlignment === 'end') {
+            lineInfo.lineStartOffset = lineAlignmentMaxSize - lineInfo.lineSize;
+        } else if (lineAlignment === 'center') {
+            lineInfo.lineStartOffset = (lineAlignmentMaxSize - lineInfo.lineSize) / 2;
         }
     }
 
     // Calculate draw bounds.
-    const left = 0;
-    let right = 0;
-    const top = 0;
-    let bottom = 0;
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
     const lineDirectionSize = longestLineSize;
     let wrapDirectionSize = 0;
     if (isHorizontal) {
-        wrapDirectionSize = linesToDraw.reduce((previous, current) => {
-            return previous + current.heightAboveBaseline + current.heightBelowBaseline;
-        }, 0);
-        right = lineDirectionSize; // TODO - this doesn't account for character overhang past advance width
+        top = 0;
+        for (const line of linesToDraw) {
+            if (left > line.lineStartOffset) {
+                left = line.lineStartOffset;
+            }
+            if (right < line.lineStartOffset + line.lineSize) {
+                right = line.lineStartOffset + line.lineSize;
+            }
+            wrapDirectionSize += line.heightAboveBaseline + line.heightBelowBaseline;
+        }
         bottom = wrapDirectionSize;
     } else {
-        wrapDirectionSize = linesToDraw.reduce((previous, current) => {
-            return previous + current.largestCharacterWidth;
-        }, 0);
+        left = 0;
+        for (const line of linesToDraw) {
+            if (top > line.lineStartOffset) {
+                top = line.lineStartOffset;
+            }
+            if (bottom < line.lineStartOffset + line.lineSize) {
+                bottom = line.lineStartOffset + line.lineSize;
+            }
+            wrapDirectionSize += line.largestCharacterWidth;
+        }
         right = wrapDirectionSize;
-        bottom = lineDirectionSize;
     }
 
     return {

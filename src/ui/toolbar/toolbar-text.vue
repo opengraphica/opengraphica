@@ -105,18 +105,46 @@
                         ]
                     }">
                     <template #reference>
-                        <el-button size="small" class="ml-3!">
+                        <og-button type="button" small outline solid class="ml-3!">
                             <span class="bi bi-aspect-ratio mr-2" aria-hidden="true" /> {{ t('toolbar.text.alignment.title') }}
-                        </el-button>
+                        </og-button>
                     </template>
                     <h2 class="og-dock-title">{{ t('toolbar.text.alignment.title') }}</h2>
-                    <el-form novalidate="novalidate" action="javascript:void(0)">
+                    <el-form novalidate="novalidate" action="javascript:void(0)" class="mb-2">
                         <!-- Boundary Type -->
                         <el-form-item class="el-form-item--menu-item mb-1" :label="t('toolbar.text.alignment.boundary')">
                             <el-select v-model="boundary" size="small" style="width: 6rem">
                                 <el-option :label="t('toolbar.text.alignment.boundaryOption.dynamic')" value="dynamic" />
                                 <el-option :label="t('toolbar.text.alignment.boundaryOption.box')" value="box" />
                             </el-select>
+                        </el-form-item>
+                        <!-- Line Alignment -->
+                        <el-form-item class="el-form-item--menu-item mb-1" :label="t('toolbar.text.alignment.lineAlignment')">
+                            <el-radio-group
+                                v-model="lineAlignment"
+                                size="small">
+                                <el-radio-button label="start">
+                                    <i class="bi" :class="{
+                                        'bi-text-left': lineDirection !== 'ttb',
+                                        'bi-align-top': lineDirection === 'ttb'
+                                        }" aria-hidden="true" />
+                                    <span class="sr-only">{{ t('toolbar.text.alignment.lineAlignmentOption.start') }}</span>
+                                </el-radio-button>
+                                <el-radio-button label="center">
+                                    <i class="bi" :class="{
+                                        'bi-text-center': lineDirection !== 'ttb',
+                                        'bi-align-middle': lineDirection === 'ttb'
+                                        }" aria-hidden="true" />
+                                    <span class="sr-only">{{ t('toolbar.text.alignment.lineAlignmentOption.center') }}</span>
+                                </el-radio-button>
+                                <el-radio-button label="end">
+                                    <i class="bi" :class="{
+                                        'bi-text-right': lineDirection !== 'ttb',
+                                        'bi-align-bottom': lineDirection === 'ttb'
+                                        }" aria-hidden="true" />
+                                    <span class="sr-only">{{ t('toolbar.text.alignment.lineAlignmentOption.end') }}</span>
+                                </el-radio-button>
+                            </el-radio-group>
                         </el-form-item>
                         <!-- Line Direction -->
                         <el-form-item class="el-form-item--menu-item mb-1" :label="t('toolbar.text.alignment.lineDirection')">
@@ -173,11 +201,12 @@
             v-if="fillColorPaletteDockVisible"
             v-model:top="fillColorPaletteDockTop"
             v-model:left="fillColorPaletteDockLeft"
+            :title="t('toolbar.text.fill')"
             :visible="floatingDocksVisible"
         >
-            <label class="text-sm mr-4">
+            <!-- <label class="text-sm font-bold mr-4">
                 {{ t('toolbar.text.fill') }}
-            </label>
+            </label> -->
             <div class="flex flex-wrap gap-2 max-w-105">
                 <og-button
                     v-for="(palette, colorIndex) of colorPaletteItems"
@@ -221,11 +250,12 @@
             v-if="strokeColorPaletteDockVisible"
             v-model:top="strokeColorPaletteDockTop"
             v-model:left="strokeColorPaletteDockLeft"
+            :title="t('toolbar.text.stroke')"
             :visible="floatingDocksVisible"
         >
-            <label class="text-sm mr-4">
+            <!-- <label class="text-sm font-bold mr-6">
                 {{ t('toolbar.text.stroke') }}
-            </label>
+            </label> -->
             <div class="flex flex-col gap-2">
                 <div class="flex flex-wrap gap-2 max-w-105">
                     <og-button
@@ -265,20 +295,36 @@
                     </og-popover>
                 </div>
                 <div class="flex items-center">
-                    <label for="toolbar-draw-shape-stroke-width-slider" class="text-sm mr-4">
+                    <label for="toolbar-text-stroke-width-slider" class="text-sm w-8 mr-4">
                         {{ t('toolbar.text.strokeSize') }}
                     </label>
                     <el-slider
-                        id="toolbar-draw-shape-stroke-width-slider"
+                        id="toolbar-text-stroke-width-slider"
                         v-model="scaledStrokeSize"
                         :min="0"
                         :max="1"
                         :step="0.01"
                         :format-tooltip="formatStrokeSizeTooltip"
-                        class="!w-30 !max-w-full"
+                        class="w-26! grow-1! max-w-full!"
                         @input="onInputStrokeSize"
                         @change="onChangeStrokeSize"
                     />
+                </div>
+                <div class="flex items-center">
+                    <label for="toolbar-text-stroke-join-type" class="text-sm w-8 mr-4">
+                        {{ t('toolbar.text.strokeJoinType') }}
+                    </label>
+                    <el-select
+                        id="toolbar-text-stroke-join-type"
+                        v-model="strokeJoinType"
+                        size="small"
+                        class="w-26! grow-1! max-w-full!"
+                    >
+                        <el-option value="bevel" :label="t('toolbar.text.strokeJoinTypeOption.bevel')" />
+                        <el-option value="miter" :label="t('toolbar.text.strokeJoinTypeOption.miter')" />
+                        <el-option value="round" :label="t('toolbar.text.strokeJoinTypeOption.round')" />
+                        <el-option value="square" :label="t('toolbar.text.strokeJoinTypeOption.square')" />
+                    </el-select>
                 </div>
             </div>
         </floating-dock>
@@ -323,7 +369,7 @@ import {
     editingTextLayer, textToolbarEmitter, toolbarTextMeta, toolbarTextDefaults,
 } from '@/tools/store/text-state';
 
-import type { RGBAColor, TextDocument } from '@/types';
+import type { RGBAColor, TextDocument, TextDocumentSpanMeta } from '@/types';
 
 const { t } = useI18n();
 const assetsBasePath = preferencesStore.state.assetsBasePath;
@@ -673,6 +719,25 @@ function onChangeStrokeSize() {
     textToolbarEmitter.emit('strokeSizeChanged', toolbarTextMeta.strokeSize);
 }
 
+/*--------------------*\
+|                      |
+|   Stroke Join Type   |
+|                      |
+\*--------------------*/
+
+const strokeJoinType = computed<TextDocumentSpanMeta['strokeJoinType']>({
+    set(value) {
+        toolbarTextMeta.strokeJoinType = value;
+        textToolbarEmitter.emit('toolbarMetaChanged', {
+            name: 'strokeJoinType',
+            value,
+        });
+    },
+    get() {
+        return toolbarTextMeta.strokeJoinType ?? textMetaDefaults.strokeJoinType;
+    }
+});
+
 /*------------------------*\
 |                          |
 |   Color Palette Common   |
@@ -738,6 +803,19 @@ const boundary = computed<TextDocument['boundary']>({
     },
     get() {
         return editingTextLayer.value?.data.boundary ?? 'dynamic';
+    }
+});
+
+const lineAlignment = computed<TextDocument['lineAlignment']>({
+    set(value) {
+        textToolbarEmitter.emit('toolbarDocumentChanged', {
+            name: 'lineAlignment',
+            value,
+        });
+        toolbarTextDefaults.lineAlignment = value;
+    },
+    get() {
+        return editingTextLayer.value?.data?.lineAlignment ?? 'start';
     }
 });
 

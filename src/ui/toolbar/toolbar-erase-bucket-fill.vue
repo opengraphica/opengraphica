@@ -30,12 +30,15 @@
                 </og-button>
             </el-horizontal-scrollbar-arrows>
         </div>
-        <floating-dock v-if="opacityDockVisible" v-model:top="opacityDockTop" v-model:left="opacityDockLeft" :visible="opacityDockVisible">
-            <label for="toolbar-draw-bucket-fill-opacity-slider" class="text-sm mr-4">
-                {{ t('toolbar.eraseBucketFill.opacity') }}
-            </label>
+        <floating-dock
+            v-if="opacityDockVisible"
+            v-model:top="opacityDockTop"
+            v-model:left="opacityDockLeft"
+            :title="t('toolbar.eraseBucketFill.opacity')"
+            :visible="opacityDockVisible"
+        >
             <el-slider
-                id="toolbar-draw-bucket-fill-opacity-slider"
+                :aria-label="t('toolbar.eraseBucketFill.opacity')"
                 v-model="opacity"
                 :min="0"
                 :max="1"
@@ -44,12 +47,15 @@
                 class="!w-35 !max-w-full"
             />
         </floating-dock>
-        <floating-dock v-if="strengthDockVisible" v-model:top="strengthDockTop" v-model:left="strengthDockLeft" :visible="strengthDockVisible">
-            <label for="toolbar-draw-bucket-fill-strength-slider" class="text-sm mr-4">
-                {{ t('toolbar.eraseBucketFill.strength') }}
-            </label>
+        <floating-dock
+            v-if="strengthDockVisible"
+            v-model:top="strengthDockTop"
+            v-model:left="strengthDockLeft"
+            :title="t('toolbar.eraseBucketFill.strength')"
+            :visible="strengthDockVisible"
+        >
             <el-slider
-                id="toolbar-draw-bucket-fill-strength-slider"
+                :aria-label="t('toolbar.eraseBucketFill.strength')"
                 v-model="strength"
                 :min="0"
                 :max="1"
@@ -58,12 +64,15 @@
                 class="!w-30 !max-w-full"
             />
         </floating-dock>
-        <floating-dock v-if="featherDockVisible" v-model:top="featherDockTop" v-model:left="featherDockLeft" :visible="featherDockVisible">
-            <label for="toolbar-draw-bucket-fill-feather-slider" class="text-sm mr-4">
-                {{ t('toolbar.eraseBucketFill.feather') }}
-            </label>
+        <floating-dock
+            v-if="featherDockVisible"
+            v-model:top="featherDockTop"
+            v-model:left="featherDockLeft"
+            :title="t('toolbar.eraseBucketFill.feather')"
+            :visible="featherDockVisible"
+        >
             <el-slider
-                id="toolbar-draw-bucket-fill-feather-slider"
+                :aria-label="t('toolbar.eraseBucketFill.feather')"
                 v-model="feather"
                 :min="0"
                 :max="1"

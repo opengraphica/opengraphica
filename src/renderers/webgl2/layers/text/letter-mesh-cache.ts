@@ -5,11 +5,9 @@ import {
 
 import { mergeGeometries } from '@/renderers/webgl2/geometries/buffer-geometry-utils';
 
-import { BackSide } from 'three/src/constants';
 import { Euler } from 'three/src/math/Euler';
 import { Matrix4 } from 'three/src/math/Matrix4';
 import { Mesh } from 'three/src/objects/Mesh';
-import { MeshBasicMaterial } from 'three/src/materials/MeshBasicMaterial';
 import { Path } from 'three/src/extras/core/Path';
 import { Quaternion } from 'three/src/math/Quaternion';
 import { Shape } from 'three/src/extras/core/Shape';
@@ -19,13 +17,15 @@ import { Vector3 } from 'three/src/math/Vector3';
 
 import { updateTextMaterial } from './material';
 
-import type { BufferGeometry, Material, Object3D, ShaderMaterial } from 'three';
+import type { BufferGeometry, Object3D, ShaderMaterial } from 'three';
 import type { Glyph } from '@opengraphica/opentype.js';
+import type { TextDocumentSpanMeta } from '@/types';
 
 interface GeometryMaterialGroup {
     fill?: string;
     stroke?: string;
     strokeSize?: number;
+    strokeJoinType?: TextDocumentSpanMeta['strokeJoinType'];
     glyphGroups: Map<string, GlyphGroup>;
     material?: ShaderMaterial;
     mergedGeometry?: BufferGeometry;
@@ -61,6 +61,7 @@ interface StagedGlyph {
     fill: string;
     stroke: string;
     strokeSize: number;
+    strokeJoinType: TextDocumentSpanMeta['strokeJoinType'];
 }
 
 type MergedGeometryKey = Array<number | string | boolean>;
@@ -124,16 +125,18 @@ export class LetterMeshCache {
         fontName: string,
         isFallback: boolean,
         offset: number,
+        offsetJoinType: TextDocumentSpanMeta['strokeJoinType'],
     ) {
-        return (isFallback ? 'fallback,' : '') + fontName + ',' + offset.toFixed(2) + ',' + glyph.unicodes.join(',');
+        return (isFallback ? 'fallback,' : '') + fontName + ',' + offset.toFixed(2) + ',' + offsetJoinType + ',' + glyph.unicodes.join(',');
     }
 
     createGeometryMaterialGroupKey(
         fill?: string,
         stroke?: string,
         strokeSize?: number,
+        strokeJoinType?: TextDocumentSpanMeta['strokeJoinType'],
     ) {
-        return `${fill}_${stroke}_${strokeSize}`;
+        return `${fill}_${stroke}_${strokeSize}_${strokeJoinType}`;
     }
 
     createGlyphGroupKey(
@@ -156,6 +159,7 @@ export class LetterMeshCache {
         fill: string,
         stroke: string,
         strokeSize: number,
+        strokeJoinType: TextDocumentSpanMeta['strokeJoinType'],
     ) {
         this.stagedGlyphs.set(line * 10000 + character, {
             glyph,
@@ -169,6 +173,7 @@ export class LetterMeshCache {
             fill,
             stroke,
             strokeSize,
+            strokeJoinType,
         });
     }
 
@@ -177,6 +182,7 @@ export class LetterMeshCache {
         fontName: string,
         isFallback: boolean,
         offset: number,
+        offsetJoinType: TextDocumentSpanMeta['strokeJoinType'],
     ) {
         const commands = glyph.getPath(0, 0, 100000, {}).commands;
         let currentPath: Path | null = null;
@@ -213,32 +219,25 @@ export class LetterMeshCache {
 
         // Offset (for letter stroke)
         if (offset > 0) {
-            // const scale = 100;
-            // clipPaths.forEach((clipPath) => {
-            //     clipPath.forEach((point) => {
-            //         point.x *= scale;
-            //         point.y *= scale;
-            //     });
-            // });
+            let joinType = JoinType.Round;
+            switch (offsetJoinType) {
+                case 'bevel': joinType = JoinType.Bevel; break;
+                case 'miter': joinType = JoinType.Miter; break;
+                case 'square': joinType = JoinType.Square; break;
+            }
             const outer = inflatePaths(
                 clipPaths,
                 offset / 2,
-                JoinType.Round,
+                joinType,
                 EndType.Polygon,
             );
             const inner = inflatePaths(
                 clipPaths,
                 -offset / 2,
-                JoinType.Round,
+                joinType,
                 EndType.Polygon,
             );
             shapePaths = difference(outer, inner, FillRule.NonZero);
-            // shapePaths.forEach((shapePath) => {
-            //     shapePath.forEach((point) => {
-            //         point.x /= scale;
-            //         point.y /= scale;
-            //     });
-            // });
         }
 
         // Find holes
@@ -305,7 +304,7 @@ export class LetterMeshCache {
         }
 
         if (geometry) {
-            const geometryKey = this.createGlyphGeometryKey(glyph, fontName, isFallback, offset);
+            const geometryKey = this.createGlyphGeometryKey(glyph, fontName, isFallback, offset, offsetJoinType);
             this.glyphGeometries.set(geometryKey, geometry);
         }
 
@@ -316,8 +315,9 @@ export class LetterMeshCache {
         fill?: string,
         stroke?: string,
         strokeSize?: number,
+        strokeJoinType?: TextDocumentSpanMeta['strokeJoinType'],
     ) {
-        const materialGroupKey = this.createGeometryMaterialGroupKey(fill, stroke, strokeSize);
+        const materialGroupKey = this.createGeometryMaterialGroupKey(fill, stroke, strokeSize, strokeJoinType);
         let materialGroup = this.geometryMaterialGroups.get(materialGroupKey);
         if (materialGroup) return materialGroup;
 
@@ -327,6 +327,7 @@ export class LetterMeshCache {
             fill,
             stroke,
             strokeSize,
+            strokeJoinType,
         };
         this.geometryMaterialGroups.set(materialGroupKey, materialGroup);
         return materialGroup;
@@ -398,14 +399,14 @@ export class LetterMeshCache {
     finalize() {
         // Add new glyphs
         for (const stagedGlyph of this.stagedGlyphs.values()) {
-            const { glyph, fontName, isFallbackFont, fill, stroke, strokeSize, x, y, fontSize, line, character } = stagedGlyph;
+            const { glyph, fontName, isFallbackFont, fill, stroke, strokeSize, strokeJoinType, x, y, fontSize, line, character } = stagedGlyph;
 
             const fillMaterialGroup = this.getOrCreateGeometryMaterialGroup(fill);
             const fillGlyphGroup = this.getGlyphGroup(fillMaterialGroup, glyph, fontName, isFallbackFont);
             this.updateGlyphGroupInstance(fillGlyphGroup.instances, x, y, fontSize, line, character, 'fill');
 
             if (strokeSize > 0) {
-                const strokeMaterialGroup = this.getOrCreateGeometryMaterialGroup(undefined, stroke, strokeSize);
+                const strokeMaterialGroup = this.getOrCreateGeometryMaterialGroup(undefined, stroke, strokeSize, strokeJoinType);
                 const strokeGlyphGroup = this.getGlyphGroup(strokeMaterialGroup, glyph, fontName, isFallbackFont);
                 this.updateGlyphGroupInstance(strokeGlyphGroup.instances, x, y, fontSize, line, character, 'stroke');
             }
@@ -444,6 +445,7 @@ export class LetterMeshCache {
                                 : (
                                     expectedGlyph?.stroke !== materialGroup.stroke
                                     || expectedGlyph?.strokeSize !== materialGroup.strokeSize
+                                    || expectedGlyph?.strokeJoinType !== materialGroup.strokeJoinType
                                 )
                         )
                     ) {
@@ -459,11 +461,12 @@ export class LetterMeshCache {
                     isGlyphGroupUsed = true;
 
                     const geometryOffset = ((materialGroup.strokeSize ?? 0) / glyphInstance.fontSize) * 100000;
+                    const geometryJoinType = materialGroup.strokeJoinType || 'round';
                     const geometryKey = this.createGlyphGeometryKey(
-                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback, geometryOffset,
+                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback, geometryOffset, geometryJoinType,
                     );
                     const geometry = this.glyphGeometries.get(geometryKey) ?? this.createLetterGeometry(
-                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback, geometryOffset,
+                        glyphGroup.glyph, glyphGroup.fontName, glyphGroup.isFallback, geometryOffset, geometryJoinType,
                     );
                     if (!geometry) continue;
 
