@@ -45,6 +45,7 @@ interface PermanentStorageState {
     lineAlignment: TextDocument['lineAlignment'];
     lineDirection: TextDocument['lineDirection'];
     strokeColorPaletteIndex: number;
+    strokeSize: number;
     wrapDirection: TextDocument['wrapDirection'];
     wrapAt: TextDocument['wrapAt'];
 }
@@ -82,6 +83,7 @@ const permanentStorage = new PerformantStore<{ dispatch: {}; state: PermanentSto
         lineAlignment: 'start',
         lineDirection: 'ltr',
         strokeColorPaletteIndex: 0,
+        strokeSize: textMetaDefaults.strokeSize,
         wrapDirection: 'ttb',
         wrapAt: 'wordThenLetter',
     },
@@ -94,9 +96,11 @@ const permanentStorage = new PerformantStore<{ dispatch: {}; state: PermanentSto
 export const colorPalette = permanentStorage.getDeepWritableRef('colorPalette');
 export const fillColorPaletteIndex = permanentStorage.getWritableRef('fillColorPaletteIndex');
 export const strokeColorPaletteIndex = permanentStorage.getWritableRef('strokeColorPaletteIndex');
+export const rememberStrokeSize = permanentStorage.getWritableRef('strokeSize');
 
 toolbarTextMeta.fillColor = colorPalette.value[fillColorPaletteIndex.value];
 toolbarTextMeta.strokeColor = colorPalette.value[strokeColorPaletteIndex.value];
+toolbarTextMeta.strokeSize = rememberStrokeSize.value;
 
 export const toolbarTextDefaults = reactive({
     lineAlignment: permanentStorage.getWritableRef('lineAlignment'),

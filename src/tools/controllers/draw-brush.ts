@@ -1,4 +1,5 @@
 import { nextTick, watch, WatchStopHandle } from 'vue';
+import { micromark } from 'micromark';
 
 import BaseCanvasMovementController from './base-movement';
 
@@ -71,6 +72,8 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
 
     private pointerPenMaxPressureMargin: number = 0;
 
+    private willShowDrawOutsideLayerWarning: boolean = true;
+
     onEnter(): void {
         super.onEnter();
 
@@ -108,6 +111,7 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                     prepareStoredImageForEditing(layer.data.sourceUuid);
                 }
             }
+            this.willShowDrawOutsideLayerWarning = true;
         }, { immediate: true });
 
         this.pointerPenMaxPressureMarginUnwatch = watch(() => preferencesStore.state.pointerPenMaxPressureMargin, (pointerPenMaxPressureMargin) => {
@@ -562,7 +566,7 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                     if (layer.type === 'raster') {
                         canvasStore.set('dirty', true);
                         const tiles = await collectedTiles[layerIndex];
-                        if (tiles) {
+                        if (tiles?.length > 0) {
                             layerActions.push(
                                 new UpdateLayerAction<UpdateRasterLayerOptions>({
                                     id: layer.id,
@@ -583,6 +587,17 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                     });
                 } else {
                     await historyStore.dispatch('unreserve', { token: updateLayerReserveToken });
+
+                    if (drawingOnLayers.length > 0 && this.willShowDrawOutsideLayerWarning) {
+                        this.willShowDrawOutsideLayerWarning = false;
+                        appEmitter.emit('app.notify', {
+                            type: 'info',
+                            title: t('toolbar.drawBrush.error.drawOutsideLayer.title'),
+                            message: micromark(t('toolbar.drawBrush.error.drawOutsideLayer.message')),
+                            dangerouslyUseHTMLString: true,
+                            duration: 12000,
+                        });
+                    }
                 }
             } catch (error) {
                 console.error('[src/tools/controllers/draw-brush.ts] Error when creating draw layer updates ', error);
