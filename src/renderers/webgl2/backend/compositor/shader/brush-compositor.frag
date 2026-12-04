@@ -138,6 +138,7 @@ void main() {
     );
 #else
     float alpha = srcAlpha + dstColor.a * (1.0 - srcAlpha);
+    alpha = mix(alpha, dstColor.a, 1.0 - brushAlphaConcentrationExtra.y);
 
     // OKLab Variant
     // gl_FragColor = vec4(

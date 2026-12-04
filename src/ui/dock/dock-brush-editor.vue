@@ -380,7 +380,7 @@
                                     </div>
                                 </div>
                             </el-form-item>
-                            <!--el-form-item>
+                            <el-form-item>
                                 <template #label>
                                     {{ t('toolbar.drawBrush.brushDialog.editorTab.blending.concentration') }}
                                     <og-more-info-icon :message="t('toolbar.drawBrush.brushDialog.editorTab.blending.concentrationDescription')" />
@@ -409,7 +409,7 @@
                                         />
                                     </div>
                                 </div>
-                            </el-form-item-->
+                            </el-form-item>
                         </el-form>
                     </el-scrollbar>
                 </el-tab-pane>
@@ -633,6 +633,10 @@ function resetBrush() {
         });
     } else if (selectedBrushId != null) {
         generateBrushPreview(selectedBrushId);
+        emit('update:selectedBrushId', 'default');
+        nextTick(() => {
+            emit('update:selectedBrushId', selectedBrushId);
+        });
     }
 }
 
