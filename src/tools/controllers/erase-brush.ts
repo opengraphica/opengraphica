@@ -1,4 +1,5 @@
 import { nextTick, watch, WatchStopHandle } from 'vue';
+import { micromark } from 'micromark';
 
 import BaseCanvasMovementController from './base-movement';
 import { t, tm, rt } from '@/i18n';
@@ -70,6 +71,8 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
     private vectorPathBrushStrokeIndex: number = -1;
     private layerIdsNeedTrim: Set<number> = new Set();
 
+    private willShowEraseOutsideLayerWarning: boolean = true;
+
     onEnter(): void {
         super.onEnter();
 
@@ -109,6 +112,7 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
                     this.selectionHasVectorLayers = true;
                 }
             }
+            this.willShowEraseOutsideLayerWarning = true;
         }, { immediate: true });
 
         this.pointerPenMaxPressureMarginUnwatch = watch(() => preferencesStore.state.pointerPenMaxPressureMargin, (pointerPenMaxPressureMargin) => {
@@ -608,17 +612,18 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
             for (const [layerIndex, layer] of erasingOnLayers.entries()) {
                 if (layer.type === 'raster') {
 
-                    layerActions.push(
-                        new UpdateLayerAction<UpdateRasterLayerOptions>({
-                            id: layer.id,
-                            data: {
-                                tileUpdates: await transferRendererTilesToRasterLayerUpdates(
-                                    await collectedTiles[layerIndex],
-                                ),
-                                alreadyRendererd: true,
-                            },
-                        }),
-                    );
+                    const tiles = await collectedTiles[layerIndex];
+                    if (tiles?.length > 0) {
+                        layerActions.push(
+                            new UpdateLayerAction<UpdateRasterLayerOptions>({
+                                id: layer.id,
+                                data: {
+                                    tileUpdates: await transferRendererTilesToRasterLayerUpdates(tiles),
+                                    alreadyRendererd: true,
+                                },
+                            }),
+                        );
+                    }
 
                 } else if (layer.type === 'vector') {
 
@@ -643,6 +648,17 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
                 });
             } else {
                 await historyStore.dispatch('unreserve', { token: updateLayerReserveToken });
+
+                if (erasingOnLayers.length > 0 && this.willShowEraseOutsideLayerWarning) {
+                    this.willShowEraseOutsideLayerWarning = false;
+                    appEmitter.emit('app.notify', {
+                        type: 'info',
+                        title: t('toolbar.eraseBrush.error.eraseOutsideLayer.title'),
+                        message: micromark(t('toolbar.eraseBrush.error.eraseOutsideLayer.message')),
+                        dangerouslyUseHTMLString: true,
+                        duration: 12000,
+                    });
+                }
             }
 
         }

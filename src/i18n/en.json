@@ -1906,6 +1906,12 @@
                     "title": "No Layers Selected",
                     "message": "Please select at least one image layer in the layers dock. Certain layer types can't be blurred."
                 }
+            },
+            "error": {
+                "blurOutsideLayer": {
+                    "title": "Blurring Outside Layer",
+                    "message": "You blurred **outside the bounds** of the currently selected layer.\n\nLayer boundaries are marked with a **dotted line**. Check which layer you have selected in the layers dock."
+                }
             }
         },
         "deformSharpen": {
@@ -1917,6 +1923,12 @@
                 "noSelectedLayers": {
                     "title": "No Layers Selected",
                     "message": "Please select at least one image layer in the layers dock. Certain layer types can't be sharpened."
+                }
+            },
+            "error": {
+                "sharpenOutsideLayer": {
+                    "title": "Sharpening Outside Layer",
+                    "message": "You sharpened **outside the bounds** of the currently selected layer.\n\nLayer boundaries are marked with a **dotted line**. Check which layer you have selected in the layers dock."
                 }
             }
         },
@@ -1989,6 +2001,12 @@
                         "delete": "Delete Brush",
                         "addCustomBrush": "Add Custom Brush"
                     }
+                }
+            },
+            "error": {
+                "drawOutsideLayer": {
+                    "title": "Drawing Outside Layer",
+                    "message": "You drew **outside the bounds** of the currently selected layer.\n\nLayer boundaries are marked with a **dotted line**. Check which layer you have selected in the layers dock."
                 }
             }
         },
@@ -2098,6 +2116,12 @@
                 "noSelectedLayers": {
                     "title": "No Layers Selected",
                     "message": "Please select at least one image layer in the layers dock. Certain layer types can't be erased."
+                }
+            },
+            "error": {
+                "eraseOutsideLayer": {
+                    "title": "Erasing Outside Layer",
+                    "message": "You erased **outside the bounds** of the currently selected layer.\n\nCheck which layer you have selected in the layers dock."
                 }
             }
         },

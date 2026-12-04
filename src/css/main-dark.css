@@ -29144,6 +29144,15 @@ body.og-full-page .opengraphica {
 .opengraphica .el-notification .el-notification__content {
   text-align: left;
 }
+.opengraphica .el-notification .el-notification__content strong {
+  font-weight: bold;
+}
+.opengraphica .el-notification .el-notification__content em, .opengraphica .el-notification .el-notification__content i {
+  font-style: italic;
+}
+.opengraphica .el-notification .el-notification__content p + p {
+  margin-top: 0.5rem;
+}
 .opengraphica .el-popover {
   --el-popover-border-radius: 0.875rem;
 }

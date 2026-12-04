@@ -1,4 +1,5 @@
 import { nextTick, watch, WatchStopHandle } from 'vue';
+import { micromark } from 'micromark';
 
 import BaseCanvasMovementController from './base-movement';
 
@@ -57,6 +58,8 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
 
     private pointerPenMaxPressureMargin: number = 0;
 
+    private willShowSharpenOutsideLayerWarning: boolean = true;
+
     onEnter(): void {
         super.onEnter();
 
@@ -80,6 +83,7 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
                     prepareStoredImageForEditing(layer.data.sourceUuid);
                 }
             }
+            this.willShowSharpenOutsideLayerWarning = true;
         }, { immediate: true });
 
         this.pointerPenMaxPressureMarginUnwatch = watch(() => preferencesStore.state.pointerPenMaxPressureMargin, (pointerPenMaxPressureMargin) => {
@@ -460,7 +464,7 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
             for (const [layerIndex, layer] of sharpenOnLayers.entries()) {
                 if (layer.type === 'raster') {
                     const tiles = await collectedTiles[layerIndex];
-                    if (tiles) {
+                    if (tiles?.length > 0) {
                         layerActions.push(
                             new UpdateLayerAction<UpdateRasterLayerOptions>({
                                 id: layer.id,
@@ -481,6 +485,17 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
                 });
             } else {
                 await historyStore.dispatch('unreserve', { token: updateLayerReserveToken });
+
+                if (sharpenOnLayers.length > 0 && this.willShowSharpenOutsideLayerWarning) {
+                    this.willShowSharpenOutsideLayerWarning = false;
+                    appEmitter.emit('app.notify', {
+                        type: 'info',
+                        title: t('toolbar.deformSharpen.error.sharpenOutsideLayer.title'),
+                        message: micromark(t('toolbar.deformSharpen.error.sharpenOutsideLayer.message')),
+                        dangerouslyUseHTMLString: true,
+                        duration: 12000,
+                    });
+                }
             }
         }
     }

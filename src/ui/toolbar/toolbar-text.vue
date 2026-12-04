@@ -364,7 +364,7 @@ import workingFileStore from '@/store/working-file';
 import {
     colorPalette, fillColorPaletteIndex,
     fillColorPaletteDockLeft, fillColorPaletteDockTop, fillColorPaletteDockVisible,
-    strokeColorPaletteIndex,
+    strokeColorPaletteIndex, rememberStrokeSize,
     strokeColorPaletteDockLeft, strokeColorPaletteDockTop, strokeColorPaletteDockVisible,
     editingTextLayer, textToolbarEmitter, toolbarTextMeta, toolbarTextDefaults,
 } from '@/tools/store/text-state';
@@ -692,6 +692,9 @@ const strokeSize = computed<number>({
     get() {
         return toolbarTextMeta.strokeSize ?? 0;
     }
+});
+watch(() => strokeSize.value, (value) => {
+    rememberStrokeSize.value = value;
 });
 
 const scaledStrokeSize = computed<number>({

@@ -1,4 +1,5 @@
 import { nextTick, watch, WatchStopHandle } from 'vue';
+import { micromark } from 'micromark';
 
 import BaseCanvasMovementController from './base-movement';
 
@@ -57,6 +58,8 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
 
     private pointerPenMaxPressureMargin: number = 0;
 
+    private willShowBlurOutsideLayerWarning: boolean = true;
+
     onEnter(): void {
         super.onEnter();
 
@@ -80,6 +83,7 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
                     prepareStoredImageForEditing(layer.data.sourceUuid);
                 }
             }
+            this.willShowBlurOutsideLayerWarning = true;
         }, { immediate: true });
 
         this.pointerPenMaxPressureMarginUnwatch = watch(() => preferencesStore.state.pointerPenMaxPressureMargin, (pointerPenMaxPressureMargin) => {
@@ -460,7 +464,7 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
             for (const [layerIndex, layer] of blurringOnLayers.entries()) {
                 if (layer.type === 'raster') {
                     const tiles = await collectedTiles[layerIndex];
-                    if (tiles) {
+                    if (tiles?.length > 0) {
                         layerActions.push(
                             new UpdateLayerAction<UpdateRasterLayerOptions>({
                                 id: layer.id,
@@ -481,6 +485,17 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
                 });
             } else {
                 await historyStore.dispatch('unreserve', { token: updateLayerReserveToken });
+
+                if (blurringOnLayers.length > 0 && this.willShowBlurOutsideLayerWarning) {
+                    this.willShowBlurOutsideLayerWarning = false;
+                    appEmitter.emit('app.notify', {
+                        type: 'info',
+                        title: t('toolbar.deformBlur.error.blurOutsideLayer.title'),
+                        message: micromark(t('toolbar.deformBlur.error.blurOutsideLayer.message')),
+                        dangerouslyUseHTMLString: true,
+                        duration: 12000,
+                    });
+                }
             }
         }
     }
