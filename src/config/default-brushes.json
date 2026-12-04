@@ -43,8 +43,7 @@
             "pressureMinConcentration": 1
         },
         {
-            "id": "simpleWaterColor",
-            "hidden": true,
+            "id": "simpleWatercolor",
             "categories": ["simple"],
             "shape": "circle",
             "pixelSnap": false,

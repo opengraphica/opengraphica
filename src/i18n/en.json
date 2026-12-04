@@ -207,7 +207,7 @@
         "simplePaintBrush": "Simple Paint Brush",
         "simplePen": "Simple Pen",
         "simplePixelArt": "Simple Pixel Art",
-        "simpleWaterColor": "Simple Water Color"
+        "simpleWatercolor": "Simple Watercolor"
     },
     "defaultBrushCategory": {
         "custom": "Custom",
