@@ -8,6 +8,7 @@ void main() {
     vec4 clipPosition = projectionMatrix * modelViewMatrix * gl_Position;
     vec3 ndcPosition = clipPosition.xyz / clipPosition.w;
     vScreenUv = ndcPosition.xy * 0.5 + 0.5;
+    vProjectionModelMatrix = projectionMatrix * modelViewMatrix;
     gl_Position = clipPosition;
 
 }

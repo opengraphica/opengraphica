@@ -405,7 +405,8 @@ const isLayerSettingsMergeDownEnabled = computed<boolean>(() => {
     if (!layer) return false;
     if (layer.type === 'group') return false;
     const layerList = getParentGroupByLayerId(layerId)?.layers ?? workingFileStore.get('layers');
-    return layerList.findIndex((otherLayer) => otherLayer.id === layerId) > 0;
+    const layerListIndex = layerList.findIndex((otherLayer) => otherLayer.id === layerId);
+    return layerListIndex > 0 && layerList[layerListIndex - 1]?.type !== 'group';
 });
 
 const isLayerSettingsRasterizeEnabled = computed<boolean>(() => {

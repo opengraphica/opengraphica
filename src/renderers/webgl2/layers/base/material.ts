@@ -418,14 +418,15 @@ export async function createLayerShader(
                 }
                 filterFragmentShader = filterFragmentShader.replace(searchProcessFunctionName + '(', useProcessFunctionName + '(');
                 if (maskTexture) {
-                    fragmentShaderMainCalls.push(`    filterColorBuffer = filterColorResult;\n    filterMaskAlpha = texture2D(filterMask${index}Map, ${options?.useScreenUv ? 'vScreenUv' : 'vUv'}).a;`);
+                    fragmentShaderMainCalls.push(`    filterColorBuffer = filterColorResult;\n    filterMaskAlpha = texture2D(filterMask${index}Map, vUv).a;`);
                 }
+                fragmentShaderMainCalls.push();
                 if (useBakeFunctionName) {
                     fragmentShaderMainCalls.push('    if (cHighQualityRender == 1) {\n'
-                        + `        filterColorResult = ${useBakeFunctionName}(filterColorResult, ${options?.useScreenUv ? 'vScreenUv' : 'vUv'});\n`
+                        + `        filterColorResult = ${useBakeFunctionName}(filterColorResult, vUv);\n`
                         + `    } else {\n`);
                 }
-                fragmentShaderMainCalls.push('    filterColorResult = ' + useProcessFunctionName + '(filterColorResult, ' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ');');
+                fragmentShaderMainCalls.push('    filterColorResult = ' + useProcessFunctionName + '(filterColorResult, ' + (options?.useScreenUv ? 'vUv' : 'vUv') + ');');
                 if (useBakeFunctionName) {
                     fragmentShaderMainCalls.push('    }\n');
                 }
@@ -477,7 +478,7 @@ export async function createLayerShader(
         }
         let fragmentFilterCode = '';
         if ((!hasSampleBackbuffer && !hasSampleBackbufferLod) || hasMaskTextures) {
-            fragmentFilterCode += '    gl_FragColor = materialMain(' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ', -1.0);';
+            fragmentFilterCode += '    gl_FragColor = materialMain(vUv, -1.0);';
         }
         if (fragmentShaderMainCalls.length > 0) {
             if (hasMaskTextures) {
@@ -489,21 +490,42 @@ export async function createLayerShader(
             fragmentFilterCode += '\n' + blendingModesFragmentShaderMain + '\n';
         }
 
+        const sampleUtilitySetup = ''
+            + 'vec2 uvToScreenUv(vec2 uv) {\n'
+            + '    vec4 clipPosition = vProjectionModelMatrix * vec4(uv.x * float(cLayerWidth), (1.0 - uv.y) * float(cLayerHeight), 1.0, 1.0);\n'
+            + '    return clipPosition.xy / clipPosition.w * 0.5 + 0.5;\n'
+            + '}\n';
+
+        const convertUvToScreenUvSnippet = (options?.useScreenUv ? '    uv = uvToScreenUv(uv);\n' : '');
+        const correctPremultipliedAlphaSnippet = options?.useScreenUv
+            ? '    float alphaEpsilon = 1.0 / 255.0;\n'
+                + '    float colorIsVisibleAlpha = step(alphaEpsilon, color.a);\n'
+                + '    color.rgb = (colorIsVisibleAlpha * color.rgb) / max(color.a, alphaEpsilon);\n'
+            : '';
         let sampleLayerTextureSetup = 'vec4 sampleLayerTexture(sampler2D layerTexture, vec2 uv, float lod) {\n'
-            + '    return texture2D(layerTexture, uv);\n'
+            + convertUvToScreenUvSnippet
+            + '    vec4 color = texture2D(layerTexture, uv);\n'
+            + correctPremultipliedAlphaSnippet
+            + '    return color;\n'
             + '}\n';
         if (useAutomaticLayerTextureMipmaps) {
             sampleLayerTextureSetup = 'vec4 sampleLayerTexture(sampler2D layerTexture, vec2 uv, float lod) {\n'
-            + '    return texture2D(layerTexture, uv);\n'
+            + convertUvToScreenUvSnippet
+            + '    vec4 color = texture2D(layerTexture, uv);\n'
+            + correctPremultipliedAlphaSnippet
+            + '    return color;\n'
             + '}\n';
         } else if (hasSampleBackbuffer || hasSampleBackbufferLod) {
             sampleLayerTextureSetup = 'vec4 sampleLayerTexture(sampler2D layerTexture, vec2 uv, float lod) {\n'
+            + convertUvToScreenUvSnippet
             + '    vec2 layerResolution = vec2(float(cLayerWidth), float(cLayerHeight));\n'
             + '    vec2 uvDx = dFdx(' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ' * layerResolution);\n'
             + '    vec2 uvDy = dFdy(' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ' * layerResolution);\n'
             + '    float autoLod = floor(log2(max(max(length(uvDx), length(uvDy)), 1.0)) + 0.5);\n'
             + '    float finalLod = mix(autoLod, lod, step(-0.999, lod));\n'
-            + '    return textureLod(layerTexture, uv, finalLod);\n'
+            + '    vec4 color = textureLod(layerTexture, uv, finalLod);\n'
+            + correctPremultipliedAlphaSnippet
+            + '    return color;\n'
             + '}\n';
         }
 
@@ -513,6 +535,7 @@ export async function createLayerShader(
         fragmentShader = commonUtilityFragmentShader + '\n'
             + (passIndex === filtersByPass.length - 1 ? blendingModesFragmentShaderSetup + '\n' : '')
             + fragmentShaderSetup + '\n'
+            + sampleUtilitySetup + '\n'
             + sampleLayerTextureSetup + '\n'
             + fragmentShader + '\n'
             + (passIndex > 0 ? filterPassBaseFragmentShader : fragmentShaderMain)
