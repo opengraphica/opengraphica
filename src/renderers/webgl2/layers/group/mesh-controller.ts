@@ -121,6 +121,13 @@ export class GroupLayerMeshController implements Webgl2RendererMeshController {
                         isHalfFloat: this.isHalfFloat,
                     });
                 }
+                for (const material of this.materials) {
+                    if (material.defines.cLayerWidth !== this.width || material.defines.cLayerHeight !== this.height) {
+                        material.defines.cLayerWidth = this.width;
+                        material.defines.cLayerHeight = this.height;
+                        material.needsUpdate = true;
+                    }
+                }
                 if (this.plane) {
                     this.plane.material = this.materials[this.materials.length - 1];
                 }
@@ -343,6 +350,13 @@ export class GroupLayerMeshController implements Webgl2RendererMeshController {
         }
         if (this.prepassPlane) {
             this.prepassPlane.geometry = this.planeGeometry;
+        }
+        for (const material of this.materials) {
+            if (material.defines.cLayerWidth !== this.width || material.defines.cLayerHeight !== this.height) {
+                material.defines.cLayerWidth = this.width;
+                material.defines.cLayerHeight = this.height;
+                material.needsUpdate = true;
+            }
         }
         markRenderDirty();
     }

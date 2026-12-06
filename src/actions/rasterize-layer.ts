@@ -51,6 +51,9 @@ export class RasterizeLayerAction extends BaseAction {
             await renderer.waitForRasterReadiness(layer.id);
         }
 
+        const layerWidth = layer.type === 'group' ? workingFileStore.get('width') : layer.width;
+        const layerHeight = layer.type === 'group' ? workingFileStore.get('height') : layer.height;
+
         // TODO - if this can be modified to render at layer width/height in the first place it
         // would save some memory and CPU time.
         let { blob } = await exportAsImage({
@@ -58,8 +61,8 @@ export class RasterizeLayerAction extends BaseAction {
             toBlob: true,
             layerSelection: 'selected',
             cameraTransform: new DOMMatrix().scale(
-                workingFileStore.get('width') / layer.width,
-                workingFileStore.get('height') / layer.height,
+                workingFileStore.get('width') / layerWidth,
+                workingFileStore.get('height') / layerHeight,
             ).multiply(layer.transform.inverse()),
             disableBackground: true,
         });
@@ -71,11 +74,11 @@ export class RasterizeLayerAction extends BaseAction {
         this.actions.push(selectLayersAction);
 
         let newTransform = layer.transform;
-        const { width, height } = limitMaxDimension(layer.width, layer.height, maxTextureSize);
+        const { width, height } = limitMaxDimension(layerWidth, layerHeight, maxTextureSize);
         blob = await createImageBlobFromCanvas(
             await resizeImage(await createImageFromBlob(blob), width, height),
         );
-        newTransform = layer.transform.multiply(new DOMMatrix().scale(layer.width / width, layer.height / height));
+        newTransform = layer.transform.multiply(new DOMMatrix().scale(layerWidth / width, layerHeight / height));
 
         const filterCount = layer.filters.length;
         for (let i = 0; i < filterCount; i++) {

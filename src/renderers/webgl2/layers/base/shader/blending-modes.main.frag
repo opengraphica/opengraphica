@@ -4,15 +4,15 @@
     vec4 blendDstColor = texture2D(dstTexture, vScreenUv);
 
 #if cLayerBlendingMode == BLENDING_MODE_NORMAL
-    blendSrcColor.a /= opacity;
+    // blendSrcColor.a /= opacity;
 
     float alphaEpsilon = 1.0 / 255.0;
-    float srcIsVisibleAlpha = step(alphaEpsilon, blendSrcColor.a);
-    blendSrcColor.rgb = (srcIsVisibleAlpha * blendSrcColor.rgb) / max(blendSrcColor.a, alphaEpsilon);
+    // float srcIsVisibleAlpha = step(alphaEpsilon, blendSrcColor.a);
+    // blendSrcColor.rgb = (srcIsVisibleAlpha * blendSrcColor.rgb) / max(blendSrcColor.a, alphaEpsilon);
     float dstIsVisibleAlpha = step(alphaEpsilon, blendDstColor.a);
     blendDstColor.rgb = (dstIsVisibleAlpha * blendDstColor.rgb) / max(blendDstColor.a, alphaEpsilon);
 
-    blendSrcColor.a *= opacity;
+    // blendSrcColor.a *= opacity;
 
     float blendAlpha = blendSrcColor.a + blendDstColor.a * (1.0 - blendSrcColor.a);
     gl_FragColor.rgb = (

@@ -73,7 +73,6 @@ import layerFilterList from '@/config/layer-filters.json';
 import ElAlert from 'element-plus/lib/components/alert/index';
 import ElCard from 'element-plus/lib/components/card/index';
 import ElHorizontalScrollbarArrows from '@/ui/el/el-horizontal-scrollbar-arrows.vue';
-import ElLoading from 'element-plus/lib/components/loading/index';
 import historyStore from '@/store/history';
 
 import editorStore from '@/store/editor';
@@ -93,8 +92,6 @@ import { runModule } from '@/modules';
 import { useRenderer } from '@/renderers';
 
 import type { WorkingFileLayerFilter, WorkingFileAnyLayer } from '@/types';
-
-const vLoading = ElLoading.directive;
 
 interface LayerFilterTemplateModel {
     id: string;
@@ -148,10 +145,13 @@ const categorizedFilters = computed<LayerFilterCategoryTemplateModel[]>(() => {
     const categories: LayerFilterCategoryTemplateModel[] = [];
     for (const layerFilterName in layerFilterList) {
         const layerFilter = layerFilterList[layerFilterName as keyof typeof layerFilterList];
+        if (selectedLayer.value?.type === 'group' && !layerFilter.isSafeForGroupLayer) {
+            continue;
+        }
         if (!encounteredCategories.has(layerFilter.group)) {
             categories.push({
                 name: `layerFilterGroup.${layerFilter.group}.name`,
-                filters: []
+                filters: [],
             });
             encounteredCategories.set(layerFilter.group, categories.length - 1);
         }
@@ -159,14 +159,15 @@ const categorizedFilters = computed<LayerFilterCategoryTemplateModel[]>(() => {
         existingCategory.filters.push({
             id: layerFilterName,
             kebabId: camelCaseToKebabCase(layerFilterName),
-            name: layerFilter.name
+            name: layerFilter.name,
         });
     }
     for (const pluginFilter of editorStore.get('pluginFilters')) {
+        if (selectedLayer.value?.type === 'group') continue;
         if (!encounteredCategories.has(pluginFilter.group)) {
             categories.push({
                 name: `layerFilterGroup.${pluginFilter.group}.name`,
-                filters: []
+                filters: [],
             });
             encounteredCategories.set(pluginFilter.group, categories.length - 1);
         }
