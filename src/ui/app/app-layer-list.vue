@@ -42,21 +42,26 @@
                             <span class="bi mr-1" :class="getIconClass(layer)" :title="getIconTitle(layer)" aria-hidden="true" />
                             {{ layer.name }}
                         </span>
-                        <span v-if="layer.type === 'group'" class="og-layer-group-arrow bi" :class="{ 'bi-chevron-right': !layer.expanded, 'bi-chevron-down': layer.expanded }" aria-hidden="true"></span>
+                        <span
+                            v-if="layer.type === 'group'"
+                            class="og-layer-group-arrow bi"
+                            :class="{ 'bi-chevron-right': !layer.expanded, 'bi-chevron-down': layer.expanded }"
+                            aria-hidden="true"
+                        />
                     </span>
-                    <el-button link type="primary" class="!px-2 !my-1" :aria-label="t('app.layerList.toggleLayerVisibility')" @click="onToggleLayerVisibility(layer)">
+                    <el-button link type="primary" class="!px-2 !my-1" :aria-label="i18n.toggleLayerVisibility" @click="onToggleLayerVisibility(layer)">
                         <i class="bi" :class="{ 'bi-eye-fill': layer.visible, 'bi-eye-slash': !layer.visible }" aria-hidden="true"></i>
                     </el-button>
-                    <el-button link type="primary" class="!px-2 !mr-2 !my-1 !ml-0" :aria-label="t('app.layerList.layerSettings')" @click="onToggleLayerSettings($event, layer)">
+                    <el-button link type="primary" class="!px-2 !mr-2 !my-1 !ml-0" :aria-label="i18n.layerSettings" @click="onToggleLayerSettings($event, layer)">
                         <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
                     </el-button>
                 </span>
                 <!-- Raster Sequence Frames -->
                 <span v-if="layer.type === 'rasterSequence'" role="group" class="og-layer-attributes og-layer-frames">
                     <span class="og-layer-attributes__title">
-                        <i class="bi bi-arrow-return-right" aria-hidden="true"></i> {{ t('app.layerList.frames') }}
-                        <el-button v-if="!playingAnimation" link type="primary" class="p-0 ml-1" style="min-height: 0" :aria-label="t('app.layerList.playAnimation')" @click="onPlayRasterSequence(layer)"><i class="bi bi-play" aria-hidden="true"></i></el-button>
-                        <el-button v-else link type="primary" class="p-0 ml-1" style="min-height: 0" :aria-label="t('app.layerList.stopAnimation')" @click="onStopRasterSequence()"><i class="bi bi-stop" aria-hidden="true"></i></el-button>
+                        <i class="bi bi-arrow-return-right" aria-hidden="true"></i> {{ i18n.frames }}
+                        <el-button v-if="!playingAnimation" link type="primary" class="p-0 ml-1" style="min-height: 0" :aria-label="i18n.playAnimation" @click="onPlayRasterSequence(layer)"><i class="bi bi-play" aria-hidden="true"></i></el-button>
+                        <el-button v-else link type="primary" class="p-0 ml-1" style="min-height: 0" :aria-label="i18n.stopAnimation" @click="onStopRasterSequence()"><i class="bi bi-stop" aria-hidden="true"></i></el-button>
                     </span>
                     <div class="flex">
                         <el-scrollbar>
@@ -66,7 +71,7 @@
                                 </li>
                             </ul>
                         </el-scrollbar>
-                        <el-button :aria-label="t('app.layerList.editFrames')" class="grow-0 rounded-s-none px-2 py-0 mb-2">
+                        <el-button :aria-label="i18n.editFrames" class="grow-0 rounded-s-none px-2 py-0 mb-2">
                             <i class="bi bi-pencil-square" aria-hidden="true"></i>
                         </el-button>
                     </div>
@@ -76,16 +81,16 @@
                     <span class="og-layer-attributes__title">
                         <span class="flex flex-row">
                             <i class="bi bi-arrow-return-right mr-1" aria-hidden="true"></i>
-                            {{ t('app.layerList.effects') }}
+                            {{ i18n.effects }}
                             <transition name="og-transition-fade">
                                 <img v-if="layer.isBaking" :src="assetsBasePath + 'images/loading-spinner.svg'" class="self-center ml-3 mr-1" style="width: 1rem" />
                             </transition>
                             <!-- <transition name="og-transition-fade">
-                                <span v-if="layer.isBaking" class="has-color-primary">{{ t('app.layerList.recalculatingEffect') }}</span>
+                                <span v-if="layer.isBaking" class="has-color-primary">{{ i18n.recalculatingEffect }}</span>
                             </transition> -->
                             <el-button link type="primary" class="!ml-auto !mr-1" style="min-height: 0" @click="rasterizeLayer(layer)">
                                 <span class="bi bi-sign-merge-left mr-1" aria-hidden="true" />
-                                {{ t('app.layerList.rasterizeEffects') }}
+                                {{ i18n.rasterizeEffects }}
                             </el-button>
                         </span>
                     </span>
@@ -93,18 +98,18 @@
                         <li v-for="(filter, filterIndex) of layer.filters" :key="filterIndex">
                             <el-button link :type="filter.disabled ? undefined : 'primary'" @click="onEditLayerFilter(layer, filterIndex)">
                                 <i class="bi bi-pencil-square mr-1" aria-hidden="true"></i>
-                                <span>{{ t(`layerFilter.${filter.name}.name`) }}</span>
+                                <span>{{ getLayerFilterDisplayTitle(filter.name) }}</span>
                             </el-button>
                             <el-button
                                 link type="primary" class="!px-2 !my-0 !ml-0"
-                                :disabled="filterIndex === 0" :aria-label="t('app.layerList.moveEffectUp')"
+                                :disabled="filterIndex === 0" :aria-label="i18n.moveEffectUp"
                                 @click="onMoveLayerFilterUp(layer, filterIndex)"
                             >
                                 <i class="bi bi-chevron-up" aria-hidden="true"></i>
                             </el-button>
                             <el-button
                                 link type="primary" class="!px-2 !my-0 !ml-0"
-                                :disabled="filterIndex === layer.filters.length - 1" :aria-label="t('app.layerList.moveEffectDown')"
+                                :disabled="filterIndex === layer.filters.length - 1" :aria-label="i18n.moveEffectDown"
                                 @click="onMoveLayerFilterDown(layer, filterIndex)"
                             >
                                 <i class="bi bi-chevron-down" aria-hidden="true"></i>
@@ -117,7 +122,7 @@
                     <el-alert
                         v-if="layer.layers && layer.expanded && layer.layers.length === 0"
                         type="info"
-                        :title="t('app.layerList.emptyGroup')"
+                        :title="i18n.emptyGroup"
                         show-icon
                         :closable="false"
                         class="justify-center">
@@ -156,41 +161,41 @@
         >
             <el-menu-item v-if="isLayerSettingsEditEnabled" index="edit">
                 <i class="bi bi-pencil-square text-md"></i>
-                <span>{{ t('app.layerList.edit') }}</span>
+                <span>{{ i18n.edit }}</span>
             </el-menu-item>
             <el-menu-item index="rename">
                 <i class="bi bi-alphabet"></i>
-                <span>{{ t('app.layerList.rename') }}</span>
-            </el-menu-item>
-            <el-menu-item index="blendingMode">
-                <i class="bi bi-images text-md"></i>
-                <span>{{ t('app.layerList.blendingMode') }}</span>
+                <span>{{ i18n.rename }}</span>
             </el-menu-item>
             <el-menu-item index="opacity">
                 <i class="bi bi-droplet-half"></i>
-                <span>{{ t('app.layerList.opacity') }}</span>
+                <span>{{ i18n.opacity }}</span>
+            </el-menu-item>
+            <el-menu-item v-if="isLayersettingsBlendingModeEnabled" index="blendingMode">
+                <i class="bi bi-images text-md"></i>
+                <span>{{ i18n.blendingMode }}</span>
             </el-menu-item>
             <el-menu-item index="effect">
                 <i class="bi bi-stars"></i>
-                <span>{{ t('app.layerList.addEffect') }}</span>
+                <span>{{ i18n.addEffect }}</span>
             </el-menu-item>
             <el-menu-item v-if="isLayerSettingsRasterizeEnabled" index="rasterize">
                 <i class="bi bi-grid-3x3"></i>
-                <span>{{ t('app.layerList.rasterize') }}</span>
+                <span>{{ i18n.rasterize }}</span>
             </el-menu-item>
             <el-menu-item index="duplicate">
                 <i class="bi bi-copy text-md"></i>
-                <span>{{ t('app.layerList.duplicate') }}</span>
+                <span>{{ i18n.duplicate }}</span>
             </el-menu-item>
             <el-menu-item v-if="isLayerSettingsMergeDownEnabled" index="mergeDown">
                 <i class="bi bi-arrow-bar-down text-md"></i>
-                <span>{{ t('app.layerList.mergeDown') }}</span>
+                <span>{{ i18n.mergeDown }}</span>
             </el-menu-item>
             <el-menu-item index="delete">
                 <i class="bi bi-trash"></i>
-                <span>{{ t(isLayerSettingsMenuLayerSelected && (activeSelectionMask || appliedSelectionMask)
-                    ? 'app.layerList.deleteSelection'
-                    : 'app.layerList.delete') }}</span>
+                <span>{{ isLayerSettingsMenuLayerSelected && (activeSelectionMask || appliedSelectionMask)
+                    ? i18n.deleteSelection
+                    : i18n.delete }}</span>
             </el-menu-item>
         </el-menu>
     </og-popover>
@@ -233,6 +238,33 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 
 import type { WorkingFileAnyLayer, WorkingFileGroupLayer, ColorModel, WorkingFileRasterSequenceLayer } from '@/types';
 
+const { t } = useI18n();
+
+const i18n = {
+    toggleLayerVisibility: t('app.layerList.toggleLayerVisibility'),
+    layerSettings: t('app.layerList.layerSettings'),
+    frames: t('app.layerList.frames'),
+    playAnimation: t('app.layerList.playAnimation'),
+    stopAnimation: t('app.layerList.stopAnimation'),
+    editFrames: t('app.layerList.editFrames'),
+    effects: t('app.layerList.effects'),
+    recalculatingEffect: t('app.layerList.recalculatingEffect'),
+    rasterizeEffects: t('app.layerList.rasterizeEffects'),
+    moveEffectUp: t('app.layerList.moveEffectUp'),
+    moveEffectDown: t('app.layerList.moveEffectDown'),
+    emptyGroup: t('app.layerList.emptyGroup'),
+    edit: t('app.layerList.edit'),
+    rename: t('app.layerList.rename'),
+    blendingMode: t('app.layerList.blendingMode'),
+    opacity: t('app.layerList.opacity'),
+    addEffect: t('app.layerList.addEffect'),
+    rasterize: t('app.layerList.rasterize'),
+    duplicate: t('app.layerList.duplicate'),
+    mergeDown: t('app.layerList.mergeDown'),
+    deleteSelection: t('app.layerList.deleteSelection'),
+    delete: t('app.layerList.delete'),
+};
+
 const props = defineProps({
     depth: {
         type: Number,
@@ -262,35 +294,9 @@ const emit = defineEmits([
     'dragging-layer'
 ]);
 
-const { t } = useI18n();
-
 const assetsBasePath = preferencesStore.state.assetsBasePath;
 
 const layerList = ref<HTMLUListElement>(null as unknown as HTMLUListElement);
-
-const draggingLayer = ref<HTMLLIElement | null>(null);
-const dropTargetLayerId = ref<number | null>(null);
-const dropTargetPosition = ref<'above' | 'inside' | 'below'>('above');
-const hoveringLayerId = ref<number | null>(null);
-const draggingLayerHeight = ref<number>(0);
-let draggingLayerPointerOffset: number = 0;
-let dragItemOffsets: { isExpanded: boolean; top: number; height: number; id: number; }[] = [];
-let dragItemOffsetCalculatedScrollTop: number = 0;
-let lastDragPageY: number = 0;
-let isDragMoveUp: boolean = false;
-let dragScrollMargin: number = 20;
-let draggingLayerStartPointerId: number | null = null;
-const draggingLayerId = ref<number | null>(null);
-const draggingItemHtml = ref<string>('');
-
-const layerSettingsVisibility = ref<boolean[]>([]);
-const showLayerSettingsReference = ref<HTMLButtonElement>();
-const showLayerSettingsMenu = ref(false);
-const showLayerSettingsMenuFor = ref<number | null>(null);
-const layerSettingsActiveIndex = ref('');
-const isLayerSettingsMenuLayerSelected = computed(() => {
-    return selectedLayerIds.value.includes(showLayerSettingsMenuFor.value ?? -1);
-});
 
 const conditionalDragStartEventModifier: string = props.isRoot ? 'dragstart' : '';
 const { playingAnimation } = toRefs(canvasStore.state);
@@ -300,56 +306,19 @@ const reversedLayers = computed<WorkingFileAnyLayer<ColorModel>[]>(() => {
     return reverseLayerList(props.layers);
 });
 
-const isLayerSettingsEditEnabled = computed<boolean>(() => {
-    const layer = getLayerById(showLayerSettingsMenuFor.value ?? -1);
-    if (!layer) return false;
-    if (
-        (layer.type === 'gradient' && editorStore.state.activeTool !== 'gradient')
-        || (layer.type === 'text' && editorStore.state.activeTool !== 'text')
-        || (layer.type === 'vector' && editorStore.state.activeTool !== 'shape')
-    ) {
-        return true;
+function reverseLayerList(layerList: WorkingFileAnyLayer<ColorModel>[]): WorkingFileAnyLayer<ColorModel>[] {
+    const newLayersList: WorkingFileAnyLayer[] = [];
+    for (let i = layerList.length - 1; i >= 0; i--) {
+        newLayersList.push(reactive(layerList[i]));
     }
-    return false;
-});
-
-const isLayerSettingsMergeDownEnabled = computed<boolean>(() => {
-    const layerId = showLayerSettingsMenuFor.value ?? -1;
-    const layer = getLayerById(layerId);
-    if (!layer) return false;
-    const layerList = getParentGroupByLayerId(layerId)?.layers ?? workingFileStore.get('layers');
-    return layerList.findIndex((otherLayer) => otherLayer.id === layerId) > 0;
-});
-
-const isLayerSettingsRasterizeEnabled = computed<boolean>(() => {
-    const layer = getLayerById(showLayerSettingsMenuFor.value ?? -1);
-    if (!layer) return false;
-    if (['gradient', 'text', 'vector', 'video'].includes(layer.type)) return true;
-    return false;
-});
-
-watch(() => props.layers.length, async (newLength, oldLength) => {
-    if (newLength != oldLength) {
-        layerSettingsVisibility.value = new Array(newLength).fill(false);
-    }
-}, { immediate: true });
-
-watch(() => props.scrollTop, () => {
-    if (draggingLayerId.value != null) {
-        requestAnimationFrame(() => {
-            calculateDropPosition(lastDragPageY);
-        });
-    }
-});
-
-if (!props.isRoot) {
-    watch(() => ({
-        id: draggingLayerId.value,
-        html: draggingItemHtml.value,
-    }), (draggingProps) => {
-        emit('dragging-layer', draggingProps);
-    });
+    return newLayersList;
 }
+
+/*---------------*\
+|                 |
+|   Layer Icons   |
+|                 |
+\*---------------*/
 
 function getIconClass(layer: WorkingFileAnyLayer) {
     switch (layer.type) {
@@ -368,16 +337,86 @@ function getIconTitle(layer: WorkingFileAnyLayer) {
     return t('app.layerList.iconTitle.' + layer.type);
 }
 
-function reverseLayerList(layerList: WorkingFileAnyLayer<ColorModel>[]): WorkingFileAnyLayer<ColorModel>[] {
-    const newLayersList: WorkingFileAnyLayer[] = [];
-    for (let i = layerList.length - 1; i >= 0; i--) {
-        newLayersList.push(reactive(layerList[i]));
-    }
-    return newLayersList;
+/*--------------------*\
+|                      |
+|   Layer Visibility   |
+|                      |
+\*--------------------*/
+
+function onToggleLayerVisibility(layer: WorkingFileAnyLayer<ColorModel>) {
+    let visibility = layer.visible;
+    historyStore.dispatch('runAction', {
+        action: new BundleAction('toggleLayerVisibility', 'action.toggleLayerVisibility' + (visibility ? 'Off' : 'On'), [
+            new UpdateLayerAction({
+                id: layer.id,
+                visible: !visibility
+            })
+        ])
+    });
 }
 
+/*------------------*\
+|                    |
+|   Layer Settings   |
+|                    |
+\*------------------*/
+
+const layerSettingsVisibility = ref<boolean[]>([]);
+const showLayerSettingsReference = ref<HTMLButtonElement>();
+const showLayerSettingsMenu = ref(false);
+const showLayerSettingsMenuFor = ref<number | null>(null);
+const layerSettingsActiveIndex = ref('');
+const isLayerSettingsMenuLayerSelected = computed(() => {
+    return selectedLayerIds.value.includes(showLayerSettingsMenuFor.value ?? -1);
+});
+
+watch(() => props.layers.length, async (newLength, oldLength) => {
+    if (newLength != oldLength) {
+        layerSettingsVisibility.value = new Array(newLength).fill(false);
+    }
+}, { immediate: true });
+
+const showLayerSettingsMenuForLayer = computed<WorkingFileAnyLayer | null>(() => {
+    return getLayerById(showLayerSettingsMenuFor.value ?? -1);
+});
+
+const isLayersettingsBlendingModeEnabled = computed<boolean>(() => {
+    const layer = showLayerSettingsMenuForLayer.value;
+    if (!layer) return false;
+    return layer.type !== 'group';
+});
+
+const isLayerSettingsEditEnabled = computed<boolean>(() => {
+    const layer = showLayerSettingsMenuForLayer.value;
+    if (!layer) return false;
+    if (
+        (layer.type === 'gradient' && editorStore.state.activeTool !== 'gradient')
+        || (layer.type === 'text' && editorStore.state.activeTool !== 'text')
+        || (layer.type === 'vector' && editorStore.state.activeTool !== 'shape')
+    ) {
+        return true;
+    }
+    return false;
+});
+
+const isLayerSettingsMergeDownEnabled = computed<boolean>(() => {
+    const layerId = showLayerSettingsMenuFor.value ?? -1;
+    const layer = showLayerSettingsMenuForLayer.value;
+    if (!layer) return false;
+    if (layer.type === 'group') return false;
+    const layerList = getParentGroupByLayerId(layerId)?.layers ?? workingFileStore.get('layers');
+    return layerList.findIndex((otherLayer) => otherLayer.id === layerId) > 0;
+});
+
+const isLayerSettingsRasterizeEnabled = computed<boolean>(() => {
+    const layer = showLayerSettingsMenuForLayer.value;
+    if (!layer) return false;
+    if (['gradient', 'text', 'vector', 'video'].includes(layer.type)) return true;
+    return false;
+});
+
 async function onLayerSettingsSelect(action: string) {
-    const layer = getLayerById(showLayerSettingsMenuFor.value ?? -1);
+    const layer = showLayerSettingsMenuForLayer.value;
     if (!layer) return;
 
     if (action === 'edit') {
@@ -437,6 +476,56 @@ async function onLayerSettingsSelect(action: string) {
     layerSettingsActiveIndex.value = '';
 }
 
+function onToggleLayerSettings(event: MouseEvent, layer: WorkingFileAnyLayer<ColorModel>) {
+    const button = (event.target as HTMLElement)?.closest('button');
+    if (!button) return;
+    showLayerSettingsReference.value = button;
+    if (showLayerSettingsMenuFor.value === layer.id) {
+        showLayerSettingsMenuFor.value = null;
+    } else {
+        showLayerSettingsMenuFor.value = layer.id;
+    }
+    showLayerSettingsMenu.value = false;
+    nextTick(() => { showLayerSettingsMenu.value = showLayerSettingsMenuFor.value != null });
+}
+
+function rasterizeLayer(layer: WorkingFileAnyLayer<ColorModel>) {
+    historyStore.dispatch('runAction', {
+        action: new RasterizeLayerAction(layer.id)
+    })
+}
+
+/*------------------------------*\
+|                                |
+|   Drag & Drop Reorder Layers   |
+|                                |
+\*------------------------------*/
+
+const draggingLayer = ref<HTMLLIElement | null>(null);
+const dropTargetLayerId = ref<number | null>(null);
+const dropTargetPosition = ref<'above' | 'inside' | 'below'>('above');
+const hoveringLayerId = ref<number | null>(null);
+const draggingLayerHeight = ref<number>(0);
+const dragStartPageY = ref<number>(0);
+let dragStartLayerListTop: number = 0;
+let draggingLayerPointerOffset: number = 0;
+let dragItemOffsets: { isExpanded: boolean; top: number; height: number; id: number; }[] = [];
+let dragItemOffsetCalculatedScrollTop: number = 0;
+let lastDragPageY: number = 0;
+let isDragMoveUp: boolean = false;
+let dragScrollMargin: number = 20;
+let draggingLayerStartPointerId: number | null = null;
+const draggingLayerId = ref<number | null>(null);
+const draggingItemHtml = ref<string>('');
+
+watch(() => props.scrollTop, () => {
+    if (draggingLayerId.value != null) {
+        requestAnimationFrame(() => {
+            calculateDropPosition(lastDragPageY);
+        });
+    }
+});
+
 function onMouseEnterDndHandle(layer: WorkingFileAnyLayer<ColorModel>) {
     hoveringLayerId.value = layer.id;
 }
@@ -449,7 +538,7 @@ function onPointerTapDndHandle(e: PointerEvent) {
     const layerId: number = parseInt((e.target as Element)?.closest('.og-layer')?.getAttribute('data-layer-id') || '-1', 10);
     const layer = getLayerById(layerId);
     if (layer) {
-        if (layer.type === 'group') {
+        if (layer.type === 'group' && (selectedLayerIds.value.includes(layerId) || (e.target as HTMLElement)?.classList?.contains('og-layer-group-arrow'))) {
             layer.expanded = !layer.expanded;
         }
         if (!workingFileStore.get('selectedLayerIds').includes(layerId)) {
@@ -475,6 +564,7 @@ async function handleDragStartList(e: PointerEvent) {
     const target = e.target;
     const pageY = e.pageY;
     lastDragPageY = pageY;
+    dragStartPageY.value = pageY;
     const layerElement: Element | null | undefined = (target as Element)?.closest('.og-layer-dnd-handle')?.closest('.og-layer');
 
     if (layerElement?.parentNode !== layerList.value) {
@@ -483,18 +573,28 @@ async function handleDragStartList(e: PointerEvent) {
 
     const layerId: number = parseInt(layerElement?.getAttribute('data-layer-id') || '-1', 10);
     if (layerId > -1 && layerElement) {
-        draggingLayerId.value = layerId;
         draggingItemHtml.value = layerElement.innerHTML;
         draggingLayerHeight.value = 0;
-        await nextTick();
-        if (draggingLayer.value) {
+        if (!props.isRoot) {
             const layerElementClientRect = layerElement.getBoundingClientRect();
-            const layerListTop = layerList.value.getBoundingClientRect().top + window.scrollY;
-            const layerElementTop = layerElementClientRect.top + window.scrollY;
-            draggingLayerPointerOffset = pageY - layerElementTop;
-            draggingLayerHeight.value = layerElementClientRect.height;
-            draggingLayer.value.style.top = (pageY - layerListTop - draggingLayerPointerOffset) + 'px';
-            calculateDragOffsets();
+            emit('dragging-layer', {
+                id: layerId,
+                html: draggingItemHtml.value,
+                layerHeight: layerElementClientRect.height,
+                pointerOffset: pageY - (layerElementClientRect.top + window.scrollY),
+            });
+        } else {
+            draggingLayerId.value = layerId;
+            await nextTick();
+            if (draggingLayer.value) {
+                const layerElementClientRect = layerElement.getBoundingClientRect();
+                const layerListTop = layerList.value.getBoundingClientRect().top + window.scrollY;
+                const layerElementTop = layerElementClientRect.top + window.scrollY;
+                draggingLayerPointerOffset = pageY - layerElementTop;
+                draggingLayerHeight.value = layerElementClientRect.height;
+                draggingLayer.value.style.top = (pageY - layerListTop - draggingLayerPointerOffset) + 'px';
+                calculateDragOffsets();
+            }
         }
     }
 }
@@ -510,6 +610,7 @@ function onPointerUpList(e: PointerEvent) {
         onPointerDragEndList(e);
     }
 }
+
 function calculateDropPosition(pageY: number) {
     if (draggingLayer.value) {
         let newDropTargetLayerId: number | null = null;
@@ -525,7 +626,7 @@ function calculateDropPosition(pageY: number) {
         const dragItemTopOffset = dragItemTop + (props.scrollTop - dragItemOffsetCalculatedScrollTop);
         const dragItemBottomOffset = dragItemBottom + (props.scrollTop - dragItemOffsetCalculatedScrollTop);
 
-        const dragItemRelativeCenter = dragItemTopOffset - layerListTop + draggingLayerHeight.value / 2;
+        const dragItemRelativeCenter = dragItemTopOffset - dragStartLayerListTop + draggingLayerHeight.value / 2;
         if (pageY < lastDragPageY) {
             isDragMoveUp = true;
         } else if (pageY > lastDragPageY) {
@@ -535,9 +636,9 @@ function calculateDropPosition(pageY: number) {
         findDropTarget:
         {
             let runningOffset = 0;
-            let id: number, height: number, isPreviousTargetEncountered: boolean = false, nextId: number = -1, nextHeight: number = 0;
+            let id: number, height: number, isPreviousTargetEncountered: boolean = false, nextId: number = -1, nextHeight: number = 0, isExpanded: boolean = false;
             for (let i = 0; i < dragItemOffsets.length; i++) {
-                ({ id, height } = dragItemOffsets[i]);
+                ({ id, height, isExpanded } = dragItemOffsets[i]);
                 if (dragItemOffsets[i + 1]) {
                     ({ id: nextId, height: nextHeight } = dragItemOffsets[i + 1]);
                 } else {
@@ -545,6 +646,17 @@ function calculateDropPosition(pageY: number) {
                     nextHeight = draggingLayerHeight.value;
                 }
 
+                if (
+                    isExpanded
+                    && dragItemRelativeCenter > runningOffset + draggingLayerHeight.value - 10
+                    && dragItemRelativeCenter < runningOffset + height
+                ) {
+                    newDropTargetLayerId = id;
+                    newDropTargetPosition = 'inside';
+                    break findDropTarget;
+                }
+
+                // Dragging the first item, and the position hasn't changed.
                 if (i === 0 && id === previousDropTargetLayerId && previousDropTargetPosition === 'above') {
                     if (dragItemRelativeCenter < (draggingLayerHeight.value + height) / 2) {
                         newDropTargetLayerId = id;
@@ -553,6 +665,7 @@ function calculateDropPosition(pageY: number) {
                     }
                 }
 
+                // The previous loop run identified this index as the original position of the item being dragged.
                 if (isPreviousTargetEncountered) {
                     isPreviousTargetEncountered = false;
                     if (dragItemRelativeCenter < runningOffset + (draggingLayerHeight.value + height) / 2) {
@@ -562,21 +675,27 @@ function calculateDropPosition(pageY: number) {
                     }
                 }
 
+                // Inform the next loop run that it's the original position of the item being dragged.
                 if (nextId === previousDropTargetLayerId && previousDropTargetPosition === 'above') {
                     nextId = previousDropTargetLayerId;
                     nextHeight = draggingLayerHeight.value;
                     isPreviousTargetEncountered = true;
                 }
 
-                if (dragItemRelativeCenter < runningOffset + (height + nextHeight) / 2) {
+                // Drop above any item that's past the dragging offset.
+                if (dragItemRelativeCenter < runningOffset + (draggingLayerHeight.value + height) / 2) {
                     newDropTargetLayerId = id;
                     newDropTargetPosition = 'above';
                     break findDropTarget;
                 }
                 runningOffset += height;
             }
-            newDropTargetLayerId = dragItemOffsets[dragItemOffsets.length - 1].id;
-            newDropTargetPosition = 'below';
+
+            // Default to the last item in the list.
+            if (dragItemOffsets.length > 0) {
+                newDropTargetLayerId = dragItemOffsets[dragItemOffsets.length - 1].id;
+                newDropTargetPosition = 'below';
+            }
         }
 
         if (dragItemTop - layerListTop - props.scrollTop < dragScrollMargin) {
@@ -592,102 +711,9 @@ function calculateDropPosition(pageY: number) {
         }
     }
 }
-async function onPointerDragEndList(e: PointerEvent | MouseEvent | TouchEvent) {
-    if (draggingLayerId.value != null && dropTargetLayerId.value != null && draggingLayerId.value !== dropTargetLayerId.value) {
-        await historyStore.dispatch('runAction', {
-            action: new ReorderLayersAction(
-                [draggingLayerId.value],
-                dropTargetLayerId.value,
-                (dropTargetPosition.value === 'above'
-                    ? 'above'
-                    : (dropTargetPosition.value === 'inside' ? 'topChild' : 'below')
-                )
-            )
-        });
-    }
-    draggingLayerId.value = null;
-    draggingItemHtml.value = '';
-    dropTargetLayerId.value = null;
-}
-
-function onToggleLayerSettings(event: MouseEvent, layer: WorkingFileAnyLayer<ColorModel>) {
-    const button = (event.target as HTMLElement)?.closest('button');
-    if (!button) return;
-    showLayerSettingsReference.value = button;
-    if (showLayerSettingsMenuFor.value === layer.id) {
-        showLayerSettingsMenuFor.value = null;
-    } else {
-        showLayerSettingsMenuFor.value = layer.id;
-    }
-    showLayerSettingsMenu.value = false;
-    nextTick(() => { showLayerSettingsMenu.value = showLayerSettingsMenuFor.value != null });
-}
-
-function onToggleLayerVisibility(layer: WorkingFileAnyLayer<ColorModel>) {
-    let visibility = layer.visible;
-    historyStore.dispatch('runAction', {
-        action: new BundleAction('toggleLayerVisibility', 'action.toggleLayerVisibility' + (visibility ? 'Off' : 'On'), [
-            new UpdateLayerAction({
-                id: layer.id,
-                visible: !visibility
-            })
-        ])
-    });
-}
-
-function onSelectLayerFrame(layer: WorkingFileRasterSequenceLayer<ColorModel>, index: number) {
-    editorStore.dispatch('setTimelineCursor', layer.data.sequence[index].start);
-}
-
-function onPlayRasterSequence(layer: WorkingFileRasterSequenceLayer<ColorModel>) {
-    editorStore.set({
-        timelineEnd: layer.data.sequence[layer.data.sequence.length - 1].end,
-        timelinePlayStartTime: performance.now(),
-        timelineStart: layer.data.sequence[0].start
-    });
-    editorStore.dispatch('setTimelineCursor', layer.data.sequence[0].start);
-    canvasStore.set('playingAnimation', true);
-}
-
-function onStopRasterSequence() {
-    editorStore.dispatch('setTimelineCursor', 0);
-    canvasStore.set('playingAnimation', false);
-}
-
-async function onEditLayerFilter(layer: WorkingFileAnyLayer<ColorModel>, filterIndex: number) {
-    await editorStore.dispatch('setActiveTool', { group: 'effect', tool: 'effect' });
-    if (isEffectToolbarVisible.value) {
-        effectEmitter.emit('editFilter', { layerId: layer.id, filterIndex });
-    } else {
-        watch(() => isEffectToolbarVisible.value, () => {
-            effectEmitter.emit('editFilter', { layerId: layer.id, filterIndex });
-        }, { once: true });
-    }
-    emit('close');
-}
-
-function onMoveLayerFilterUp(layer: WorkingFileAnyLayer<ColorModel>, filterIndex: number) {
-    historyStore.dispatch('runAction', {
-        action: new ReorderLayerFiltersAction(layer.id, [filterIndex], filterIndex - 1, 'before')
-    });
-}
-
-function onMoveLayerFilterDown(layer: WorkingFileAnyLayer<ColorModel>, filterIndex: number) {
-    historyStore.dispatch('runAction', {
-        action: new ReorderLayerFiltersAction(layer.id, [filterIndex], filterIndex + 1, 'after')
-    });
-}
-
-function onChildDraggingLayer(draggingProps: { id: number, html: string }) {
-    if (props.isRoot) {
-        draggingLayerId.value = draggingProps.id;
-        draggingItemHtml.value = draggingProps.html;
-    } else {
-        emit('dragging-layer', draggingProps);
-    }
-}
 
 function calculateDragOffsets() {
+    dragStartLayerListTop = layerList.value.getBoundingClientRect().top + window.scrollY;
     dragItemOffsetCalculatedScrollTop = props.scrollTop;
     dragItemOffsets = [];
     let hasEncounteredCurrentLayer = false;
@@ -717,9 +743,99 @@ function calculateDragOffsets() {
     }
 }
 
-function rasterizeLayer(layer: WorkingFileAnyLayer<ColorModel>) {
+async function onPointerDragEndList(e: PointerEvent | MouseEvent | TouchEvent) {
+    if (draggingLayerId.value != null && dropTargetLayerId.value != null && draggingLayerId.value !== dropTargetLayerId.value) {
+        await historyStore.dispatch('runAction', {
+            action: new ReorderLayersAction(
+                [draggingLayerId.value],
+                dropTargetLayerId.value,
+                (dropTargetPosition.value === 'above'
+                    ? 'above'
+                    : (dropTargetPosition.value === 'inside' ? 'topChild' : 'below')
+                )
+            )
+        });
+    }
+    draggingLayerId.value = null;
+    draggingItemHtml.value = '';
+    dropTargetLayerId.value = null;
+}
+
+async function onChildDraggingLayer(draggingProps: { id: number, html: string, layerHeight: number, pointerOffset: number }) {
+    if (props.isRoot) {
+        draggingLayerId.value = draggingProps.id;
+        draggingItemHtml.value = draggingProps.html;
+        draggingLayerHeight.value = draggingProps.layerHeight;
+        draggingLayerPointerOffset = draggingProps.pointerOffset;
+        await nextTick();
+        if (draggingLayer.value) {
+            calculateDragOffsets();
+        }
+    } else {
+        emit('dragging-layer', draggingProps);
+    }
+}
+
+/*-----------------------------*\
+|                               |
+|   Raster Sequence Animation   |
+|                               |
+\*-----------------------------*/
+
+function onSelectLayerFrame(layer: WorkingFileRasterSequenceLayer<ColorModel>, index: number) {
+    editorStore.dispatch('setTimelineCursor', layer.data.sequence[index].start);
+}
+
+function onPlayRasterSequence(layer: WorkingFileRasterSequenceLayer<ColorModel>) {
+    editorStore.set({
+        timelineEnd: layer.data.sequence[layer.data.sequence.length - 1].end,
+        timelinePlayStartTime: performance.now(),
+        timelineStart: layer.data.sequence[0].start
+    });
+    editorStore.dispatch('setTimelineCursor', layer.data.sequence[0].start);
+    canvasStore.set('playingAnimation', true);
+}
+
+function onStopRasterSequence() {
+    editorStore.dispatch('setTimelineCursor', 0);
+    canvasStore.set('playingAnimation', false);
+}
+
+/*-----------------*\
+|                   |
+|   Layer Filters   |
+|                   |
+\*-----------------*/
+
+const layerFilterDisplayTitleCache: Record<string, string> = {};
+function getLayerFilterDisplayTitle(name: string) {
+    if (!layerFilterDisplayTitleCache[name]) {
+        layerFilterDisplayTitleCache[name] = t(`layerFilter.${name}.name`);
+    }
+    return layerFilterDisplayTitleCache[name];
+}
+
+async function onEditLayerFilter(layer: WorkingFileAnyLayer<ColorModel>, filterIndex: number) {
+    await editorStore.dispatch('setActiveTool', { group: 'effect', tool: 'effect' });
+    if (isEffectToolbarVisible.value) {
+        effectEmitter.emit('editFilter', { layerId: layer.id, filterIndex });
+    } else {
+        watch(() => isEffectToolbarVisible.value, () => {
+            effectEmitter.emit('editFilter', { layerId: layer.id, filterIndex });
+        }, { once: true });
+    }
+    emit('close');
+}
+
+function onMoveLayerFilterUp(layer: WorkingFileAnyLayer<ColorModel>, filterIndex: number) {
     historyStore.dispatch('runAction', {
-        action: new RasterizeLayerAction(layer.id)
-    })
+        action: new ReorderLayerFiltersAction(layer.id, [filterIndex], filterIndex - 1, 'before')
+    });
+}
+
+function onMoveLayerFilterDown(layer: WorkingFileAnyLayer<ColorModel>, filterIndex: number) {
+    historyStore.dispatch('runAction', {
+        action: new ReorderLayerFiltersAction(layer.id, [filterIndex], filterIndex + 1, 'after')
+    });
 }
 </script>

@@ -628,11 +628,12 @@ export class VectorLayerMeshController implements Webgl2RendererMeshController {
             }
 
             createVectorMaterial({
-                color: new Vector4(color.r, color.g, color.b, (path.userData.style.fillOpacity ?? 1) * this.opacity),
+                fill: new Vector4(color.r, color.g, color.b, (path.userData.style.fillOpacity ?? 1) * this.opacity),
             }).then((material) => {
                 if (generateUuid != null && this.generateSvgMeshesUuid !== generateUuid) {
                     material.dispose();
                 } else {
+                    assignMaterialBlendingMode(material, this.blendingModeOverride ?? this.blendingMode);
                     for (const mesh of meshes) {
                         mesh.material = material;
                     }
@@ -673,11 +674,12 @@ export class VectorLayerMeshController implements Webgl2RendererMeshController {
             }
 
             createVectorMaterial({
-                color: new Vector4(color.r, color.g, color.b, (path.userData.style.strokeOpacity ?? 1) * this.opacity),
+                fill: new Vector4(color.r, color.g, color.b, (path.userData.style.strokeOpacity ?? 1) * this.opacity),
             }).then((material) => {
                 if (generateUuid != null && this.generateSvgMeshesUuid !== generateUuid) {
                     material.dispose();
                 } else {
+                    assignMaterialBlendingMode(material, this.blendingModeOverride ?? this.blendingMode);
                     for (const mesh of meshes) {
                         mesh.material = material;
                     }
@@ -857,9 +859,9 @@ export class VectorLayerMeshController implements Webgl2RendererMeshController {
     }
 
     readBufferTextureUpdate(texture?: Texture) {
-        if (!this.materials[this.materials.length - 1]?.uniforms?.dstTexture) return;
-        this.materials[this.materials.length - 1].uniforms.dstTexture.value = texture;
-        this.materials[this.materials.length - 1].uniformsNeedUpdate = true;
+        // if (!this.materials[this.materials.length - 1]?.uniforms?.dstTexture) return;
+        // this.materials[this.materials.length - 1].uniforms.dstTexture.value = texture;
+        // this.materials[this.materials.length - 1].uniformsNeedUpdate = true;
     }
 
     detach() {

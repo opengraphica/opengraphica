@@ -8361,7 +8361,7 @@ body.og-full-page .opengraphica {
 .opengraphica {
   background-color: var(--og-background-color);
   background-image: var(--og-body-background-image);
-  font-family: Roboto, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji" !important;
   font-weight: 300;
   width: 100vw;
   height: 100vh;

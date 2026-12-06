@@ -87,6 +87,7 @@ export class SelectionMask {
             },
         });
         this.selectionMaskMesh = new Mesh(selectionMaskGeometry, this.selectionMaskMaterial);
+        this.selectionMaskMesh.name = '[SELECTION MASK]';
         this.selectionMaskMesh.renderOrder = 9999999999999;
         this.selectionMaskMesh.position.z = 0.2;
         this.selectionMaskMesh.frustumCulled = false;

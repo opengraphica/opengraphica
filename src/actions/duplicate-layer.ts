@@ -57,7 +57,7 @@ export class DuplicateLayerAction extends BaseAction {
         }
     }
 
-    private async createInsertLayerActions(referenceLayer: WorkingFileAnyLayer, insertPosition: 'bottom' | 'above', insertAroundId: number) {
+    private async createInsertLayerActions(referenceLayer: WorkingFileAnyLayer, insertPosition: 'top' | 'above', insertAroundId: number) {
         const layerShallowCopy = { ...referenceLayer };
 
         let childLayers: WorkingFileAnyLayer[] | undefined;
@@ -70,7 +70,7 @@ export class DuplicateLayerAction extends BaseAction {
 
         const layerClone = cloneDeep(layerShallowCopy);
         layerClone.name = ensureUniqueLayerSiblingName(referenceLayer.id, layerClone.name);
-        if (insertPosition === 'bottom') {
+        if (insertPosition === 'top') {
             layerClone.groupId = insertAroundId;
         } else {
             layerClone.groupId = referenceLayer.groupId;
@@ -85,7 +85,7 @@ export class DuplicateLayerAction extends BaseAction {
             for (const childLayer of childLayers) {
                 await this.createInsertLayerActions(
                     childLayer,
-                    'bottom',
+                    'top',
                     insertLayerAction.insertedLayerId,
                 );
             }

@@ -213,7 +213,9 @@ onMounted(() => {
             previewImageAspectRatio.value = `1 / 1`;
             filterPreviewThumbnails.value = newPreviewThumbnails;
 
-            generateNextFilterPreview(previewCtx, targetWidth, targetHeight);
+            if (selectedLayer.value.type !== 'group') {
+                generateNextFilterPreview(previewCtx, targetWidth, targetHeight);
+            }
         } catch (error) {
             console.error(error);
             emit('update:dialogSize', 'medium');

@@ -27,6 +27,7 @@ export interface RasterMaterialUpdateParams {
     premultiplyAlphaFix?: boolean; // Created for SVG rendering
     useAutomaticLayerTextureMipmaps?: boolean;
     isHalfFloat?: boolean;
+    useScreenUv?: boolean;
 }
 
 /**
@@ -49,6 +50,7 @@ export async function createRasterMaterials(params: RasterMaterialUpdateParams):
         width,
         height,
         useAutomaticLayerTextureMipmaps: params?.useAutomaticLayerTextureMipmaps,
+        useScreenUv: params?.useScreenUv,
     });
 
     const materials: ShaderMaterial[] = [];

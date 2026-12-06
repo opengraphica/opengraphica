@@ -1,217 +1,402 @@
-/*
- * This was copied over from the old renderer, for reference.
- */
 
-// import { toRefs, watch, type WatchStopHandle, toRaw } from 'vue';
-// import canvasStore from '@/store/canvas';
-// import workingFileStore from '@/store/working-file';
+import { ImagePlaneGeometry } from '@/renderers/webgl2/geometries/image-plane-geometry';
+import { OrthographicCamera } from 'three/src/cameras/OrthographicCamera';
+import { Matrix4 } from 'three/src/math/Matrix4';
+import { Mesh } from 'three/src/objects/Mesh';
+import { Scene } from 'three/src/scenes/Scene';
+import { Texture } from 'three/src/textures/Texture';
+import { Vector4 } from 'three/src/math/Vector4';
+import { WebGLRenderTarget } from 'three/src/renderers/WebGLRenderTarget';
 
-// import BaseLayerRenderer from './base';
+import { getWebgl2RendererBackend, markRenderDirty } from '@/renderers/webgl2/backend';
+import { createCanvasFiltersFromLayerConfig, createLayerShaderUniformsAndDefines } from '../base/material';
+import { messageBus } from '@/renderers/webgl2/backend/message-bus';
+import { assignMaterialBlendingMode } from '../base/blending-mode';
+import { createRasterMaterials, disposeRasterMaterials, updateRasterMaterials } from '../raster/material';
 
-// import { OrthographicCamera } from 'three/src/cameras/OrthographicCamera';
-// import { ImagePlaneGeometry } from './geometries/image-plane-geometry';
-// import { Mesh } from 'three/src/objects/Mesh';
-// import { WebGLRenderTarget } from 'three/src/renderers/WebGLRenderTarget';
-// import { LinearFilter, NearestFilter, LinearSRGBColorSpace } from 'three/src/constants';
-// import { Matrix4 } from 'three/src/math/Matrix4';
-// import { Scene } from 'three/src/scenes/Scene';
+import type { ShaderMaterial } from 'three';
+import type {
+    RGBAColor, Webgl2RendererCanvasFilter, Webgl2RendererMeshController,
+    WorkingFileLayerBlendingMode, WorkingFileGradientLayer, WorkingFileLayerFilter
+} from '@/types';
 
-// import { createFiltersFromLayerConfig } from '../../filters';
-// import { createMaterial, disposeMaterial, type MaterialWrapper, type MaterialWapperUpdates } from './materials';
-// import appEmitter from '@/lib/emitter';
+export class GroupLayerMeshController implements Webgl2RendererMeshController {
 
-// import type { WorkingFileLayer, WorkingFileGroupLayer, WorkingFileLayerBlendingMode, WorkingFileLayerFilter, ColorModel } from '@/types';
-// import type { Camera, Texture, WebGLRenderer } from 'three';
+    materials: InstanceType<typeof ShaderMaterial>[] = [];
+    plane: InstanceType<typeof Mesh> | undefined;
+    prepassPlane: InstanceType<typeof Mesh> | undefined;
+    planeGeometry: InstanceType<typeof ImagePlaneGeometry> | undefined;
+    scene: InstanceType<typeof Scene> | undefined;
+    prepassScene: InstanceType<typeof Scene> | undefined;
+    prepassCamera: InstanceType<typeof OrthographicCamera> | undefined;
+    sourceTexture: InstanceType<typeof Texture<any>> | undefined;
 
-// export default class GroupLayerRenderer extends BaseLayerRenderer {
+    // [src/renderers/webgl2/backend/postprocessing/render-pass.ts] writes to this.
+    previousPassRenderTarget: InstanceType<typeof WebGLRenderTarget> | undefined;
 
-//     private stopWatchBlendingMode: WatchStopHandle | undefined;
-//     private stopWatchVisible: WatchStopHandle | undefined;
-//     private stopWatchLayers: WatchStopHandle | undefined;
-//     private stopWatchFilters: WatchStopHandle | undefined;
-//     private stopWatchWorkingCanvasSize: WatchStopHandle | undefined;
+    id: number = -1;
+    blendingMode: WorkingFileLayerBlendingMode = 'normal';
+    blendingModeOverride: WorkingFileLayerBlendingMode | undefined = undefined;
+    filters: Array<Webgl2RendererCanvasFilter | null> = [];
+    filtersOverride: Array<Webgl2RendererCanvasFilter | null> | undefined = undefined;
+    height: number = 0;
+    opacity: number = 1;
+    visible: boolean = true;
+    visibleOverride: boolean | undefined = undefined;
+    width: number = 0;
 
-//     private groupRenderTarget: InstanceType<typeof WebGLRenderTarget> | undefined;
-//     private camera: InstanceType<typeof OrthographicCamera> | undefined;
-//     private materialWrapper: MaterialWrapper<MaterialWapperUpdates['raster']> | undefined;
-//     private planeGeometry: InstanceType<typeof ImagePlaneGeometry> | undefined;
-//     private plane: InstanceType<typeof Mesh> | undefined;
-//     private childrenScene: Scene | undefined;
+    isHalfFloat: boolean = false;
+    materialUpdates: Array<'destroyAndCreate' | 'update'> = [];
+    regenerateThumbnailTimeoutHandle: number | undefined;
+    overrideFilterParamTextures: Texture<any>[] = [];
 
-//     private lastBlendingMode: WorkingFileLayerBlendingMode = 'normal';
+    attach(id: number) {
+        this.id = id;
+        const backend = getWebgl2RendererBackend();
+        backend.addMeshController(id, this);
+        this.scene = backend.scene;
+        this.plane = new Mesh(undefined, undefined);
+        this.plane.matrixAutoUpdate = false;
+        this.scene.add(this.plane);
 
-//     async onAttach(layer: WorkingFileGroupLayer<ColorModel>) {
+        const gl = backend.renderer.getContext();
+        this.isHalfFloat = !!(
+            (backend.renderer.capabilities.isWebGL2 || gl.getExtension('OES_texture_half_float'))
+        );
 
-//         this.camera = new OrthographicCamera(0, 0, workingFileStore.state.width, workingFileStore.state.height, 0.1, 1000);
-//         this.updateCameraDimensions(workingFileStore.state.width, workingFileStore.state.height);
+        this.beforeRender = this.beforeRender.bind(this);
+        this.plane.onBeforeRender = this.beforeRender;
 
-//         this.groupRenderTarget = new WebGLRenderTarget(
-//             workingFileStore.state.width,
-//             workingFileStore.state.height,
-//             { minFilter: LinearFilter, magFilter: NearestFilter }
-//         );
-//         this.planeGeometry = new ImagePlaneGeometry(workingFileStore.state.width, workingFileStore.state.height);
-//         await this.recreateMaterial(undefined, layer.filters);
-//         this.plane = new Mesh(this.planeGeometry, this.materialWrapper!.material);
-//         this.plane.renderOrder = this.order;
-//         this.plane.matrixAutoUpdate = false;
-//         (this.threejsScene ?? canvasStore.get('threejsScene'))?.add(this.plane);
-//         this.childrenScene = new Scene();
+        this.readBufferTextureUpdate = this.readBufferTextureUpdate.bind(this);
+        messageBus.on('renderer.pass.readBufferTextureUpdate', this.readBufferTextureUpdate);
+    }
 
-//         await this.updateChildrenLayerScene(layer.layers, []);
+    queueRegenerateThumbnail() {
+        clearTimeout(this.regenerateThumbnailTimeoutHandle);
+        this.regenerateThumbnailTimeoutHandle = setTimeout(this.regenerateThumbnail.bind(this), 25);
+    }
+    regenerateThumbnail() {
+        messageBus.emit('layer.regenerateThumbnail', this.id);
+    }
 
-//         this.readBufferTextureUpdate = this.readBufferTextureUpdate.bind(this);
-//         appEmitter.on('renderer.pass.readBufferTextureUpdate', this.readBufferTextureUpdate);
+    async scheduleMaterialUpdate(type: 'destroyAndCreate' | 'update') {
+        if (
+            (type === 'destroyAndCreate' && !this.materialUpdates.slice(0, -1).includes('destroyAndCreate')) ||
+            (type === 'update' && !this.materialUpdates.slice(0, -1).includes('update'))
+        ) {
+            this.materialUpdates.unshift(type);
+        }
+        if (this.materialUpdates.length === 1) {
+            this.disposeOverrideFilterParamTextures();
 
-//         const { width, height } = toRefs(workingFileStore.state);
-//         const { blendingMode, visible, filters } = toRefs(layer);
+            while (this.materialUpdates.length > 0) {
+                const updateType = this.materialUpdates[this.materialUpdates.length - 1];
+                if (!updateType) break;
+                if (updateType === 'destroyAndCreate') {
+                    if (this.materials.length > 0) {
+                        await disposeRasterMaterials(this.materials);
+                    }
+                }
+                if (this.materials.length === 0 || updateType === 'destroyAndCreate') {
+                    this.materials = await createRasterMaterials({
+                        srcTexture: this.sourceTexture,
+                        canvasFilters: this.filtersOverride ?? this.filters,
+                        opacity: this.opacity,
+                        isHalfFloat: this.isHalfFloat,
+                        useScreenUv: true,
+                    });
+                    if (this.materials.length > 1) {
+                        this.setupPrepass();
+                    }
+                    assignMaterialBlendingMode(
+                        this.materials[this.materials.length - 1],
+                        this.blendingModeOverride ?? this.blendingMode,
+                        { handleNormalModeInShader: true },
+                    );
+                } else {
+                    await updateRasterMaterials(this.materials, {
+                        srcTexture: this.sourceTexture,
+                        canvasFilters: this.filtersOverride ?? this.filters,
+                        opacity: this.opacity,
+                        isHalfFloat: this.isHalfFloat,
+                    });
+                }
+                if (this.plane) {
+                    this.plane.material = this.materials[this.materials.length - 1];
+                }
+                this.materialUpdates.pop();
+                if (this.materialUpdates.length < 1) {
+                    markRenderDirty();
+                    this.queueRegenerateThumbnail();
+                }
+            }
+        }
+    }
 
-//         this.stopWatchBlendingMode = watch([blendingMode], ([blendingMode]) => {
-//             this.update({ blendingMode });
-//         }, { immediate: true });
-//         this.stopWatchVisible = watch([visible], ([visible]) => {
-//             this.update({ visible });
-//         }, { immediate: true });
-//         this.stopWatchLayers = watch(() => [...layer.layers], (newLayers, oldLayers) => {
-//             this.updateChildrenLayerScene(newLayers, oldLayers);
-//         }, { immediate: false });
-//         this.stopWatchFilters = watch([filters], async ([filters]) => {
-//             await createFiltersFromLayerConfig(filters);
-//             this.update({ filters });
-//         }, { deep: true, immediate: false });
-//         this.stopWatchWorkingCanvasSize = watch([width, height], ([width, height]) => {
-//             this.update({ width, height });
-//         }, { immediate: false });
-//     }
+    setupPrepass() {
+        if (
+            !this.plane
+            || !this.sourceTexture
+        ) return;
+        if (!this.prepassScene) {
+            this.prepassScene = new Scene();
+        }
+        if (!this.prepassPlane) {
+            this.prepassPlane = new Mesh(this.planeGeometry, undefined);
+            this.prepassScene.add(this.prepassPlane);
+        }
+        if (!this.prepassCamera) {
+            this.prepassCamera = new OrthographicCamera(0, this.sourceTexture.width, 0, this.sourceTexture.height, 0.1, 10000);
+        }
+        this.prepassCamera.right = this.sourceTexture.width;
+        this.prepassCamera.bottom = this.sourceTexture.height;
+        this.prepassCamera.position.z = 1;
+        this.prepassCamera.updateProjectionMatrix();
+    }
 
-//     onReorder(order: number) {
-//         if (this.plane) {
-//             this.plane.renderOrder = order;
-//         }
-//     }
+    beforeRender() {
+        if (
+            !this.plane
+            || this.materials.length <= 1
+            || !this.sourceTexture
+            || !this.prepassScene
+            || !this.prepassPlane
+            || !this.prepassCamera
+            || !this.scene
+        ) return;
+        const backend = getWebgl2RendererBackend();
+        const originalRenderTarget = backend.renderer.getRenderTarget();
+        const originalViewport = new Vector4();
+        const originalAutoClear = backend.renderer.autoClear;
+        backend.renderer.autoClear = true;
+        backend.renderer.getViewport(originalViewport);
+        this.prepassCamera.updateProjectionMatrix();
+        for (const [materialIndex, currentMaterial] of this.materials.entries()) {
+            if (materialIndex < this.materials.length - 1) {
+                const nextMaterial = this.materials[materialIndex + 1];
+                backend.renderer.setRenderTarget(nextMaterial.userData.srcRenderTarget);
+                this.prepassPlane.material = currentMaterial;
+                backend.renderer.render(this.prepassScene, this.prepassCamera);
+            }
+        }
+        backend.renderer.autoClear = originalAutoClear;
+        backend.renderer.setRenderTarget(originalRenderTarget);
+        backend.renderer.setViewport(originalViewport);
+    }
 
-//     async onUpdate(updates: Partial<WorkingFileLayer<ColorModel>>) {
-//         if (updates.visible != null) {
-//             this.plane && (this.plane.visible = updates.visible);
-//         }
-//         if (updates.blendingMode) {
-//             if (updates.blendingMode !== this.lastBlendingMode) {
-//                 this.lastBlendingMode = updates.blendingMode;
-//                 if (this.materialWrapper) {
-//                     this.materialWrapper = this.materialWrapper.changeBlendingMode(updates.blendingMode);
-//                     this.plane && (this.plane.material = this.materialWrapper.material);
-//                 }
-//             }
-//         }
-//         if (updates.width || updates.height) {
-//             const width = (updates.width || this.planeGeometry?.parameters.width) ?? 1;
-//             const height = (updates.height || this.planeGeometry?.parameters.height) ?? 1;
-//             this.updateCameraDimensions(width, height);
-//             this.planeGeometry?.dispose();
-//             this.planeGeometry = new ImagePlaneGeometry(width, height);
-//             if (this.plane) {
-//                 this.plane.geometry = this.planeGeometry;
-//             }
-//         }
-//         if (updates.filters) {
-//             let texture = this.groupRenderTarget?.texture;
-//             if ((texture as Texture[])?.length > 1) texture = (texture as Texture[])?.[0];
-//             await this.recreateMaterial(texture as Texture, updates.filters);
-//         }
-//     }
+    reorder(order: number) {
+        if (this.plane) {
+            this.plane.renderOrder = order + 0.1;
+        }
+    }
 
-//     onRenderGroup(renderer: WebGLRenderer, camera: Camera, layer: WorkingFileGroupLayer<ColorModel>): void {
-//         // for (const childLayer of layer.layers) {
-//         //     if (childLayer.type === 'group') {
-//         //         childLayer.renderer.renderGroup(renderer, camera, childLayer);
-//         //     }
-//         // }
-//         // if (this.groupRenderTarget && this.childrenScene && this.camera) {
-//         //     renderer.setRenderTarget(this.groupRenderTarget);
-//         //     renderer.render(this.childrenScene, this.camera);
-//         //     this.recreateMaterial(this.groupRenderTarget.texture, layer.filters);
-//         //     renderer.setRenderTarget(null);
-//         // }
-//     }
+    getLayerWidth() {
+        return this.width;
+    }
 
-//     onDetach(): void {
-//         appEmitter.off('renderer.pass.readBufferTextureUpdate', this.readBufferTextureUpdate);
+    getLayerHeight() {
+        return this.height;
+    }
 
-//         // Clean up old stuff
-//         this.camera = undefined;
-//         this.groupRenderTarget?.dispose();
-//         this.groupRenderTarget = undefined;
-//         this.plane && (this.threejsScene ?? canvasStore.get('threejsScene'))?.remove(this.plane);
-//         this.plane = undefined;
-//         this.planeGeometry?.dispose();
-//         this.planeGeometry = undefined;
-//         if (this.materialWrapper) {
-//             disposeMaterial(this.materialWrapper);
-//         }
-//         this.childrenScene = undefined;
-//         this.stopWatchBlendingMode?.();
-//         this.stopWatchVisible?.();
-//         this.stopWatchLayers?.();
-//         this.stopWatchFilters?.();
-//         this.stopWatchWorkingCanvasSize?.();
-//     }
+    getTexture() {
+        return Promise.resolve(this.sourceTexture ?? null);
+    }
 
-//     private async updateChildrenLayerScene(layers: WorkingFileLayer<ColorModel>[], oldLayers: WorkingFileLayer<ColorModel>[]) {
-//         const childrenScene = this.childrenScene; // this.threejsScene ?? canvasStore.get('threejsScene');
-//         if (childrenScene) {
-//             for (const childLayer of layers) {
-//                 // if (childLayer.renderer.threejsScene != childrenScene) {
-//                 //     if (childLayer.renderer.isAttached) {
-//                 //         childLayer.renderer.detach();
-//                 //         childLayer.renderer.threejsScene = childrenScene;
-//                 //         await childLayer.renderer.attach(childLayer);
-//                 //     } else {
-//                 //         childLayer.renderer.threejsScene = childrenScene;
-//                 //     }
-//                 // }
-//             }
-//         }
-//     }
+    getTransform() {
+        return new Matrix4();
+    }
 
-//     private async recreateMaterial(texture: Texture | undefined, filters: WorkingFileLayerFilter[]) {
-//         if (texture) {
-//             texture.colorSpace = LinearSRGBColorSpace;
-//         }
-//         if (this.materialWrapper) {
-//             disposeMaterial(this.materialWrapper);
-//         }
-//         this.materialWrapper = await createMaterial('raster', { srcTexture: texture }, filters,
-//             { width: workingFileStore.state.width, height: workingFileStore.state.height },
-//             this.lastBlendingMode
-//         );
-//         if (texture) {
-//             this.plane && this.materialWrapper && (this.plane.material = this.materialWrapper.material);
-//         }
-//     }
+    getFilterCount() {
+        return this.filtersOverride != null ? this.filtersOverride.length : this.filters.length;
+    }
 
-//     private updateCameraDimensions(width: number, height: number) {
-//         if (!this.camera) return;
-//         this.camera.top = 0;
-//         this.camera.left = 0;
-//         this.camera.right = width;
-//         this.camera.bottom = height;
-//         this.camera.matrixAutoUpdate = false;
-//         const cameraTransform = new DOMMatrix().inverse().translate(0, 0, 1);
-//         const matrix = new Matrix4();
-//         matrix.set(
-//             cameraTransform.m11, cameraTransform.m21, cameraTransform.m31, cameraTransform.m41,
-//             cameraTransform.m12, cameraTransform.m22, cameraTransform.m32, cameraTransform.m42,
-//             cameraTransform.m13, cameraTransform.m23, cameraTransform.m33, cameraTransform.m43,
-//             cameraTransform.m14, cameraTransform.m24, cameraTransform.m34, cameraTransform.m44
-//         );
-//         this.camera.matrix = matrix;
-//         this.camera.updateMatrixWorld(true);
-//         this.camera.updateProjectionMatrix();
-//     }
+    setDraftTexture(texture?: Texture<any>) {
+        // NOOP
+    }
 
-//     private readBufferTextureUpdate(texture?: Texture) {
-//         if (!this.materialWrapper) return;
-//         this.materialWrapper.material.uniforms.dstTexture.value = texture;
-//         this.materialWrapper.material.uniformsNeedUpdate = true;
-//     }
-// }
+    swapScene(scene: Scene) {
+        if (!this.plane) return;
+        this.scene?.remove(this.plane);
+        scene.add(this.plane);
+        this.scene = scene;
+    }
+
+    overrideBlendingMode(blendingMode?: WorkingFileLayerBlendingMode) {
+        this.blendingModeOverride = blendingMode;
+        const material = this.materials[this.materials.length - 1];
+        if (!material) return;
+        if (blendingMode != null) {
+            assignMaterialBlendingMode(material, blendingMode, { handleNormalModeInShader: true });
+        } else {
+            assignMaterialBlendingMode(material, this.blendingMode, { handleNormalModeInShader: true });
+        }
+    }
+
+    async overrideFilters(filters?: Array<Webgl2RendererCanvasFilter | null>) {
+        this.filtersOverride = filters;
+        await this.scheduleMaterialUpdate('destroyAndCreate');
+    }
+
+    overrideFilterParams(filterIndex: number, params?: Record<string, any> | null) {
+        if (params === null) {
+            this.filtersOverride = this.filters?.map((filter, otherIndex) => {
+                return filterIndex === otherIndex ? null : filter;
+            });
+            this.scheduleMaterialUpdate('destroyAndCreate');
+            return;
+        } else if (this.filtersOverride) {
+            this.filtersOverride = undefined;
+            this.scheduleMaterialUpdate('destroyAndCreate');
+        }
+
+        let needsDestroyAndCreate = false;
+
+        if (this.filters[filterIndex]) {
+            if (params != null) {
+                this.filters[filterIndex].overrideParams = params;
+                this.filters[filterIndex].overrideDisabled = false;
+            } else if (params === undefined) {
+                if (this.filters[filterIndex].overrideDisabled != null) {
+                    needsDestroyAndCreate = true;
+                }
+                delete this.filters[filterIndex].overrideParams;
+                delete this.filters[filterIndex].overrideDisabled;
+            }
+        }
+
+        if (this.materials.length === 0) return;
+
+        this.disposeOverrideFilterParamTextures();
+
+        const { defines, uniforms, textures } = createLayerShaderUniformsAndDefines(
+            this.sourceTexture?.width ?? 1,
+            this.sourceTexture?.height ?? 1,
+            this.filters,
+        );
+        this.overrideFilterParamTextures = textures;
+
+        for (const material of this.materials) {
+            for (const defineName in defines) {
+                if (material.defines[defineName] !== defines[defineName]) {
+                    material.defines[defineName] = defines[defineName];
+                    needsDestroyAndCreate = true;
+                }
+            }
+            for (const uniformName in uniforms) {
+                material.uniforms[uniformName] = uniforms[uniformName];
+            }
+            material.userData.extendedBounds = material.userData.getExtendedBounds(this.filters);
+            material.uniformsNeedUpdate = true;
+        }
+
+        if (needsDestroyAndCreate) {
+            this.scheduleMaterialUpdate('destroyAndCreate');
+        }
+
+        markRenderDirty();
+    }
+
+    disposeOverrideFilterParamTextures() {
+        for (const texture of this.overrideFilterParamTextures) {
+            texture.dispose();
+        }
+        this.overrideFilterParamTextures = [];
+    }
+
+    overrideVisibility(visible?: boolean) {
+        this.visibleOverride = visible;
+        this.updateVisible(this.visible);
+    }
+
+    updateBlendingMode(blendingMode: WorkingFileLayerBlendingMode) {
+        if (blendingMode !== this.blendingMode) {
+            this.blendingMode = blendingMode;
+            this.scheduleMaterialUpdate('destroyAndCreate');
+        }
+    }
+
+    async updateFilters(filters: WorkingFileLayerFilter[]) {
+        this.filters = await createCanvasFiltersFromLayerConfig(filters);
+        await this.scheduleMaterialUpdate('destroyAndCreate');
+    }
+
+    updateName(name: string) {
+        if (this.plane) {
+            this.plane.name = name;
+        }
+    }
+
+    updateOpacity(opacity: number) {
+        if (opacity !== this.opacity) {
+            this.opacity = opacity;
+            this.scheduleMaterialUpdate('update');
+        }
+    }
+
+    updateSize(width: number, height: number) {
+        this.width = width;
+        this.height = height;
+        this.planeGeometry?.dispose();
+        this.planeGeometry = new ImagePlaneGeometry(width, height);
+        if (this.plane) {
+            this.plane.geometry = this.planeGeometry;
+        }
+        if (this.prepassPlane) {
+            this.prepassPlane.geometry = this.planeGeometry;
+        }
+        markRenderDirty();
+    }
+
+    updateVisible(visible: boolean) {
+        this.visible = visible;
+        const oldVisibility = this.plane?.visible;
+        if (this.plane) {
+            this.plane.visible = this.visibleOverride ?? this.visible;
+        }
+        if (this.plane?.visible !== oldVisibility) {
+            markRenderDirty();
+        }
+    }
+
+    readBufferTextureUpdate(texture?: Texture) {
+        if (!this.materials[this.materials.length - 1]?.uniforms?.dstTexture) return;
+        this.materials[this.materials.length - 1].uniforms.dstTexture.value = this.previousPassRenderTarget?.texture;
+        this.materials[this.materials.length - 1].uniformsNeedUpdate = true;
+
+        // Unlike every other mesh controller, groups render with the previous pass's texture as their source texture,
+        // and use an extra stored texture of the pass *before* the previous pass as their destination texture.
+        this.sourceTexture = texture;
+        for (const material of this.materials) {
+            material.uniforms.srcTexture.value = texture;
+        }
+    }
+
+    detach() {
+        const backend = getWebgl2RendererBackend();
+        backend.removeMeshController(this.id);
+
+        messageBus.off('renderer.pass.readBufferTextureUpdate', this.readBufferTextureUpdate);
+
+        this.planeGeometry?.dispose();
+        this.planeGeometry = undefined;
+
+        if (this.plane) {
+            this.scene?.remove(this.plane);
+        }
+        this.plane = undefined;
+
+        this.prepassScene = undefined;
+
+        if (this.materials.length > 0) {
+            disposeRasterMaterials(this.materials);
+            this.materials = [];
+        }
+
+        this.scene = undefined;
+
+        this.previousPassRenderTarget?.dispose();
+        this.previousPassRenderTarget = undefined;
+    }
+
+
+}
