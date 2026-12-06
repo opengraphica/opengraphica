@@ -444,9 +444,8 @@ export async function resizeImage(imageCanvas: HTMLCanvasElement | HTMLImageElem
         ctx?.scale(newWidth / imageCanvas.width, newHeight / imageCanvas.height);
         ctx?.drawImage(imageCanvas, 0, 0);
     } else {
-        const Pica = (await import('@/lib/pica')).default;
-        const pica = new Pica();
-        await pica.resize(imageCanvas, imageResizeCanvas, { alpha: true });
+        const pica = (await import('pica')).default();
+        await pica.resize(imageCanvas, imageResizeCanvas);
     }
     return imageResizeCanvas;
 }

@@ -68,7 +68,7 @@
         "lodash": "4.17.21",
         "micromark": "4.0.3",
         "mitt": "2.1.0",
-        "pica": "6.1.1",
+        "pica": "10.0.3",
         "resize-observer-polyfill": "1.5.1",
         "three": "0.185.1",
         "unplugin-element-plus": "0.2.0",
