@@ -5,7 +5,7 @@ import { WebGLRenderTarget } from 'three/src/renderers/WebGLRenderTarget';
 import { CopyShader } from './copy-shader';
 import { ShaderPass } from './shader-pass';
 import { MaskPass, ClearMaskPass } from './mask-pass';
-import { UnsignedByteType, FloatType, HalfFloatType, RGBAFormat } from 'three/src/constants';
+import { UnsignedByteType, HalfFloatType, RGBAFormat } from 'three/src/constants';
 
 import type { Pass } from './pass';
 import type { WebGLRenderer } from 'three';

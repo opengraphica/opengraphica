@@ -6,8 +6,8 @@ vec4 materialMain(vec2 uv, float lod) {
 #endif
 #if cPremultiplyAlphaFix == 1
     float alphaEpsilon = 1.0 / 255.0;
-    float isVisibleAlpha = step(alphaEpsilon, color.a);
-    color.rgb = (isVisibleAlpha * color.rgb) / max(color.a, alphaEpsilon);
+    float isVisibleAlpha = step(alphaEpsilon, color.a / opacity);
+    color.rgb = (isVisibleAlpha * color.rgb) / max(color.a / max(opacity, alphaEpsilon), alphaEpsilon);
 #endif
     color.a *= opacity;
     return color;

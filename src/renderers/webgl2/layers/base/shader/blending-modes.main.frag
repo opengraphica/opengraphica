@@ -1,77 +1,98 @@
 
 #ifdef cLayerBlendingMode
-    vec4 blendTexture = texture2D(dstTexture, vScreenUv);
-#endif
-#if cLayerBlendingMode == BLENDING_MODE_COLOR_ERASE
+    vec4 blendSrcColor = gl_FragColor;
+    vec4 blendDstColor = texture2D(dstTexture, vScreenUv);
+
+#if cLayerBlendingMode == BLENDING_MODE_NORMAL
+    blendSrcColor.a /= opacity;
+
+    float alphaEpsilon = 1.0 / 255.0;
+    float srcIsVisibleAlpha = step(alphaEpsilon, blendSrcColor.a);
+    blendSrcColor.rgb = (srcIsVisibleAlpha * blendSrcColor.rgb) / max(blendSrcColor.a, alphaEpsilon);
+    float dstIsVisibleAlpha = step(alphaEpsilon, blendDstColor.a);
+    blendDstColor.rgb = (dstIsVisibleAlpha * blendDstColor.rgb) / max(blendDstColor.a, alphaEpsilon);
+
+    blendSrcColor.a *= opacity;
+
+    float blendAlpha = blendSrcColor.a + blendDstColor.a * (1.0 - blendSrcColor.a);
+    gl_FragColor.rgb = (
+        blendSrcColor.rgb * blendSrcColor.a +
+        blendDstColor.rgb * blendDstColor.a * (1.0 - blendSrcColor.a)
+    ) / max(blendAlpha, 1e-6);
+    gl_FragColor.a = blendAlpha;
+#elif cLayerBlendingMode == BLENDING_MODE_COLOR_ERASE
     // TODO - not sure about this implementation.
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     float hueDelta = (180.0 - min(abs(bottomLch.z - topLch.z), 360.0 - abs(bottomLch.z - topLch.z))) / 180.0;
     float lightnessDelta = abs(bottomLch.x - topLch.x);
     float chromaDelta = abs(bottomLch.y - topLch.y);
     float eraseFactor = hueDelta * (1.0 - lightnessDelta) * (1.0 - chromaDelta);
-    gl_FragColor.rgb = blendTexture.rgb;
-    gl_FragColor.a = clamp(blendTexture.a - (eraseFactor * gl_FragColor.a), 0.0, 1.0);
+    gl_FragColor.rgb = blendDstColor.rgb;
+    gl_FragColor.a = clamp(blendDstColor.a - (eraseFactor * blendSrcColor.a), 0.0, 1.0);
+#elif cLayerBlendingMode == BLENDING_MODE_ERASE
+    gl_FragColor.rgb = blendDstColor.rgb * (1.0 - blendSrcColor.a);
+    gl_FragColor.a = blendDstColor.a * (1.0 - blendSrcColor.a);
 #elif cLayerBlendingMode == BLENDING_MODE_MERGE
-    float topAlpha = gl_FragColor.a + blendTexture.a * (1.0 - gl_FragColor.a);
+    float topAlpha = blendSrcColor.a + blendDstColor.a * (1.0 - blendSrcColor.a);
     vec3 topPremultipliedColor =
-        gl_FragColor.rgb * gl_FragColor.a + blendTexture.rgb * (1.0 - gl_FragColor.a);
-    float topAlphaMask = step(0.99, gl_FragColor.a + blendTexture.a);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, topPremultipliedColor / max(topAlpha, 1e-6), topAlphaMask);
-    gl_FragColor.a = mix(gl_FragColor.a, 1.0, topAlphaMask);
+        blendSrcColor.rgb * blendSrcColor.a + blendDstColor.rgb * (1.0 - blendSrcColor.a);
+    float topAlphaMask = step(0.99, blendSrcColor.a + blendDstColor.a);
+    gl_FragColor.rgb = mix(blendSrcColor.rgb, topPremultipliedColor / max(topAlpha, 1e-6), topAlphaMask);
+    gl_FragColor.a = mix(blendSrcColor.a, 1.0, topAlphaMask);
 #elif cLayerBlendingMode == BLENDING_MODE_LIGHTEN_ONLY
-    gl_FragColor.r = max(gl_FragColor.r, blendTexture.r);
-    gl_FragColor.g = max(gl_FragColor.g, blendTexture.g);
-    gl_FragColor.b = max(gl_FragColor.b, blendTexture.b);
+    gl_FragColor.r = max(blendSrcColor.r, blendDstColor.r);
+    gl_FragColor.g = max(blendSrcColor.g, blendDstColor.g);
+    gl_FragColor.b = max(blendSrcColor.b, blendDstColor.b);
 #elif cLayerBlendingMode == BLENDING_MODE_LUMA_LIGHTEN_ONLY
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     float topContribution = step(bottomLch.x, topLch.x);
-    gl_FragColor.rgb = (gl_FragColor.rgb * topContribution) + (blendTexture.rgb * (1.0 - topContribution));
+    gl_FragColor.rgb = (blendSrcColor.rgb * topContribution) + (blendDstColor.rgb * (1.0 - topContribution));
 #elif cLayerBlendingMode == BLENDING_MODE_SCREEN
-    gl_FragColor.r = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(gl_FragColor.r)) * (1.0 - linearSrgbChannelToSrgbChannel(blendTexture.r))));
-    gl_FragColor.g = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(gl_FragColor.g)) * (1.0 - linearSrgbChannelToSrgbChannel(blendTexture.g))));
-    gl_FragColor.b = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(gl_FragColor.b)) * (1.0 - linearSrgbChannelToSrgbChannel(blendTexture.b))));
+    gl_FragColor.r = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendSrcColor.r)) * (1.0 - linearSrgbChannelToSrgbChannel(blendDstColor.r))));
+    gl_FragColor.g = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendSrcColor.g)) * (1.0 - linearSrgbChannelToSrgbChannel(blendDstColor.g))));
+    gl_FragColor.b = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendSrcColor.b)) * (1.0 - linearSrgbChannelToSrgbChannel(blendDstColor.b))));
 #elif cLayerBlendingMode == BLENDING_MODE_DODGE
-    gl_FragColor.r = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendTexture.r) / max(0.00001, 1.0 - linearSrgbChannelToSrgbChannel(gl_FragColor.r)));
-    gl_FragColor.g = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendTexture.g) / max(0.00001, 1.0 - linearSrgbChannelToSrgbChannel(gl_FragColor.g)));
-    gl_FragColor.b = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendTexture.b) / max(0.00001, 1.0 - linearSrgbChannelToSrgbChannel(gl_FragColor.b)));
+    gl_FragColor.r = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendDstColor.r) / max(0.00001, 1.0 - linearSrgbChannelToSrgbChannel(blendSrcColor.r)));
+    gl_FragColor.g = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendDstColor.g) / max(0.00001, 1.0 - linearSrgbChannelToSrgbChannel(blendSrcColor.g)));
+    gl_FragColor.b = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendDstColor.b) / max(0.00001, 1.0 - linearSrgbChannelToSrgbChannel(blendSrcColor.b)));
 #elif cLayerBlendingMode == BLENDING_MODE_LINEAR_DODGE
-    gl_FragColor.r = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.r) + linearSrgbChannelToSrgbChannel(blendTexture.r));
-    gl_FragColor.g = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.g) + linearSrgbChannelToSrgbChannel(blendTexture.g));
-    gl_FragColor.b = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.b) + linearSrgbChannelToSrgbChannel(blendTexture.b));
+    gl_FragColor.r = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.r) + linearSrgbChannelToSrgbChannel(blendDstColor.r));
+    gl_FragColor.g = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.g) + linearSrgbChannelToSrgbChannel(blendDstColor.g));
+    gl_FragColor.b = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.b) + linearSrgbChannelToSrgbChannel(blendDstColor.b));
 #elif cLayerBlendingMode == BLENDING_MODE_ADDITION
-    gl_FragColor.r = gl_FragColor.r + blendTexture.r;
-    gl_FragColor.g = gl_FragColor.g + blendTexture.g;
-    gl_FragColor.b = gl_FragColor.b + blendTexture.b;
+    gl_FragColor.r = blendSrcColor.r + blendDstColor.r;
+    gl_FragColor.g = blendSrcColor.g + blendDstColor.g;
+    gl_FragColor.b = blendSrcColor.b + blendDstColor.b;
 #elif cLayerBlendingMode == BLENDING_MODE_DARKEN_ONLY
-    gl_FragColor.r = min(gl_FragColor.r, blendTexture.r);
-    gl_FragColor.g = min(gl_FragColor.g, blendTexture.g);
-    gl_FragColor.b = min(gl_FragColor.b, blendTexture.b);
+    gl_FragColor.r = min(blendSrcColor.r, blendDstColor.r);
+    gl_FragColor.g = min(blendSrcColor.g, blendDstColor.g);
+    gl_FragColor.b = min(blendSrcColor.b, blendDstColor.b);
 #elif cLayerBlendingMode == BLENDING_MODE_LUMA_DARKEN_ONLY
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     float topContribution = step(topLch.x, bottomLch.x);
-    gl_FragColor.rgb = (gl_FragColor.rgb * topContribution) + (blendTexture.rgb * (1.0 - topContribution));
+    gl_FragColor.rgb = (blendSrcColor.rgb * topContribution) + (blendDstColor.rgb * (1.0 - topContribution));
 #elif cLayerBlendingMode == BLENDING_MODE_MULTIPLY
-    gl_FragColor.r = gl_FragColor.r * blendTexture.r;
-    gl_FragColor.g = gl_FragColor.g * blendTexture.g;
-    gl_FragColor.b = gl_FragColor.b * blendTexture.b;
+    gl_FragColor.r = blendSrcColor.r * blendDstColor.r;
+    gl_FragColor.g = blendSrcColor.g * blendDstColor.g;
+    gl_FragColor.b = blendSrcColor.b * blendDstColor.b;
 #elif cLayerBlendingMode == BLENDING_MODE_BURN
-    gl_FragColor.r = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendTexture.r)) / max(0.00001, linearSrgbChannelToSrgbChannel(gl_FragColor.r))));
-    gl_FragColor.g = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendTexture.g)) / max(0.00001, linearSrgbChannelToSrgbChannel(gl_FragColor.g))));
-    gl_FragColor.b = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendTexture.b)) / max(0.00001, linearSrgbChannelToSrgbChannel(gl_FragColor.b))));
+    gl_FragColor.r = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendDstColor.r)) / max(0.00001, linearSrgbChannelToSrgbChannel(blendSrcColor.r))));
+    gl_FragColor.g = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendDstColor.g)) / max(0.00001, linearSrgbChannelToSrgbChannel(blendSrcColor.g))));
+    gl_FragColor.b = srgbChannelToLinearSrgbChannel(1.0 - ((1.0 - linearSrgbChannelToSrgbChannel(blendDstColor.b)) / max(0.00001, linearSrgbChannelToSrgbChannel(blendSrcColor.b))));
 #elif cLayerBlendingMode == BLENDING_MODE_LINEAR_BURN
-    gl_FragColor.r = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.r) + linearSrgbChannelToSrgbChannel(blendTexture.r) - 1.0);
-    gl_FragColor.g = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.g) + linearSrgbChannelToSrgbChannel(blendTexture.g) - 1.0);
-    gl_FragColor.b = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.b) + linearSrgbChannelToSrgbChannel(blendTexture.b) - 1.0);
+    gl_FragColor.r = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.r) + linearSrgbChannelToSrgbChannel(blendDstColor.r) - 1.0);
+    gl_FragColor.g = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.g) + linearSrgbChannelToSrgbChannel(blendDstColor.g) - 1.0);
+    gl_FragColor.b = srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.b) + linearSrgbChannelToSrgbChannel(blendDstColor.b) - 1.0);
 #elif cLayerBlendingMode == BLENDING_MODE_OVERLAY
-    float topR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float topG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float topB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(blendTexture.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
     gl_FragColor.r = srgbChannelToLinearSrgbChannel(
         (step(bottomR, 0.5) * (topR * bottomR * 2.0)) + 
         (step(0.5, bottomR) * (1.0 - ((1.0 - topR) * (1.0 - bottomR) * 2.0)))
@@ -85,12 +106,12 @@
         (step(0.5, bottomB) * (1.0 - ((1.0 - topB) * (1.0 - bottomB) * 2.0)))
     );
 #elif cLayerBlendingMode == BLENDING_MODE_SOFT_LIGHT
-    float topR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float topG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float topB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(blendTexture.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
     gl_FragColor.r = srgbChannelToLinearSrgbChannel(
         ((topR * bottomR) * (1.0 - bottomR)) +
         ((1.0 - ((1.0 - topR) * (1.0 - bottomR))) * bottomR)
@@ -104,12 +125,12 @@
         ((1.0 - ((1.0 - topB) * (1.0 - bottomB))) * bottomB)
     );
 #elif cLayerBlendingMode == BLENDING_MODE_HARD_LIGHT
-    float topR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float topG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float topB = linearSrgbChannelToSrgbChannel(blendTexture.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
     gl_FragColor.r = srgbChannelToLinearSrgbChannel(
         (step(bottomR, 0.5) * (topR * bottomR * 2.0)) + 
         (step(0.5, bottomR) * (1.0 - ((1.0 - topR) * (1.0 - bottomR) * 2.0)))
@@ -123,12 +144,12 @@
         (step(0.5, bottomB) * (1.0 - ((1.0 - topB) * (1.0 - bottomB) * 2.0)))
     );
 #elif cLayerBlendingMode == BLENDING_MODE_VIVID_LIGHT
-    float topR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float topG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float topB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(blendTexture.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
     gl_FragColor.r = clamp(srgbChannelToLinearSrgbChannel(
         (step(topR, 0.5) * (1.0 - (1.0 - bottomR) / max(0.00001, 2.0 * topR))) +
         (step(0.5, topR) * (bottomR / max(0.00001, 2.0 * (1.0 - topR))))
@@ -142,12 +163,12 @@
         (step(0.5, topB) * (bottomB / max(0.00001, 2.0 * (1.0 - topB))))
     ), 0.0, 1.0);
 #elif cLayerBlendingMode == BLENDING_MODE_PIN_LIGHT
-    float topR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float topG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float topB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(blendTexture.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
     gl_FragColor.r = srgbChannelToLinearSrgbChannel(
         (step(0.5, topR) * max((topR - 0.5) * 2.0, bottomR)) +
         (step(topR, 0.5) * min(topR * 2.0, bottomR))
@@ -161,30 +182,30 @@
         (step(topB, 0.5) * min(topB * 2.0, bottomB))
     );
 #elif cLayerBlendingMode == BLENDING_MODE_LINEAR_LIGHT
-    float topR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float topG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float topB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(blendTexture.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
     gl_FragColor.r = clamp(srgbChannelToLinearSrgbChannel(bottomR + 2.0 * (topR - 0.5)), 0.0, 1.0);
     gl_FragColor.g = clamp(srgbChannelToLinearSrgbChannel(bottomG + 2.0 * (topG - 0.5)), 0.0, 1.0);
     gl_FragColor.b = clamp(srgbChannelToLinearSrgbChannel(bottomB + 2.0 * (topB - 0.5)), 0.0, 1.0);
 #elif cLayerBlendingMode == BLENDING_MODE_HARD_MIX
-    gl_FragColor.r = floor(srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.r) + linearSrgbChannelToSrgbChannel(blendTexture.r)));
-    gl_FragColor.g = floor(srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.g) + linearSrgbChannelToSrgbChannel(blendTexture.g)));
-    gl_FragColor.b = floor(srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(gl_FragColor.b) + linearSrgbChannelToSrgbChannel(blendTexture.b)));
+    gl_FragColor.r = floor(srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.r) + linearSrgbChannelToSrgbChannel(blendDstColor.r)));
+    gl_FragColor.g = floor(srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.g) + linearSrgbChannelToSrgbChannel(blendDstColor.g)));
+    gl_FragColor.b = floor(srgbChannelToLinearSrgbChannel(linearSrgbChannelToSrgbChannel(blendSrcColor.b) + linearSrgbChannelToSrgbChannel(blendDstColor.b)));
 #elif cLayerBlendingMode == BLENDING_MODE_DIFFERENCE
-    gl_FragColor.r = srgbChannelToLinearSrgbChannel(abs(linearSrgbChannelToSrgbChannel(blendTexture.r) - linearSrgbChannelToSrgbChannel(gl_FragColor.r)));
-    gl_FragColor.g = srgbChannelToLinearSrgbChannel(abs(linearSrgbChannelToSrgbChannel(blendTexture.g) - linearSrgbChannelToSrgbChannel(gl_FragColor.g)));
-    gl_FragColor.b = srgbChannelToLinearSrgbChannel(abs(linearSrgbChannelToSrgbChannel(blendTexture.b) - linearSrgbChannelToSrgbChannel(gl_FragColor.b)));
+    gl_FragColor.r = srgbChannelToLinearSrgbChannel(abs(linearSrgbChannelToSrgbChannel(blendDstColor.r) - linearSrgbChannelToSrgbChannel(blendSrcColor.r)));
+    gl_FragColor.g = srgbChannelToLinearSrgbChannel(abs(linearSrgbChannelToSrgbChannel(blendDstColor.g) - linearSrgbChannelToSrgbChannel(blendSrcColor.g)));
+    gl_FragColor.b = srgbChannelToLinearSrgbChannel(abs(linearSrgbChannelToSrgbChannel(blendDstColor.b) - linearSrgbChannelToSrgbChannel(blendSrcColor.b)));
 #elif cLayerBlendingMode == BLENDING_MODE_EXCLUSION
-    float topR = linearSrgbChannelToSrgbChannel(gl_FragColor.r);
-    float bottomR = linearSrgbChannelToSrgbChannel(blendTexture.r);
-    float topG = linearSrgbChannelToSrgbChannel(gl_FragColor.g);
-    float bottomG = linearSrgbChannelToSrgbChannel(blendTexture.g);
-    float topB = linearSrgbChannelToSrgbChannel(gl_FragColor.b);
-    float bottomB = linearSrgbChannelToSrgbChannel(blendTexture.b);
+    float topR = linearSrgbChannelToSrgbChannel(blendSrcColor.r);
+    float bottomR = linearSrgbChannelToSrgbChannel(blendDstColor.r);
+    float topG = linearSrgbChannelToSrgbChannel(blendSrcColor.g);
+    float bottomG = linearSrgbChannelToSrgbChannel(blendDstColor.g);
+    float topB = linearSrgbChannelToSrgbChannel(blendSrcColor.b);
+    float bottomB = linearSrgbChannelToSrgbChannel(blendDstColor.b);
     gl_FragColor.r = srgbChannelToLinearSrgbChannel(
         bottomR + topR - 2.0 * bottomR * topR
     );
@@ -195,59 +216,61 @@
         bottomB + topB - 2.0 * bottomB * topB
     );
 #elif cLayerBlendingMode == BLENDING_MODE_SUBTRACT
-    gl_FragColor.r = clamp(blendTexture.r - gl_FragColor.r, 0.0, 1.0);
-    gl_FragColor.g = clamp(blendTexture.g - gl_FragColor.g, 0.0, 1.0);
-    gl_FragColor.b = clamp(blendTexture.b - gl_FragColor.b, 0.0, 1.0);
+    gl_FragColor.r = clamp(blendDstColor.r - blendSrcColor.r, 0.0, 1.0);
+    gl_FragColor.g = clamp(blendDstColor.g - blendSrcColor.g, 0.0, 1.0);
+    gl_FragColor.b = clamp(blendDstColor.b - blendSrcColor.b, 0.0, 1.0);
 #elif cLayerBlendingMode == BLENDING_MODE_GRAIN_EXTRACT
     gl_FragColor.r = clamp(
         srgbChannelToLinearSrgbChannel(
-            linearSrgbChannelToSrgbChannel(blendTexture.r) - linearSrgbChannelToSrgbChannel(gl_FragColor.r) + 0.5
+            linearSrgbChannelToSrgbChannel(blendDstColor.r) - linearSrgbChannelToSrgbChannel(blendSrcColor.r) + 0.5
         ), 0.0, 1.0
     );
     gl_FragColor.g = clamp(
         srgbChannelToLinearSrgbChannel(
-            linearSrgbChannelToSrgbChannel(blendTexture.g) - linearSrgbChannelToSrgbChannel(gl_FragColor.g) + 0.5
+            linearSrgbChannelToSrgbChannel(blendDstColor.g) - linearSrgbChannelToSrgbChannel(blendSrcColor.g) + 0.5
         ), 0.0, 1.0
     );
     gl_FragColor.b = clamp(
         srgbChannelToLinearSrgbChannel(
-            linearSrgbChannelToSrgbChannel(blendTexture.b) - linearSrgbChannelToSrgbChannel(gl_FragColor.b) + 0.5
+            linearSrgbChannelToSrgbChannel(blendDstColor.b) - linearSrgbChannelToSrgbChannel(blendSrcColor.b) + 0.5
         ), 0.0, 1.0
     );
 #elif cLayerBlendingMode == BLENDING_MODE_GRAIN_MERGE
     gl_FragColor.r = clamp(
         srgbChannelToLinearSrgbChannel(
-            linearSrgbChannelToSrgbChannel(blendTexture.r) + linearSrgbChannelToSrgbChannel(gl_FragColor.r) - 0.5
+            linearSrgbChannelToSrgbChannel(blendDstColor.r) + linearSrgbChannelToSrgbChannel(blendSrcColor.r) - 0.5
         ), 0.0, 1.0
     );
     gl_FragColor.g = clamp(
         srgbChannelToLinearSrgbChannel(
-            linearSrgbChannelToSrgbChannel(blendTexture.g) + linearSrgbChannelToSrgbChannel(gl_FragColor.g) - 0.5
+            linearSrgbChannelToSrgbChannel(blendDstColor.g) + linearSrgbChannelToSrgbChannel(blendSrcColor.g) - 0.5
         ), 0.0, 1.0
     );
     gl_FragColor.b = clamp(
         srgbChannelToLinearSrgbChannel(
-            linearSrgbChannelToSrgbChannel(blendTexture.b) + linearSrgbChannelToSrgbChannel(gl_FragColor.b) - 0.5
+            linearSrgbChannelToSrgbChannel(blendDstColor.b) + linearSrgbChannelToSrgbChannel(blendSrcColor.b) - 0.5
         ), 0.0, 1.0
     );
 #elif cLayerBlendingMode == BLENDING_MODE_DIVIDE
-    gl_FragColor.r = clamp(blendTexture.r / max(0.00001, gl_FragColor.r), 0.0, 1.0);
-    gl_FragColor.g = clamp(blendTexture.g / max(0.00001, gl_FragColor.g), 0.0, 1.0);
-    gl_FragColor.b = clamp(blendTexture.b / max(0.00001, gl_FragColor.b), 0.0, 1.0);
+    gl_FragColor.r = clamp(blendDstColor.r / max(0.00001, blendSrcColor.r), 0.0, 1.0);
+    gl_FragColor.g = clamp(blendDstColor.g / max(0.00001, blendSrcColor.g), 0.0, 1.0);
+    gl_FragColor.b = clamp(blendDstColor.b / max(0.00001, blendSrcColor.b), 0.0, 1.0);
 #elif cLayerBlendingMode == BLENDING_MODE_HUE
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     gl_FragColor.rgb = oklabToRgb(lchToLab(vec3(bottomLch.x, bottomLch.y, topLch.z)));
 #elif cLayerBlendingMode == BLENDING_MODE_CHROMA
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     gl_FragColor.rgb = oklabToRgb(lchToLab(vec3(bottomLch.x, topLch.y, bottomLch.z)));
 #elif cLayerBlendingMode == BLENDING_MODE_COLOR
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     gl_FragColor.rgb = oklabToRgb(lchToLab(vec3(bottomLch.x, topLch.y, topLch.z)));
 #elif cLayerBlendingMode == BLENDING_MODE_LIGHTNESS
-    vec3 topLch = labToLch(rgbToOklab(gl_FragColor.rgb));
-    vec3 bottomLch = labToLch(rgbToOklab(blendTexture.rgb));
+    vec3 topLch = labToLch(rgbToOklab(blendSrcColor.rgb));
+    vec3 bottomLch = labToLch(rgbToOklab(blendDstColor.rgb));
     gl_FragColor.rgb = oklabToRgb(lchToLab(vec3(topLch.x, bottomLch.y, bottomLch.z)));
+#endif
+
 #endif

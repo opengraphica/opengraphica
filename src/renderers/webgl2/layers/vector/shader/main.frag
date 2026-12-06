@@ -1,6 +1,7 @@
+uniform vec4 fill;
 
 vec4 materialMain(vec2 uv, float lod) {
-    return color;
+    return fill;
 }
 
 void main() {

@@ -18,7 +18,7 @@ export enum ColorSpaceConversion {
 
 export interface VectorMaterialUpdateParams {
     canvasFilters?: Array<Webgl2RendererCanvasFilter | null>;
-    color?: Vector4;
+    fill?: Vector4;
     dimensions?: Vector2;
 }
 
@@ -52,8 +52,8 @@ export async function createVectorMaterial(params: VectorMaterialUpdateParams) {
         premultipliedAlpha: false,
     });
 
-    material.uniforms.color = {
-        value: params.color,
+    material.uniforms.fill = {
+        value: params.fill,
     };
     material.needsUpdate = true;
 
@@ -64,8 +64,8 @@ export async function updateVectorMaterial(
     material: ShaderMaterial,
     params: VectorMaterialUpdateParams,
 ) {
-    if (material.uniforms.color.value !== params.color) {
-        material.uniforms.color.value = params.color;
+    if (material.uniforms.fill.value !== params.fill) {
+        material.uniforms.fill.value = params.fill;
     }
     material.needsUpdate = true;
 }

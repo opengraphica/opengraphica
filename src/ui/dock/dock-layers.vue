@@ -1,22 +1,22 @@
 <template>
     <div class="og-dock-header">
         <div class="flex items-center justify-center">
-            <strong class="has-text-color-regular mr-3">{{ t('dock.layers.add') }}:</strong>
+            <strong class="has-text-color-regular text-sm mr-3">{{ t('dock.layers.add') }}:</strong>
             <el-button link type="primary" class="px-0" @click="onAddLayer">
                 <span class="bi bi-file-earmark-plus mr-1" aria-hidden="true"></span>
                 {{ t('dock.layers.layer') }}
             </el-button>
-            <!--el-button link type="primary" class="px-0" @click="onAddGroup">
+            <el-button link type="primary" class="px-0" @click="onAddGroup">
                 <span class="bi bi-folder-plus el-text-alignment-fix--above mr-1" aria-hidden="true"></span>
                 {{ t('dock.layers.group') }}
-            </el-button-->
+            </el-button>
         </div>
     </div>
     <div class="og-dock-content is-spaced-between">
         <el-scrollbar ref="scrollbar" @scroll="onScrollLayerList">
             <template v-if="layers.length > 0">
                 <app-layer-list
-                    :layers="layers"
+                    :layers="layers as never"
                     :is-root="true"
                     :scroll-container-height="scrollContainerHeight"
                     :scroll-top="scrollTop"
@@ -73,9 +73,9 @@ import AppLayerList from '@/ui/app/app-layer-list.vue';
 import canvasStore from '@/store/canvas';
 import historyStore from '@/store/history';
 import preferencesStore from '@/store/preferences';
-import workingFileStore, { ensureUniqueLayerSiblingName, getLayerById } from '@/store/working-file';
+import workingFileStore, { ensureUniqueLayerSiblingName, getLayerById, getParentGroupByLayerId } from '@/store/working-file';
 import { InsertLayerAction } from '@/actions/insert-layer';
-import { InsertEmptyLayerOptions, InsertGroupLayerOptions, ColorModel } from '@/types';
+import { InsertEmptyLayerOptions, InsertGroupLayerOptions, ColorModel, WorkingFileGroupLayer } from '@/types';
 import appEmitter from '@/lib/emitter';
 
 const { t } = useI18n();
@@ -131,14 +131,26 @@ async function onAddLayerOrGroup(type: 'Layer' | 'Group') {
         selectedLayerIds = [-1];
     }
     for (let layerId of selectedLayerIds) {
-        const referenceLayer = getLayerById(layerId);
-        const isReferenceLayerGroup = referenceLayer?.type === 'group' && referenceLayer?.expanded;
+        let referenceLayer = getLayerById(layerId);
+        if (type === 'Group') {
+            const parentGroupLayer = getParentGroupByLayerId(layerId);
+            if (parentGroupLayer) {
+                referenceLayer = parentGroupLayer;
+                layerId = referenceLayer.id;
+            }
+        }
+        if (!referenceLayer) continue;
+        const isReferenceLayerGroup = type === 'Layer' && referenceLayer?.type === 'group' && referenceLayer?.expanded;
         await historyStore.dispatch('runAction', {
-            action: new InsertLayerAction<InsertEmptyLayerOptions<ColorModel> | InsertGroupLayerOptions<ColorModel>>({
-                type: type === 'Layer' ? 'empty' : 'group',
-                groupId: isReferenceLayerGroup ? layerId : referenceLayer?.groupId,
-                name: ensureUniqueLayerSiblingName(isReferenceLayerGroup ? referenceLayer.layers[0]?.id : layerId, 'New ' + type)
-            }, referenceLayer && !isReferenceLayerGroup ? 'above' : 'top', referenceLayer && !isReferenceLayerGroup ? layerId : undefined)
+            action: new InsertLayerAction<InsertEmptyLayerOptions<ColorModel> | InsertGroupLayerOptions<ColorModel>>(
+                {
+                    type: type === 'Layer' ? 'empty' : 'group',
+                    groupId: isReferenceLayerGroup ? layerId : referenceLayer?.groupId,
+                    name: ensureUniqueLayerSiblingName(isReferenceLayerGroup ? (referenceLayer as WorkingFileGroupLayer).layers[0]?.id : layerId, 'New ' + type)
+                },
+                referenceLayer && !isReferenceLayerGroup || type === 'Group' ? 'above' : 'top',
+                referenceLayer && !isReferenceLayerGroup ? layerId : undefined,
+            )
         });
     }
 }

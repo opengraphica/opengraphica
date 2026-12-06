@@ -219,6 +219,7 @@ export interface CreateLayerShaderOptions {
     width: number;
     height: number;
     useAutomaticLayerTextureMipmaps?: boolean;
+    useScreenUv?: boolean;
 }
 
 export interface CreateLayerShaderPass {
@@ -334,7 +335,7 @@ export async function createLayerShader(
                     filterVertexShader = filterVertexShader.replace(/const int.*?;/g, '');
                 }
                 filterVertexShader = filterVertexShader.replace(searchProcessFunctionName + '(', useProcessFunctionName + '(');
-                vertexShaderMainCalls.push('    ' + useProcessFunctionName + '(filterPositionResult, vUv);');
+                vertexShaderMainCalls.push('    ' + useProcessFunctionName + '(filterPositionResult, ' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ');');
             }
             if (filterFragmentShader?.includes(searchProcessFunctionName)) {
                 if (filterFragmentShader?.includes(searchBakeFunctionName)) {
@@ -417,14 +418,14 @@ export async function createLayerShader(
                 }
                 filterFragmentShader = filterFragmentShader.replace(searchProcessFunctionName + '(', useProcessFunctionName + '(');
                 if (maskTexture) {
-                    fragmentShaderMainCalls.push(`    filterColorBuffer = filterColorResult;\n    filterMaskAlpha = texture2D(filterMask${index}Map, vUv).a;`);
+                    fragmentShaderMainCalls.push(`    filterColorBuffer = filterColorResult;\n    filterMaskAlpha = texture2D(filterMask${index}Map, ${options?.useScreenUv ? 'vScreenUv' : 'vUv'}).a;`);
                 }
                 if (useBakeFunctionName) {
                     fragmentShaderMainCalls.push('    if (cHighQualityRender == 1) {\n'
-                        + `        filterColorResult = ${useBakeFunctionName}(filterColorResult, vUv);\n`
+                        + `        filterColorResult = ${useBakeFunctionName}(filterColorResult, ${options?.useScreenUv ? 'vScreenUv' : 'vUv'});\n`
                         + `    } else {\n`);
                 }
-                fragmentShaderMainCalls.push('    filterColorResult = ' + useProcessFunctionName + '(filterColorResult, vUv);');
+                fragmentShaderMainCalls.push('    filterColorResult = ' + useProcessFunctionName + '(filterColorResult, ' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ');');
                 if (useBakeFunctionName) {
                     fragmentShaderMainCalls.push('    }\n');
                 }
@@ -476,7 +477,7 @@ export async function createLayerShader(
         }
         let fragmentFilterCode = '';
         if ((!hasSampleBackbuffer && !hasSampleBackbufferLod) || hasMaskTextures) {
-            fragmentFilterCode += '    gl_FragColor = materialMain(vUv, -1.0);';
+            fragmentFilterCode += '    gl_FragColor = materialMain(' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ', -1.0);';
         }
         if (fragmentShaderMainCalls.length > 0) {
             if (hasMaskTextures) {
@@ -498,8 +499,8 @@ export async function createLayerShader(
         } else if (hasSampleBackbuffer || hasSampleBackbufferLod) {
             sampleLayerTextureSetup = 'vec4 sampleLayerTexture(sampler2D layerTexture, vec2 uv, float lod) {\n'
             + '    vec2 layerResolution = vec2(float(cLayerWidth), float(cLayerHeight));\n'
-            + '    vec2 uvDx = dFdx(vUv * layerResolution);\n'
-            + '    vec2 uvDy = dFdy(vUv * layerResolution);\n'
+            + '    vec2 uvDx = dFdx(' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ' * layerResolution);\n'
+            + '    vec2 uvDy = dFdy(' + (options?.useScreenUv ? 'vScreenUv' : 'vUv') + ' * layerResolution);\n'
             + '    float autoLod = floor(log2(max(max(length(uvDx), length(uvDy)), 1.0)) + 0.5);\n'
             + '    float finalLod = mix(autoLod, lod, step(-0.999, lod));\n'
             + '    return textureLod(layerTexture, uv, finalLod);\n'

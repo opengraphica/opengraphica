@@ -121,6 +121,17 @@ module.exports = function setupConfig(config) {
                                         [
                                             '@tailwindcss/postcss', {},
                                         ],
+                                        [
+                                            'postcss-prefix-selector', {
+                                                prefix: '.opengraphica',
+                                                transform(prefix, selector, prefixedSelector) {
+                                                    if (selector === ':root' || selector === ':host') {
+                                                        return prefix;
+                                                    }
+                                                    return prefixedSelector;
+                                                }
+                                            },
+                                        ]
                                     ],
                                 },
                             },

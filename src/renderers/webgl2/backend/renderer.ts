@@ -39,7 +39,7 @@ import type {
 
 const MAX_CPU_PIXEL_FIX_SIZE = 4096;
 
-const noRenderPassModes = new Set(['normal', 'erase']);
+const noRenderPassModes = new Set(['normal']);
 
 export interface Webgl2RendererBackendTakeSnapshotOptions {
     cameraTransform?: Float64Array;
@@ -55,6 +55,11 @@ export interface Webgl2RendererApplySelectionMaskToAlphaChannelOptions {
 }
 
 export type MeshControllerInterface = any & { dispose: () => void; };
+
+interface PassStackInfo {
+    writeToGroupMeshController?: MeshControllerInterface;
+    readFromGroupMeshController?: MeshControllerInterface;
+}
 
 export interface Webgl2RendererBackendPublic {
     isOffscreen: boolean;
@@ -142,6 +147,7 @@ export class Webgl2RendererBackend implements Webgl2RendererBackendPublic {
         if (!this.isOffscreen) {
             this.meshControllersByType = {
                 gradient: (await import('@/renderers/webgl2/layers/gradient/mesh-controller')).GradientLayerMeshController,
+                group: (await import('@/renderers/webgl2/layers/group/mesh-controller')).GroupLayerMeshController,
                 raster: (await import('@/renderers/webgl2/layers/raster/mesh-controller')).RasterLayerMeshController,
                 rasterSequence: (await import('@/renderers/webgl2/layers/raster-sequence/mesh-controller')).RasterSequenceLayerMeshController,
                 text: (await import('@/renderers/webgl2/layers/text/mesh-controller')).TextLayerMeshController,
@@ -357,6 +363,8 @@ export class Webgl2RendererBackend implements Webgl2RendererBackendPublic {
 
         if (!composer) return;
 
+        const includeLayerIdsSet = includeLayerIds ? new Set(includeLayerIds) : undefined;
+
         composer.disposeAllPasses();
         // Prevents bug where readTarget contains old texture (delete layers with merge blend mode).
         composer.clearRenderer();
@@ -367,30 +375,69 @@ export class Webgl2RendererBackend implements Webgl2RendererBackendPublic {
         currentScene.background = null;
         let currentSceneIsUsed = false;
 
-        const stack: Array<WorkingFileLayer> = [
-            { type: 'group', layers: this.layerOrder } as WorkingFileGroupLayer,
-        ];
+        const stack: Array<[WorkingFileLayer, PassStackInfo?]> = [];
+        for (const layer of this.layerOrder) {
+            stack.unshift([layer, undefined]);
+        }
         while (stack.length > 0) {
-            const layer = stack.pop()!;
+            const [layer, stackInfo] = stack.pop()!;
+
             if (layer.type === 'group') {
-                for (const childLayer of (layer as WorkingFileGroupLayer).layers) {
-                    stack.unshift(childLayer);
+                const includesGroupLayerId = includeLayerIdsSet?.has(layer.id);
+                const meshController = this.meshControllersById.get(layer.id);
+                if (meshController?.visible) {
+                    const childLayers = (layer as WorkingFileGroupLayer).layers;
+                    const firstStackInfo: PassStackInfo = {};
+                    const lastStackInfo: PassStackInfo = childLayers.length > 1 ? {} : firstStackInfo;
+                    let needsRenderPass: boolean = meshController.opacity < 1 || (meshController.getFilterCount?.() ?? 0) > 0;
+                    let firstStackIndex: number | null = null;
+                    let lastStackIndex: number | null = null;
+                    for (let childLayerIndex = childLayers.length - 1; childLayerIndex >= 0; childLayerIndex--) {
+                        const childLayer = childLayers[childLayerIndex];
+                        if (childLayer.type === 'empty') continue;
+                        if (childLayer.blendingMode !== 'normal') {
+                            needsRenderPass = true;
+                        }
+                        stack.push([childLayer, undefined]);
+                        if (lastStackIndex == null) {
+                            lastStackIndex = stack.length - 1;
+                        }
+                        firstStackIndex = stack.length - 1;
+                        if (includesGroupLayerId) {
+                            includeLayerIdsSet?.add(childLayer.id);
+                        }
+                    }
+                    if (includeLayerIdsSet == null && needsRenderPass && firstStackIndex != null && lastStackIndex != null) {
+                        firstStackInfo.writeToGroupMeshController = meshController;
+                        lastStackInfo.readFromGroupMeshController = meshController;
+                        stack[firstStackIndex][1] = firstStackInfo;
+                        stack[lastStackIndex][1] = lastStackInfo;
+                    }
                 }
-            }
-            const meshController = includeLayerIds == null || includeLayerIds?.includes(layer.id)
-                ? this.meshControllersById.get(layer.id)
-                : undefined;
-            if (meshController) {
-                if (!noRenderPassModes.has(meshController.blendingMode)) {
-                    if (currentSceneIsUsed) {
+            } else {
+                const meshController = includeLayerIdsSet == null || includeLayerIdsSet?.has(layer.id)
+                    ? this.meshControllersById.get(layer.id)
+                    : undefined;
+                if (meshController) {
+                    if (!noRenderPassModes.has(meshController.blendingMode) || stackInfo?.writeToGroupMeshController) {
+                        if (currentSceneIsUsed) {
+                            passScenes.push(currentScene);
+                            currentScene = new Scene();
+                            currentScene.userData.writeToGroupMeshController = stackInfo?.writeToGroupMeshController;
+                            currentScene.background = null;
+                            currentSceneIsUsed = false;
+                        }
+                    }
+                    meshController.swapScene(currentScene);
+                    currentSceneIsUsed = true;
+                    if (stackInfo?.readFromGroupMeshController) {
                         passScenes.push(currentScene);
                         currentScene = new Scene();
                         currentScene.background = null;
-                        currentSceneIsUsed = false;
+                        currentScene.userData.readFromGroupMeshController = stackInfo.readFromGroupMeshController;
+                        stackInfo.readFromGroupMeshController.swapScene(currentScene);
                     }
                 }
-                meshController.swapScene(currentScene);
-                currentSceneIsUsed = true;
             }
         }
 

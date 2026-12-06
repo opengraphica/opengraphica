@@ -121,6 +121,8 @@ export interface RendererLayerWatcher<T = WorkingFileLayer> {
 
 export interface Webgl2RendererMeshController {
     blendingMode: WorkingFileLayerBlendingMode;
+    opacity: number;
+    visible: boolean;
     getLayerWidth(): number;
     getLayerHeight(): number;
     getTexture(wait?: boolean): Promise<Texture<ImageBitmap> | null>;
@@ -136,6 +138,7 @@ export interface Webgl2RendererMeshController {
     pickVectorLayerElement?: (x: number, y: number) => Promise<RendererPickedVectorLayerElement[]>;
     waitForRasterReadiness?: () => Promise<void>;
     renderHighQuality?: (isHighQuality: boolean) => void;
+    getFilterCount?: () => number;
 }
 
 export interface WgpuWasmRendererMeshController {

@@ -1,4 +1,5 @@
 import {
+    NoBlending,
     NormalBlending,
     CustomBlending,
     AddEquation,
@@ -55,7 +56,15 @@ export enum LayerBlendingMode {
     luminance = 34,
 }
 
-export function assignMaterialBlendingMode(material: ShaderMaterial, layerBlendingMode: WorkingFileLayerBlendingMode) {
+export interface AssignMaterialBlendingModeOptions {
+    handleNormalModeInShader?: boolean;
+}
+
+export function assignMaterialBlendingMode(
+    material: ShaderMaterial,
+    layerBlendingMode: WorkingFileLayerBlendingMode,
+    options?: AssignMaterialBlendingModeOptions,
+) {
     let blending: Blending = NormalBlending;
     let blendEquation: BlendingEquation = AddEquation;
     let blendSrc: BlendingDstFactor = SrcAlphaFactor;
@@ -66,13 +75,7 @@ export function assignMaterialBlendingMode(material: ShaderMaterial, layerBlendi
 
     switch (layerBlendingMode) {
         case 'erase':
-            blending = CustomBlending;
-            blendEquation = AddEquation;
-            blendSrc = ZeroFactor;
-            blendDst = OneFactor;
-            blendEquationAlpha = AddEquation;
-            blendSrcAlpha = null;
-            blendDstAlpha = OneMinusSrcAlphaFactor;
+            blending = NoBlending;
             break;
         case 'colorErase':
             blending = CustomBlending;
@@ -99,6 +102,13 @@ export function assignMaterialBlendingMode(material: ShaderMaterial, layerBlendi
     material.blendEquationAlpha = blendEquationAlpha;
     material.blendSrcAlpha = blendSrcAlpha;
     material.blendDstAlpha = blendDstAlpha;
-    material.defines.cLayerBlendingMode = LayerBlendingMode[layerBlendingMode as never];
+    if (layerBlendingMode === 'normal' && !options?.handleNormalModeInShader) {
+        delete material.defines.cLayerBlendingMode;
+        material.blendEquationAlpha = AddEquation;
+        material.blendSrcAlpha = OneFactor;
+        material.blendDstAlpha = ZeroFactor;
+    } else {
+        material.defines.cLayerBlendingMode = LayerBlendingMode[layerBlendingMode as never];
+    }
     material.needsUpdate = true;
 }

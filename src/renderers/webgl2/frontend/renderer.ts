@@ -95,6 +95,7 @@ export class Webgl2RendererFrontend implements RendererFrontend {
         this.videoPlayer = new VideoPlayer();
 
         this.layerWatchersByType['gradient'] = (await import('@/renderers/webgl2/layers/gradient/watcher')).GradientLayerWatcher;
+        this.layerWatchersByType['group'] = (await import('@/renderers/webgl2/layers/group/watcher')).GroupLayerWatcher;
         this.layerWatchersByType['raster'] = (await import('@/renderers/webgl2/layers/raster/watcher')).RasterLayerWatcher;
         this.layerWatchersByType['rasterSequence'] = (await import('@/renderers/webgl2/layers/raster-sequence/watcher')).RasterSequenceLayerWatcher;
         this.layerWatchersByType['text'] = (await import('@/renderers/webgl2/layers/text/watcher')).TextLayerWatcher;

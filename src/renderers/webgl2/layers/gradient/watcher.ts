@@ -45,9 +45,6 @@ export class GradientLayerWatcher implements RendererLayerWatcher<WorkingFileGra
         this.stopWatchData = watch([data], () => {
             this.meshController?.updateData(toRaw(layer.data));
         }, { deep: true, immediate: true });
-        this.stopWatchData = watch([data], () => {
-            this.meshController?.updateData(toRaw(layer.data));
-        }, { deep: true, immediate: true });
         this.stopWatchFilters = watch([filters], async ([filters]) => {
             this.meshController?.updateFilters(toRaw(filters));
         }, { deep: true, immediate: true });
