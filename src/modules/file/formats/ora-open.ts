@@ -93,8 +93,8 @@ async function parseLayersToActions(
     archive: fflate.Unzipped,
     options: ParseLayersToActionsOptions,
 ) {
-    let insertLayerActions: InsertLayerAction<any>[] = [];
-    let groupInsertLayerActions: InsertLayerAction<any>[] = [];
+    let insertLayerOptions: InsertAnyLayerOptions<any>[] = [];
+    let groupInsertLayerOptions: InsertAnyLayerOptions<any>[] = [];
 
     for (const layerNode of Array.from(stackNode.children).reverse()) {
         if (!(layerNode.tagName === 'layer' || layerNode.tagName === 'stack')) continue;
@@ -221,7 +221,7 @@ async function parseLayersToActions(
             parsedLayer.height = options.fileHeight;
         } else if (type === 'group') {
             (parsedLayer as Partial<WorkingFileGroupLayer>).layers = [];
-            groupInsertLayerActions = groupInsertLayerActions.concat(
+            groupInsertLayerOptions = groupInsertLayerOptions.concat(
                 await parseLayersToActions(
                     layerNode,
                     id,
@@ -379,16 +379,16 @@ async function parseLayersToActions(
             parsedLayer.height = sourceVideo.videoHeight;
         }
 
-        insertLayerActions.push(
-            new InsertLayerAction<InsertAnyLayerOptions<any>>(parsedLayer as InsertAnyLayerOptions<any>),
+        insertLayerOptions.push(
+            parsedLayer as InsertAnyLayerOptions<any>,
         );
     }
 
-    if (groupInsertLayerActions.length > 0) {
-        insertLayerActions = insertLayerActions.concat(groupInsertLayerActions);
+    if (groupInsertLayerOptions.length > 0) {
+        insertLayerOptions = insertLayerOptions.concat(groupInsertLayerOptions);
     }
 
-    return insertLayerActions;
+    return insertLayerOptions;
 }
 
 interface ParseSerializedFileToActionsOptions {
@@ -557,12 +557,12 @@ export async function parseSerializedFileToActions(
         selectedLayerIds: [],
         insert: options?.insert,
     };
-    const insertLayerActions = await parseLayersToActions(rootStack, -1, archive, parseLayerOptions);
+    const insertLayerOptions = await parseLayersToActions(rootStack, -1, archive, parseLayerOptions);
 
     workingFileDefinition.layerIdCounter = parseLayerOptions.layerIdCounter;
     workingFileDefinition.selectedLayerIds = parseLayerOptions.selectedLayerIds;
 
-    return { workingFileDefinition, insertLayerActions };
+    return { workingFileDefinition, insertLayerOptions };
 }
 
 function validateColorModelName(colorModel: string): ColorModelName {

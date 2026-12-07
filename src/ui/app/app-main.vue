@@ -318,7 +318,7 @@ async function onDropRoot(e: DragEvent) {
     if (e.dataTransfer && e.dataTransfer.files?.length > 0) {
         appEmitter.emit('app.wait.startBlocking', { id: 'documentDropFiles', label: 'app.wait.loadingImage' });
         const { openFromFileList } = await import(/* webpackChunkName: 'module-file-open' */ '@/modules/file/open');
-        await openFromFileList({ files: e.dataTransfer.files, dialogOptions: { insert: true } });
+        await openFromFileList({ files: e.dataTransfer.files, dialogOptions: { insert: true, pageX: e.pageX, pageY: e.pageY } });
         appEmitter.emit('app.wait.stopBlocking', { id: 'documentDropFiles' });
         appEmitter.emit('app.workingFile.notifyImageLoadedFromDragAndDrop');
     }

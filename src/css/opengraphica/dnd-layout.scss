@@ -1,5 +1,5 @@
 .og-dnd-drop-overlay {
-    background: white;
+    background: var(--el-bg-color);
     display: flex;
     position: absolute;
     top: 0;
@@ -9,10 +9,17 @@
     z-index: var(--og-dnd-drop-overlay-z-index);
     align-items: center;
     justify-content: center;
+    opacity: 0.8;
     
     .og-dnd-drop-overlay__center {
         display: block;
         pointer-events: none;
+        text-align: center;
+        color: var(--el-color-black);
+
+        .bi-file-image {
+            font-size: 3rem;
+        }
     }
 
     .og-dnd-drop-corner-top-left, .og-dnd-drop-corner-top-right, .og-dnd-drop-corner-bottom-left, .og-dnd-drop-corner-bottom-right {

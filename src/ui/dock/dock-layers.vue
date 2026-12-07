@@ -1,7 +1,7 @@
 <template>
     <div class="og-dock-header">
         <div class="flex items-center justify-center">
-            <strong class="has-text-color-regular text-sm mr-3">{{ t('dock.layers.add') }}:</strong>
+            <strong class="og-dock__label-pill mr-2!">{{ t('dock.layers.add') }}</strong>
             <el-button link type="primary" class="px-0" @click="onAddLayer">
                 <span class="bi bi-file-earmark-plus mr-1" aria-hidden="true"></span>
                 {{ t('dock.layers.layer') }}

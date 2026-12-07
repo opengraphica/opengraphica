@@ -94,9 +94,11 @@ export default defineComponent({
             }
         });
 
-        /*------------------*\
-        | Import Vue Plugins |
-        \*------------------*/
+        /*----------------------*\
+        |                        |
+        |   Import Vue Plugins   |
+        |                        |
+        \*----------------------*/
 
         const isI18nPluginLoaded = ref(false);
         import('@/i18n').then(({ default: i18n }) => {
@@ -131,9 +133,11 @@ export default defineComponent({
             );
         });
 
-        /*-----------------------------*\
-        | Asynchronously Import Main UI |
-        \*-----------------------------*/
+        /*---------------------------------*\
+        |                                   |
+        |   Asynchronously Import Main UI   |
+        |                                   |
+        \*---------------------------------*/
 
         const AppMainComponent = ref<Component | null>(null);
 
@@ -144,9 +148,11 @@ export default defineComponent({
             });
         });
 
-        /*-------------------*\
-        | Check Themes Loaded |
-        \*-------------------*/
+        /*-----------------------*\
+        |                         |
+        |   Check Themes Loaded   |
+        |                         |
+        \*-----------------------*/
 
         const isThemeLoaded = ref(false);
 
@@ -159,9 +165,11 @@ export default defineComponent({
             }, { immediate: true });
         });
 
-        /*----------------------*\
-        | Manual Preload Display |
-        \*----------------------*/
+        /*--------------------------*\
+        |                            |
+        |   Manual Preload Display   |
+        |                            |
+        \*--------------------------*/
 
         const isManualPreloadDisplay = ref(false);
 
@@ -175,9 +183,11 @@ export default defineComponent({
             isManualPreloadDisplay.value = false;
         });
 
-        /*----------------------*\
-        | Show Preload Animation |
-        \*----------------------*/
+        /*--------------------------*\
+        |                            |
+        |   Show Preload Animation   |
+        |                            |
+        \*--------------------------*/
 
         const isShowingPreloadAnimation = ref(true);
         const isHidingPreloadAnimation = ref(false);
@@ -209,9 +219,11 @@ export default defineComponent({
             document?.body?.focus();
         }
 
-        /*-----------------------------------*\
-        | Quickly Show Default Loading Screen |
-        \*-----------------------------------*/
+        /*---------------------------------------*\
+        |                                         |
+        |   Quickly Show Default Loading Screen   |
+        |                                         |
+        \*---------------------------------------*/
 
         const preloadStyle = `
             .og-preload {

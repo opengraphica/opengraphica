@@ -1,6 +1,7 @@
 <template>
     <div class="og-dnd-drop-overlay">
         <div class="og-dnd-drop-overlay__center">
+            <span class="bi bi-file-image" aria-hidden="true" /><br>
             {{ t('app.dndDropOverlay.addImage') }}
         </div>
         <div class="og-dnd-drop-corner-top-left">

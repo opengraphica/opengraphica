@@ -38,17 +38,21 @@ import { resizeImage } from '@/lib/image';
 import { limitMaxDimension } from '@/lib/math';
 
 import type {
-    ShowOpenFilePicker, FileSystemFileHandle,
+    FileSystemFileHandle,
     ColorModel,
     InsertRasterLayerOptions, InsertRasterSequenceLayerOptions, InsertVectorLayerOptions,
-    InsertVideoLayerOptions, WorkingFileRasterSequenceLayer
+    InsertVideoLayerOptions, WorkingFileRasterSequenceLayer, InsertAnyLayerOptions
 } from '@/types';
+
+const devicePixelRatio = window.devicePixelRatio ?? 1;
 
 interface FileDialogOpenOptions {
     insert?: boolean; // False will create a new document, true inserts into current document.
     accept?: string; // Mime type of files to accept, same as input "accept" attribute.
     cancelRef?: Ref<boolean>;
     fileDiscardConfirmed?: boolean;
+    pageX?: number;
+    pageY?: number;
 }
 
 interface FileListOpenOptions {
@@ -500,7 +504,7 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
         );
     }
 
-    let insertLayerActions: InsertLayerAction<any>[] = [];
+    let insertLayerOptions: InsertAnyLayerOptions<any>[] = [];
     const loadErrorMessages: string[] = [];
 
     let largestWidth = 0;
@@ -539,18 +543,16 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
                 if (originalHeight > largestHeight) {
                     largestHeight = originalHeight;
                 }
-                insertLayerActions.push(
-                    new InsertLayerAction<InsertRasterLayerOptions<ColorModel>>({
-                        type: 'raster',
-                        name: readerSettle.value.file.name,
-                        width: image.width,
-                        height: image.height,
-                        transform,
-                        data: {
-                            sourceUuid: await createStoredImage(image),
-                        },
-                    }),
-                );
+                insertLayerOptions.push({
+                    type: 'raster',
+                    name: readerSettle.value.file.name,
+                    width: image.width,
+                    height: image.height,
+                    transform,
+                    data: {
+                        sourceUuid: await createStoredImage(image),
+                    },
+                } satisfies InsertRasterLayerOptions<ColorModel>);
             }
             else if (readerSettle.value.type === 'imageSequence') {
                 const results = readerSettle.value.result;
@@ -590,24 +592,22 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
                     });
                     timeIterator += result.duration;
                 }
-                insertLayerActions.push(
-                    new InsertLayerAction<InsertRasterSequenceLayerOptions<ColorModel>>({
-                        type: 'rasterSequence',
-                        name: readerSettle.value.file.name,
-                        width: firstImage.width,
-                        height: firstImage.height,
-                        transform,
-                        data: {
-                            currentFrame: sequence[0].image,
-                            sequence,
-                        },
-                    }),
-                );
+                insertLayerOptions.push({
+                    type: 'rasterSequence',
+                    name: readerSettle.value.file.name,
+                    width: firstImage.width,
+                    height: firstImage.height,
+                    transform,
+                    data: {
+                        currentFrame: sequence[0].image,
+                        sequence,
+                    },
+                } satisfies InsertRasterSequenceLayerOptions<ColorModel>);
             }
             else if (readerSettle.value.type === 'ora') {
                 const { parseSerializedFileToActions } = await import('@/modules/file/formats/ora-open');
                 try {
-                    const { workingFileDefinition, insertLayerActions: workingFileInsertLayerActions }
+                    const { workingFileDefinition, insertLayerOptions: workingFileInsertLayerOptions }
                         = await parseSerializedFileToActions(
                             new Uint8Array(readerSettle.value.result),
                             { insert: dialogOptions.insert },
@@ -616,13 +616,19 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
                     for (const prop in workingFileDefinition) {
                         if (prop === 'width') {
                             newFileOptions.width = Math.max(newFileOptions.width || 1, workingFileDefinition.width || 1);
+                            if (newFileOptions.width > largestWidth) {
+                                largestWidth = newFileOptions.width;
+                            }
                         } else if (prop === 'height') {
                             newFileOptions.height = Math.max(newFileOptions.height || 1, workingFileDefinition.height || 1);
+                            if (newFileOptions.height > largestHeight) {
+                                largestHeight = newFileOptions.height;
+                            }
                         } else {
                             (newFileOptions as any)[prop as keyof WorkingFileState] = workingFileDefinition[prop as keyof WorkingFileState];
                         }
                     }
-                    insertLayerActions = insertLayerActions.concat(workingFileInsertLayerActions);
+                    insertLayerOptions = insertLayerOptions.concat(workingFileInsertLayerOptions);
                 } catch (error) {
                     // TODO - show message to user
                     console.error(error);
@@ -630,18 +636,24 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
             }
             else if (readerSettle.value.type === 'json') {
                 const { parseSerializedFileToActions } = await import('@/modules/file/formats/json-open');
-                const { workingFileDefinition, insertLayerActions: workingFileInsertLayerActions }
+                const { workingFileDefinition, insertLayerOptions: workingFileInsertLayerOptions }
                     = await parseSerializedFileToActions(JSON.parse(readerSettle.value.result));
                 for (const prop in workingFileDefinition) {
                     if (prop === 'width') {
                         newFileOptions.width = Math.max(newFileOptions.width || 1, workingFileDefinition.width || 1);
+                        if (newFileOptions.width > largestWidth) {
+                            largestWidth = newFileOptions.width;
+                        }
                     } else if (prop === 'height') {
                         newFileOptions.height = Math.max(newFileOptions.height || 1, workingFileDefinition.height || 1);
+                        if (newFileOptions.height > largestHeight) {
+                            largestHeight = newFileOptions.height;
+                        }
                     } else {
                         (newFileOptions as any)[prop as keyof WorkingFileState] = workingFileDefinition[prop as keyof WorkingFileState];
                     }
                 }
-                insertLayerActions = insertLayerActions.concat(workingFileInsertLayerActions);
+                insertLayerOptions = insertLayerOptions.concat(workingFileInsertLayerOptions);
             }
             else if (readerSettle.value.type === 'svg') {
                 const image = readerSettle.value.result;
@@ -651,17 +663,15 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
                 if (image.height > largestHeight) {
                     largestHeight = image.height;
                 }
-                insertLayerActions.push(
-                    new InsertLayerAction<InsertVectorLayerOptions<ColorModel>>({
-                        type: 'vector',
-                        name: readerSettle.value.file.name,
-                        width: image.width,
-                        height: image.height,
-                        data: {
-                            sourceUuid: await createStoredSvg(image),
-                        },
-                    }),
-                );
+                insertLayerOptions.push({
+                    type: 'vector',
+                    name: readerSettle.value.file.name,
+                    width: image.width,
+                    height: image.height,
+                    data: {
+                        sourceUuid: await createStoredSvg(image),
+                    },
+                } satisfies InsertVectorLayerOptions<ColorModel>);
             }
             else if (readerSettle.value.type === 'video') {
                 const video = readerSettle.value.result;
@@ -671,17 +681,15 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
                 if (video.videoHeight > largestHeight) {
                     largestHeight = video.videoHeight;
                 }
-                insertLayerActions.push(
-                    new InsertLayerAction<InsertVideoLayerOptions<ColorModel>>({
-                        type: 'video',
-                        name: readerSettle.value.file.name,
-                        width: video.videoWidth,
-                        height: video.videoHeight,
-                        data: {
-                            sourceUuid: await createStoredVideo(video),
-                        },
-                    }),
-                );
+                insertLayerOptions.push({
+                    type: 'video',
+                    name: readerSettle.value.file.name,
+                    width: video.videoWidth,
+                    height: video.videoHeight,
+                    data: {
+                        sourceUuid: await createStoredVideo(video),
+                    },
+                } satisfies InsertVideoLayerOptions<ColorModel>);
             }
         } else if (readerSettle.status === 'rejected') {
             loadErrorMessages.push(readerSettle.reason);
@@ -697,15 +705,56 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
             newFileOptions.height = largestHeight || 1;
         }
 
+        const isEmptyAutoGeneratedFile = workingFileStore.state.layers.length === 0 && editorStore.get('isUsingAutoGeneratedFile');
+
         const fileUpdateActions: BaseAction[] = [];
         if (dialogOptions.insert) {
-            if (workingFileStore.state.layers.length === 0 && editorStore.get('isUsingAutoGeneratedFile')) {
-                fileUpdateActions.push(
-                    new UpdateFileAction({
-                        width: largestWidth,
-                        height: largestHeight,
-                    }),
-                );
+            if (isEmptyAutoGeneratedFile) {
+                const updateOptions: Partial<WorkingFileState> = {
+                    width: largestWidth,
+                    height: largestHeight,
+                };
+                if (newFileOptions.layerIdCounter != null) {
+                    updateOptions.layerIdCounter = workingFileStore.get('layerIdCounter') + newFileOptions.layerIdCounter;
+                }
+                fileUpdateActions.push(new UpdateFileAction(updateOptions));
+            } else {
+                const halfLargestWidth = largestWidth / 2;
+                const halfLargestHeight = largestHeight / 2;
+                let workingFilePoint: DOMPoint;
+                if (dialogOptions.pageX != null && dialogOptions.pageY != null) {
+                    let pageX = dialogOptions.pageX;
+                    let pageY = dialogOptions.pageY;
+                    pageX -= canvasStore.get('viewportCanvasOffsetLeft');
+                    pageY -= canvasStore.get('viewportCanvasOffsetTop');
+                    workingFilePoint = new DOMPoint(pageX * devicePixelRatio, pageY * devicePixelRatio)
+                        .matrixTransform(canvasStore.get('transform').inverse());
+                } else {
+                    workingFilePoint = new DOMPoint(
+                        (canvasStore.get('dndAreaLeft') + canvasStore.get('dndAreaWidth') / 2),
+                        (canvasStore.get('dndAreaTop') + canvasStore.get('dndAreaHeight') / 2),
+                    ).matrixTransform(canvasStore.get('transform').inverse());
+                }
+                if (workingFilePoint.x + halfLargestWidth > workingFileStore.get('width')) {
+                    workingFilePoint.x = workingFileStore.get('width') - halfLargestWidth;
+                }
+                if (workingFilePoint.x - halfLargestWidth < 0) {
+                    workingFilePoint.x = halfLargestWidth;
+                }
+                if (workingFilePoint.y + halfLargestHeight > workingFileStore.get('height')) {
+                    workingFilePoint.y = workingFileStore.get('height') - halfLargestHeight;
+                }
+                if (workingFilePoint.y - halfLargestHeight < 0) {
+                    workingFilePoint.y = halfLargestHeight;
+                }
+                for (const insertLayerOption of insertLayerOptions) {
+                    let transform = insertLayerOption.transform ?? new DOMMatrix();
+                    transform = new DOMMatrix().translateSelf(
+                        workingFilePoint.x - halfLargestWidth,
+                        workingFilePoint.y - halfLargestHeight,
+                    ).multiplySelf(transform);
+                    insertLayerOption.transform = transform;
+                }
             }
         } else {
             fileUpdateActions.push(
@@ -717,7 +766,7 @@ export async function openFromFileList({ files, dialogOptions }: FileListOpenOpt
         await historyStore.dispatch('runAction', {
             action: new BundleAction('openFile', 'action.openFile', [
                 ...fileUpdateActions,
-                ...insertLayerActions,
+                ...insertLayerOptions.map((options) => new InsertLayerAction(options)),
             ]),
         });
         if (!dialogOptions.insert) {

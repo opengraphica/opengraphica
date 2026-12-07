@@ -22,7 +22,7 @@ import type {
 
 export async function parseSerializedFileToActions(
     serializedFile: SerializedFile<ColorModel>,
-): Promise<{ workingFileDefinition: Partial<WorkingFileState>; insertLayerActions: InsertLayerAction<any>[]; }> {
+): Promise<{ workingFileDefinition: Partial<WorkingFileState>; insertLayerOptions: InsertAnyLayerOptions<any>[]; }> {
 
     const serializedMasks = serializedFile.masks;
     const masks: Record<number, WorkingFileLayerMask> = {};
@@ -51,16 +51,16 @@ export async function parseSerializedFileToActions(
         selectedLayerIds: serializedFile.selectedLayerIds,
         width: serializedFile.width,
     };
-    const insertLayerActions: InsertLayerAction<any>[] = await parseLayersToActions(serializedFile.layers);
+    const insertLayerOptions: InsertAnyLayerOptions<any>[] = await parseLayersToActions(serializedFile.layers);
     return {
         workingFileDefinition,
-        insertLayerActions,
+        insertLayerOptions,
     };
 }
 
-async function parseLayersToActions(layers: SerializedFileLayer<ColorModel>[]): Promise<InsertLayerAction<any>[]> {
-    let insertLayerActions: InsertLayerAction<any>[] = [];
-    let groupInsertLayerActions: InsertLayerAction<any>[] = [];
+async function parseLayersToActions(layers: SerializedFileLayer<ColorModel>[]): Promise<InsertAnyLayerOptions<any>[]> {
+    let insertLayerOptions: InsertAnyLayerOptions<any>[] = [];
+    let groupInsertLayerOptions: InsertAnyLayerOptions<any>[] = [];
     for (const layer of layers) {
         let parsedLayer: Partial<WorkingFileLayer<ColorModel>> = {
             blendingMode: layer.blendingMode,
@@ -95,7 +95,7 @@ async function parseLayersToActions(layers: SerializedFileLayer<ColorModel>[]): 
                 expanded: (layer as SerializedFileGroupLayer<ColorModel>).expanded,
                 layers: [],
             } as WorkingFileGroupLayer<ColorModel>;
-            groupInsertLayerActions = groupInsertLayerActions.concat(await parseLayersToActions((layer as SerializedFileGroupLayer<ColorModel>).layers));
+            groupInsertLayerOptions = groupInsertLayerOptions.concat(await parseLayersToActions((layer as SerializedFileGroupLayer<ColorModel>).layers));
         }
         else if (layer.type === 'raster') {
             const serializedLayer = layer as SerializedFileRasterLayer<ColorModel>;
@@ -200,12 +200,10 @@ async function parseLayersToActions(layers: SerializedFileLayer<ColorModel>[]): 
                 data: (layer as SerializedFileTextLayer<ColorModel>).data,
             } as WorkingFileTextLayer<ColorModel>;
         }
-        insertLayerActions.push(
-            new InsertLayerAction<InsertAnyLayerOptions<ColorModel>>(parsedLayer as InsertAnyLayerOptions<ColorModel>),
-        );
+        insertLayerOptions.push(parsedLayer as InsertAnyLayerOptions<ColorModel>);
     }
-    insertLayerActions = insertLayerActions.concat(groupInsertLayerActions);
-    return insertLayerActions;
+    insertLayerOptions = insertLayerOptions.concat(groupInsertLayerOptions);
+    return insertLayerOptions;
 }
 
 async function parseDataUrlToStoredImage(dataUrl: string): Promise<string> {
