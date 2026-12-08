@@ -274,15 +274,20 @@ async function toBlobWithMaxFileSize(
 export async function save(blob: Blob, fileName: string, fileHandle?: FileSystemFileHandle | null) {
     if (window.Capacitor?.isNativePlatform()) {
         const { Directory, Filesystem } = await import('@capacitor/filesystem');
+        const { MediaScanner } = await import('@opengraphica/capacitor-media-scanner');
         const { default: writeBlob } = await import('capacitor-blob-writer');
         if (!await Filesystem.checkPermissions()) {
             await Filesystem.requestPermissions();
         }
-        await writeBlob({
+        const writtenFileUri = await writeBlob({
             path: fileName,
             blob,
             directory: Directory.Documents,
             recursive: true,
+        });
+        MediaScanner.scanFile({
+            path: writtenFileUri,
+            mimeType: blob.type,
         });
         appEmitter.emit('app.notify', {
             type: 'info',
