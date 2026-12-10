@@ -12,7 +12,7 @@ import type {
     RendererBrushStrokeSettings, RendererBrushStrokePreviewSettings, RendererTextureTile,
     WorkingFileLayer, WorkingFileLayerMask,
     RendererBucketFillSettings, RendererPickedVectorLayerElement,
-    Webgl2RendererCanvasFilter
+    Webgl2RendererCanvasFilter, RendererPrepareBrushStrokeSettings
 } from '@/types';
 
 export class Webgl2RendererBackendInterface implements Webgl2RendererBackendPublic {
@@ -261,6 +261,25 @@ export class Webgl2RendererBackendInterface implements Webgl2RendererBackendPubl
         });
 
         return (await this.messageReceived(BackendWorkerMessage.TAKE_SNAPSHOT_RESULT)).bitmap;
+    }
+
+    async prepareForBrushStroke(
+        settings: RendererPrepareBrushStrokeSettings,
+    ) {
+        this.backendWorker.postMessage({
+            type: BackendWorkerMessage.PREPARE_FOR_BRUSH_STROKE,
+            settings,
+        });
+
+        await this.messageReceived(BackendWorkerMessage.PREPARE_FOR_BRUSH_STROKE_RESULT);
+    }
+
+    async disposeCachedResources() {
+        this.backendWorker.postMessage({
+            type: BackendWorkerMessage.DISPOSE_CACHED_RESOURCES,
+        });
+
+        await this.messageReceived(BackendWorkerMessage.DISPOSE_CACHED_RESOURCES_RESULT);
     }
 
     async startBrushStroke(settings: RendererBrushStrokeSettings) {

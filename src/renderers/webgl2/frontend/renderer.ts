@@ -30,7 +30,8 @@ import type {
     RendererBrushStrokeSettings, RendererBrushStrokePreviewSettings,
     RendererFrontendApplySelectionMaskToAlphaChannelOptions,
     RendererLayerWatcher, RendererTextureTile, WorkingFileAnyLayer,
-    RendererBucketFillSettings, RendererPickedVectorLayerElement
+    RendererBucketFillSettings, RendererPickedVectorLayerElement,
+    RendererPrepareBrushStrokeSettings
 } from '@/types';
 
 type AsyncCallback<T> = () => T | PromiseLike<T>;
@@ -500,6 +501,16 @@ export class Webgl2RendererFrontend implements RendererFrontend {
 
     async overrideLayerFilterParams(layerId: number, filterIndex: number, params?: Record<string, any> | null) {
         await this.rendererBackend.overrideLayerFilterParams(layerId, filterIndex, params ? deepToRaw(params) : params);
+    }
+
+    async prepareForBrushStroke(
+        settings: RendererPrepareBrushStrokeSettings,
+    ) {
+        await this.rendererBackend.prepareForBrushStroke(settings);
+    }
+
+    async disposeCachedResources() {
+        await this.rendererBackend.disposeCachedResources();
     }
 
     async startBrushStroke(

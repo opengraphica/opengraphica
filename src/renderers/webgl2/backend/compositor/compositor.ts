@@ -6,6 +6,8 @@ import { Vector4 } from 'three/src/math/Vector4';
 import { BrushPreview } from './brush-preview';
 import { BrushStroke } from './brush-stroke';
 import { BucketFill } from './bucket-fill';
+import { MaterialCache } from './material-cache';
+import { RenderTargetFactory } from './render-target-factory';
 
 import type { WebGLRenderer } from 'three';
 import type { SelectionMask } from '../selection-mask';
@@ -19,6 +21,9 @@ export class Compositor {
     selectionMask!: SelectionMask;
     originalViewport!: Vector4;
 
+    renderTargetFactory!: RenderTargetFactory;
+    materialCache!: MaterialCache;
+
     brushPreview!: BrushPreview;
     brushStrokes = new Map<number, BrushStroke>();
     brushStrokeCounter: number = 0;
@@ -27,12 +32,27 @@ export class Compositor {
 
     constructor(renderer: WebGLRenderer, selectionMask: SelectionMask) {
         this.renderer = renderer;
+        this.renderTargetFactory = new RenderTargetFactory(this.renderer);
+        this.materialCache = new MaterialCache();
         this.selectionMask = selectionMask;
-        this.brushPreview = new BrushPreview(this.renderer);
+        this.brushPreview = new BrushPreview(this.renderer, this.renderTargetFactory, this.materialCache);
     }
 
     setOriginalViewport(originalViewport: Vector4) {
         this.originalViewport = originalViewport;
+    }
+
+    prepareForBrushStroke(
+        brushSize: number,
+        textureWidth: number,
+        textureHeight: number,
+    ) {
+        this.renderTargetFactory.prepareForBrushStroke(brushSize, textureWidth, textureHeight);
+    }
+
+    disposeCachedResources() {
+        this.renderTargetFactory.disposeUnusedRenderTargets();
+        this.materialCache.disposeUnusedMaterials();
     }
 
     startBrushStroke(
@@ -44,6 +64,8 @@ export class Compositor {
         const brushStrokeIndex = this.brushStrokeCounter++;
         this.brushStrokes.set(brushStrokeIndex, new BrushStroke(
             this.renderer,
+            this.renderTargetFactory,
+            this.materialCache,
             this.selectionMask,
             this.originalViewport,
             texture,

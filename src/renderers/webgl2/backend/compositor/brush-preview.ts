@@ -5,12 +5,16 @@ import { Vector4 } from 'three/src/math/Vector4';
 import { WebGLRenderTarget } from 'three/src/renderers/WebGLRenderTarget';
 
 import { BrushStroke, tryHalfFloatColorBuffers } from './brush-stroke';
+import { RenderTargetFactory } from './render-target-factory';
+import { MaterialCache } from './material-cache';
 
 import type { RendererBrushStrokePreviewSettings } from '@/types';
 import type { Texture, WebGLRenderer } from 'three';
 
 export class BrushPreview {
     renderer: WebGLRenderer;
+    renderTargetFactory: RenderTargetFactory;
+    materialCache: MaterialCache;
     renderTarget!: WebGLRenderTarget<Texture<ImageBitmap>>;
 
     p0x = 10; p0y = 32;
@@ -24,8 +28,10 @@ export class BrushPreview {
     // Check if the preview actually renders something first - for iOS
     isSanityCheckRan: boolean = false;
 
-    constructor(renderer: WebGLRenderer) {
+    constructor(renderer: WebGLRenderer, renderTargetFactory: RenderTargetFactory, materialCache: MaterialCache) {
         this.renderer = renderer;
+        this.renderTargetFactory = renderTargetFactory;
+        this.materialCache = materialCache;
 
         this.renderTarget = new WebGLRenderTarget(256, 64, {
             minFilter: NearestFilter,
@@ -128,6 +134,8 @@ export class BrushPreview {
     ): Promise<Uint8Array> {
         const brushStroke = new BrushStroke(
             this.renderer,
+            this.renderTargetFactory,
+            this.materialCache,
             undefined,
             originalViewport,
             this.renderTarget.texture,

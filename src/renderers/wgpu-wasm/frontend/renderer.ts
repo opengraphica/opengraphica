@@ -25,7 +25,7 @@ import type {
     RendererBrushStrokeSettings, RendererBrushStrokePreviewSettings,
     RendererFrontendApplySelectionMaskToAlphaChannelOptions, RendererBucketFillSettings,
     RendererLayerWatcher, RendererTextureTile, WorkingFileAnyLayer,
-    RendererPickedVectorLayerElement
+    RendererPickedVectorLayerElement, RendererPrepareBrushStrokeSettings
 } from '@/types';
 
 export class WgpuWasmRendererFrontend implements RendererFrontend {
@@ -254,6 +254,14 @@ export class WgpuWasmRendererFrontend implements RendererFrontend {
     }
 
     async overrideLayerFilterParams(layerId: number, filterIndex: number, params?: Record<string, any> | null) {
+
+    }
+
+    async prepareForBrushStroke(settings: RendererPrepareBrushStrokeSettings) {
+
+    }
+
+    async disposeCachedResources(): Promise<void> {
 
     }
 

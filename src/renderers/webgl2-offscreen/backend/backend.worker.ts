@@ -150,6 +150,20 @@ self.onmessage = ({ data }) => {
                 }, [bitmap]);
             }).catch(logError);
             break;
+        case BackendWorkerMessage.PREPARE_FOR_BRUSH_STROKE:
+            rendererBackend.prepareForBrushStroke(data.settings).then(() => {
+                self.postMessage({
+                    type: BackendWorkerMessage.PREPARE_FOR_BRUSH_STROKE_RESULT,
+                });
+            }).catch(logError);
+            break;
+        case BackendWorkerMessage.DISPOSE_CACHED_RESOURCES:
+            rendererBackend.disposeCachedResources().then(() => {
+                self.postMessage({
+                    type: BackendWorkerMessage.DISPOSE_CACHED_RESOURCES_RESULT,
+                });
+            }).catch(logError);
+            break;
         case BackendWorkerMessage.START_BRUSH_STROKE:
             rendererBackend.startBrushStroke(data.settings).then(() => {
                 self.postMessage({

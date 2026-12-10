@@ -77,6 +77,12 @@ export interface RendererBrushStrokeSettings extends RendererBrushStrokeSettings
     drawMode?: RendererBrushStrokeDrawMode;
 }
 
+export interface RendererPrepareBrushStrokeSettings {
+    layerWidth: number;
+    layerHeight: number;
+    size: number;
+}
+
 export interface RendererBucketFillSettings {
     layerIds: number[];
     color: Float16Array; // r, g, b, a
@@ -99,6 +105,8 @@ export interface RendererFrontend {
     takeSnapshot(imageWidth: number, imageHeight: number, options?: RendererFrontendTakeSnapshotOptions): Promise<ImageBitmap>;
     pickColor(canvasX: number, canvasY: number): Promise<RGBAColor>;
     overrideLayerFilterParams(layerId: number, filterIndex: number, params?: Record<string, any> | null): Promise<void>;
+    prepareForBrushStroke(settings: RendererPrepareBrushStrokeSettings): Promise<void>;
+    disposeCachedResources(): Promise<void>;
     startBrushStroke(settings: RendererBrushStrokeSettings): Promise<void>;
     moveBrushStroke(layerId: number, x: number, y: number, size: number, angle: number, density: number, colorBlendingStrength: number, concentration: number): Promise<void>;
     stopBrushStroke(layerId: number): Promise<RendererTextureTile[]>;

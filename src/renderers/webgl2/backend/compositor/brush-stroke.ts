@@ -14,23 +14,16 @@ import { WebGLRenderTarget } from 'three/src/renderers/WebGLRenderTarget';
 
 import { LayerBlendingMode } from '@/renderers/webgl2/layers/base/blending-mode';
 
-import blendingModesSetupFragmentShader from '@/renderers/webgl2/layers/base/shader/blending-modes.setup.frag';
-import brushStrokeVertexShader from './shader/brush-stroke.vert';
-import brushStrokeFragmentShader from './shader/brush-stroke.frag';
-import brushCompositorVertexShader from './shader/brush-compositor.vert';
-import brushCompositorFragmentShader from './shader/brush-compositor.frag';
-import copyTileVertexShader from './shader/copy-tile.vert';
-import copyTileFragmentShader from './shader/copy-tile.frag';
 import gaussianBlurVertexShader from './shader/gaussian-blur.vert';
 import gaussianBlurFragmentShader from './shader/gaussian-blur.frag';
-import sampleBrushColorVertexShader from './shader/sample-brush-color.vert';
-import sampleBrushColorFragmentShader from './shader/sample-brush-color.frag';
 import sharpenVertexShader from './shader/sharpen.vert';
 import sharpenFragmentShader from './shader/sharpen.frag';
 
 import { markRenderDirty, getWebgl2RendererBackend } from '..';
 
 import { RendererBrushStrokeDrawMode } from '@/types/renderer';
+import type { RenderTargetFactory, ReusableWebGLRenderTarget } from './render-target-factory';
+import type { MaterialCache } from './material-cache';
 import type { Camera, WebGLRenderer } from 'three';
 import type { SelectionMask } from '../selection-mask';
 import type {
@@ -51,6 +44,8 @@ export function tryHalfFloatColorBuffers() {
 export class BrushStroke {
     originalViewport!: Vector4;
     renderer!: WebGLRenderer;
+    renderTargetFactory!: RenderTargetFactory;
+    materialCache!: MaterialCache;
     selectionMask: SelectionMask | undefined;
     texture!: Texture<ImageBitmap>;
     layerSize!: Vector2;
@@ -90,10 +85,10 @@ export class BrushStroke {
     compositeDirtyTiles!: Uint8Array;
 
     // TODO - share this across multiple brush strokes?
-    destinationTextureRenderTargets: Array<WebGLRenderTarget | undefined> = [];
-    brushStrokeRenderTargets: Array<WebGLRenderTarget | undefined> = [];
-    brushBlendRenderTargetStack: Array<WebGLRenderTarget> = [];
-    outputRenderTargetStack: Array<WebGLRenderTarget> = [];
+    destinationTextureRenderTargets: Array<ReusableWebGLRenderTarget | undefined> = [];
+    brushStrokeRenderTargets: Array<ReusableWebGLRenderTarget | undefined> = [];
+    brushBlendRenderTargetStack: Array<ReusableWebGLRenderTarget> = [];
+    outputRenderTargetStack: Array<ReusableWebGLRenderTarget> = [];
     brushColorRenderTarget1!: WebGLRenderTarget;
     brushColorRenderTarget2!: WebGLRenderTarget;
     inactiveBrushColorRenderTarget!: WebGLRenderTarget;
@@ -116,6 +111,8 @@ export class BrushStroke {
 
     constructor(
         renderer: WebGLRenderer,
+        renderTargetFactory: RenderTargetFactory,
+        materialCache: MaterialCache,
         selectionMask: SelectionMask | undefined,
         originalViewport: Vector4,
         texture: Texture<ImageBitmap>,
@@ -124,6 +121,8 @@ export class BrushStroke {
         settings: RendererBrushStrokeSettings,
     ) {
         this.renderer = renderer;
+        this.renderTargetFactory = renderTargetFactory;
+        this.materialCache = materialCache;
         this.selectionMask = selectionMask;
         this.originalViewport = originalViewport;
         this.texture = texture;
@@ -144,11 +143,7 @@ export class BrushStroke {
         this.scene = new Scene();
         this.geometry = new PlaneGeometry(2, 2);
 
-        const maxTileSize = 8192;
-        const minTileSize = Math.max(64, Math.max(this.texture.image.width, this.texture.image.height) / 8);
-        const approxTileCount = Math.ceil(Math.sqrt(this.brushSize * this.brushSize) / 1024);
-        const estimatedTileSize = Math.max(minTileSize, Math.min(maxTileSize, Math.floor(Math.sqrt((this.brushSize * this.brushSize) / approxTileCount))));
-        this.tileSize = Math.pow(2, Math.round(Math.log2(estimatedTileSize)));
+        this.tileSize = this.renderTargetFactory.estimateBrushTileSize(this.brushSize, this.texture.image.width, this.texture.image.height);
 
         this.xTileCount = Math.ceil(this.texture.image.width / this.tileSize);
         this.yTileCount = Math.ceil(this.texture.image.height / this.tileSize);
@@ -160,78 +155,42 @@ export class BrushStroke {
 
         this.createBrushColorRenderTargets();
 
-        this.brushMaterial = new ShaderMaterial({
-            defines: {
-                cBrushShape: BrushShapeShaderConstant[settings.shape] ?? 0,
-            },
-            uniforms: {
-                brushStrokeMap: { value: undefined },
-                brushColorMap: { value: this.brushColorRenderTarget1.texture },
-                tileOffsetAndSize: { value: new Vector4() },
-                brushTransform: { value: new Matrix4() },
-                brushHardness: { value: this.brushHardness },
-            },
-            vertexShader: brushStrokeVertexShader,
-            fragmentShader: brushStrokeFragmentShader,
-            depthTest: false,
-            depthWrite: false,
-            transparent: true,
-            premultipliedAlpha: true,
-        });
+        this.brushMaterial = this.materialCache.createBrushStrokeMaterial();
+        this.brushMaterial.defines.cBrushShape = BrushShapeShaderConstant[settings.shape] ?? 0;
+        this.brushMaterial.uniforms.brushStrokeMap.value = undefined;
+        this.brushMaterial.uniforms.brushColorMap.value = this.brushColorRenderTarget1.texture;
+        this.brushMaterial.uniforms.tileOffsetAndSize.value = new Vector4();
+        this.brushMaterial.uniforms.brushTransform.value = new Matrix4();
+        this.brushMaterial.uniforms.brushHardness.value = this.brushHardness;
+        this.brushMaterial.needsUpdate = true;
 
-        this.copyTileMaterial = new ShaderMaterial({
-            uniforms: {
-                map: { value: texture },
-                tileOffsetAndSize: { value: new Vector4() },
-            },
-            vertexShader: copyTileVertexShader,
-            fragmentShader: copyTileFragmentShader,
-            depthTest: false,
-            depthWrite: false,
-            transparent: true,
-            premultipliedAlpha: true,
-        });
+        this.copyTileMaterial = this.materialCache.createCopyTileMaterial();
+        this.copyTileMaterial.uniforms.map.value = texture;
+        this.copyTileMaterial.uniforms.tileOffsetAndSize.value = new Vector4();
+        this.copyTileMaterial.needsUpdate = true;
 
-        this.sampleBrushColorMaterial = new ShaderMaterial({
-            uniforms: {
-                sampleMap: { value: texture },
-                previousColorMap: { value: this.brushColorRenderTarget2.texture },
-                tileOffsetAndSize: { value: new Vector4() },
-                brushColor: { value: new Vector4(this.brushColor[0], this.brushColor[1], this.brushColor[2], 1.0) },
-                brushBlendingPersistenceBearingConcentration: { value: new Vector4(0, 0, 0, 1) },
-            },
-            vertexShader: sampleBrushColorVertexShader,
-            fragmentShader: sampleBrushColorFragmentShader,
-            depthTest: false,
-            depthWrite: false,
-            transparent: true,
-            premultipliedAlpha: true,
-        });
+        this.sampleBrushColorMaterial = this.materialCache.createSampleBrushColorMaterial();
+        this.sampleBrushColorMaterial.uniforms.sampleMap.value = texture;
+        this.sampleBrushColorMaterial.uniforms.previousColorMap.value = this.brushColorRenderTarget2.texture;
+        this.sampleBrushColorMaterial.uniforms.tileOffsetAndSize.value = new Vector4();
+        this.sampleBrushColorMaterial.uniforms.brushColor.value = new Vector4(this.brushColor[0], this.brushColor[1], this.brushColor[2], 1.0);
+        this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value = new Vector4(0, 0, 0, 1);
+        this.sampleBrushColorMaterial.needsUpdate = true;
 
         const selectionMaskTexture = this.selectionMask?.getTexture();
-        this.compositorMaterial = new ShaderMaterial({
-            defines: {
-                cBrushDrawMode: this.drawMode,
-                cLayerBlendingMode: LayerBlendingMode[this.blendingMode],
-                cSelectionMaskEnabled: selectionMaskTexture ? 1 : 0,
-            },
-            uniforms: {
-                srcMap: { value: undefined },
-                dstMap: { value: undefined },
-                refMap: { value: undefined },
-                selectionMaskMap: { value: selectionMaskTexture },
-                dstOffsetAndSize: { value: new Vector4() },
-                refOffsetAndSize: { value: new Vector4() },
-                brushAlphaConcentrationExtra: { value: new Vector4(this.brushColor[3], 0, 0, 0) },
-                selectionMaskTransform: { value: new Matrix4() },
-            },
-            vertexShader: brushCompositorVertexShader,
-            fragmentShader: blendingModesSetupFragmentShader + '\n' + brushCompositorFragmentShader,
-            depthTest: false,
-            depthWrite: false,
-            transparent: true,
-            premultipliedAlpha: true,
-        });
+        this.compositorMaterial = this.materialCache.createBrushCompositorMaterial();
+        this.compositorMaterial.defines.cBrushDrawMode = this.drawMode;
+        this.compositorMaterial.defines.cLayerBlendingMode = LayerBlendingMode[this.blendingMode];
+        this.compositorMaterial.defines.cSelectionMaskEnabled = selectionMaskTexture ? 1 : 0;
+        this.compositorMaterial.uniforms.srcMap.value = undefined;
+        this.compositorMaterial.uniforms.dstMap.value = undefined;
+        this.compositorMaterial.uniforms.refMap.value = undefined;
+        this.compositorMaterial.uniforms.selectionMaskMap.value = selectionMaskTexture;
+        this.compositorMaterial.uniforms.dstOffsetAndSize.value = new Vector4();
+        this.compositorMaterial.uniforms.refOffsetAndSize.value = new Vector4();
+        this.compositorMaterial.uniforms.brushAlphaConcentrationExtra.value = new Vector4(this.brushColor[3], 0, 0, 0);
+        this.compositorMaterial.uniforms.selectionMaskTransform.value = new Matrix4();
+        this.compositorMaterial.needsUpdate = true;
 
         if (this.drawMode === RendererBrushStrokeDrawMode.BLUR) {
             this.gaussianBlurMaterial = new ShaderMaterial({
@@ -875,17 +834,19 @@ export class BrushStroke {
                 return renderTarget;
             }
         }
-        const renderTarget = new WebGLRenderTarget(tileWidth, tileHeight, {
+        const renderTarget = this.renderTargetFactory.createRenderTarget({
+            width: tileWidth,
+            height: tileHeight,
             type: this.texture.type,
-            minFilter: NearestFilter,
-            magFilter: NearestFilter,
-            wrapS: ClampToEdgeWrapping,
-            wrapT: ClampToEdgeWrapping,
-            format: RGBAFormat,
+            // minFilter: NearestFilter,
+            // magFilter: NearestFilter,
+            // wrapS: ClampToEdgeWrapping,
+            // wrapT: ClampToEdgeWrapping,
+            // format: RGBAFormat,
             internalFormat: this.texture.internalFormat,
-            depthBuffer: false,
+            // depthBuffer: false,
             colorSpace: this.texture.colorSpace as never,
-            stencilBuffer: false,
+            // stencilBuffer: false,
         });
         this.outputRenderTargetStack.push(renderTarget);
         return renderTarget;
@@ -932,18 +893,20 @@ export class BrushStroke {
                 return renderTarget;
             }
         }
-        const renderTarget = new WebGLRenderTarget(tileWidth, tileHeight, {
+        const renderTarget = this.renderTargetFactory.createRenderTarget({
+            width: tileWidth,
+            height: tileHeight,
             type: this.isHalfFloat ? HalfFloatType : UnsignedByteType,
-            minFilter: NearestFilter,
-            magFilter: NearestFilter,
-            wrapS: ClampToEdgeWrapping,
-            wrapT: ClampToEdgeWrapping,
-            format: RGBAFormat,
-            internalFormat: this.isHalfFloat ? undefined : this.texture.internalFormat,
-            depthBuffer: false,
+            // minFilter: NearestFilter,
+            // magFilter: NearestFilter,
+            // wrapS: ClampToEdgeWrapping,
+            // wrapT: ClampToEdgeWrapping,
+            // format: RGBAFormat,
+            internalFormat: this.isHalfFloat ? null : this.texture.internalFormat,
+            // depthBuffer: false,
             colorSpace: LinearSRGBColorSpace,
-            stencilBuffer: false,
-            generateMipmaps: false,
+            // stencilBuffer: false,
+            // generateMipmaps: false,
         });
         this.brushBlendRenderTargetStack.push(renderTarget);
         return renderTarget;
@@ -958,18 +921,20 @@ export class BrushStroke {
         const tileIndex = yi * this.xTileCount + xi;
         let renderTarget = this.destinationTextureRenderTargets[tileIndex];
         if (!renderTarget) {
-            renderTarget = new WebGLRenderTarget(tileWidth, tileHeight, {
+            renderTarget = this.renderTargetFactory.createRenderTarget({
+                width: tileWidth,
+                height: tileHeight,
                 type: UnsignedByteType, // Required for readRenderTargetPixelsAsync read.
-                minFilter: NearestFilter,
-                magFilter: NearestFilter,
-                wrapS: ClampToEdgeWrapping,
-                wrapT: ClampToEdgeWrapping,
-                format: RGBAFormat,
+                // minFilter: NearestFilter,
+                // magFilter: NearestFilter,
+                // wrapS: ClampToEdgeWrapping,
+                // wrapT: ClampToEdgeWrapping,
+                // format: RGBAFormat,
                 internalFormat: this.texture.internalFormat,
-                depthBuffer: false,
+                // depthBuffer: false,
                 colorSpace: SRGBColorSpace,
-                stencilBuffer: false,
-                generateMipmaps: false,
+                // stencilBuffer: false,
+                // generateMipmaps: false,
             });
             this.destinationTextureRenderTargets[tileIndex] = renderTarget;
 
@@ -997,18 +962,20 @@ export class BrushStroke {
         const tileIndex = yi * this.xTileCount + xi;
         let renderTarget = this.brushStrokeRenderTargets[tileIndex];
         if (!renderTarget) {
-            renderTarget = new WebGLRenderTarget(tileWidth, tileHeight, {
+            renderTarget = this.renderTargetFactory.createRenderTarget({
+                width: tileWidth,
+                height: tileHeight,
                 type: this.isHalfFloat ? HalfFloatType : UnsignedByteType,
-                minFilter: NearestFilter,
-                magFilter: NearestFilter,
-                wrapS: ClampToEdgeWrapping,
-                wrapT: ClampToEdgeWrapping,
-                format: RGBAFormat,
+                // minFilter: NearestFilter,
+                // magFilter: NearestFilter,
+                // wrapS: ClampToEdgeWrapping,
+                // wrapT: ClampToEdgeWrapping,
+                // format: RGBAFormat,
                 internalFormat: this.texture.internalFormat,
-                depthBuffer: false,
+                // depthBuffer: false,
                 colorSpace: LinearSRGBColorSpace,
-                stencilBuffer: false,
-                generateMipmaps: false,
+                // stencilBuffer: false,
+                // generateMipmaps: false,
             });
             this.brushStrokeRenderTargets[tileIndex] = renderTarget;
         }
@@ -1019,24 +986,32 @@ export class BrushStroke {
         getWebgl2RendererBackend().unregisterBeforeRenderCallback(this.composite);
 
         this.geometry?.dispose();
-        this.brushMaterial?.dispose();
-        this.copyTileMaterial?.dispose();
+        this.materialCache.releaseBrushStrokeMaterial();
+        this.materialCache.releaseCopyTileMaterial();
+        this.materialCache.releaseSampleBrushColorMaterial();
+        this.materialCache.releaseBrushCompositorMaterial();
 
         for (const renderTarget of this.destinationTextureRenderTargets) {
-            renderTarget?.dispose();
+            this.renderTargetFactory.releaseRenderTarget(renderTarget);
         }
 
         for (const renderTarget of this.brushStrokeRenderTargets) {
-            renderTarget?.dispose();
+            this.renderTargetFactory.releaseRenderTarget(renderTarget);
         }
 
         for (const renderTarget of this.brushBlendRenderTargetStack) {
-            renderTarget.dispose();
+            this.renderTargetFactory.releaseRenderTarget(renderTarget);
         }
 
         for (const renderTarget of this.outputRenderTargetStack) {
-            renderTarget.dispose();
+            this.renderTargetFactory.releaseRenderTarget(renderTarget);
         }
+
+        this.gaussianBlurMaterial?.dispose();
+        this.gaussianBlurRenderTarget?.dispose();
+        this.sharpenMaterial?.dispose();
+        this.sharpenRenderTarget?.dispose();
+        this.cloneRenderTarget?.dispose();
 
         this.brushColorRenderTarget1.dispose();
         this.brushColorRenderTarget2.dispose();

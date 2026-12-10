@@ -50,7 +50,7 @@ const devicePixelRatio = window.devicePixelRatio || 1;
 export default class CanvasDrawBrushController extends BaseCanvasMovementController {
 
     private canvasViewDirtyUnwatch: WatchStopHandle | null = null;
-    private brushSizeUnwatch: WatchStopHandle | null = null;
+    private prepareBrushStrokeUnwatch: WatchStopHandle | null = null;
     private selectedLayerIdsUnwatch: WatchStopHandle | null = null;
     private pointerPenMaxPressureMarginUnwatch: WatchStopHandle | null = null;
     private isPreviewingSizeUnwatch: WatchStopHandle | null = null;
@@ -84,6 +84,14 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
             this.renderer.getMaxTextureSize().then((maxTextureSize) => {
                 this.maxTextureSize = maxTextureSize;
             });
+            const selectedLayers = getSelectedLayers();
+            if (selectedLayers.length > 0) {
+                this.renderer.prepareForBrushStroke({
+                    layerWidth: selectedLayers[0].width,
+                    layerHeight: selectedLayers[0].height,
+                    size: brushSize.value,
+                });
+            }
         });
 
         this.canvasViewDirtyUnwatch = watch(() => canvasStore.state.viewDirty, () => {
@@ -117,6 +125,19 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
         this.pointerPenMaxPressureMarginUnwatch = watch(() => preferencesStore.state.pointerPenMaxPressureMargin, (pointerPenMaxPressureMargin) => {
             this.pointerPenMaxPressureMargin = pointerPenMaxPressureMargin;
         }, { immediate: true });
+
+        this.prepareBrushStrokeUnwatch = watch(() => [workingFileStore.state.selectedLayerIds, brushSize.value, isPreviewingSize.value], () => {
+            if (!isPreviewingSize.value) {
+                const selectedLayers = getSelectedLayers();
+                if (selectedLayers.length > 0) {
+                    this.renderer?.prepareForBrushStroke({
+                        layerWidth: selectedLayers[0].width,
+                        layerHeight: selectedLayers[0].height,
+                        size: brushSize.value,
+                    });
+                }
+            }
+        });
 
         this.isPreviewingSizeUnwatch = watch(() => isPreviewingSize.value, () => {
             if (isPreviewingSize.value) {
@@ -165,12 +186,14 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
     onLeave(): void {
         super.onLeave();
 
+        this.renderer?.disposeCachedResources();
+
         showBrushDrawer.value = false;
 
         this.canvasViewDirtyUnwatch?.();
         this.canvasViewDirtyUnwatch = null;
-        this.brushSizeUnwatch?.();
-        this.brushSizeUnwatch = null;
+        this.prepareBrushStrokeUnwatch?.();
+        this.prepareBrushStrokeUnwatch = null;
         this.pointerPenMaxPressureMarginUnwatch?.();
         this.pointerPenMaxPressureMarginUnwatch = null;
         this.selectedLayerIdsUnwatch?.();

@@ -33,7 +33,7 @@ import type {
     RendererBrushStrokeSettings, RendererBrushStrokePreviewSettings, RendererTextureTile,
     Webgl2RendererCanvasFilter, Webgl2RendererMeshController, WorkingFileLayer,
     WorkingFileGroupLayer, WorkingFileLayerFilter, WorkingFileLayerMask,
-    RendererFrontendTakeSnapshotCropOptions, ClassType,
+    RendererFrontendTakeSnapshotCropOptions, ClassType, RendererPrepareBrushStrokeSettings,
     RendererBucketFillSettings, RendererPickedVectorLayerElement
 } from '@/types';
 
@@ -80,6 +80,8 @@ export interface Webgl2RendererBackendPublic {
     queueCreateLayerPasses(): Promise<void>;
     applySelectionMaskToAlphaChannel(layerId: number, options?: Webgl2RendererApplySelectionMaskToAlphaChannelOptions): Promise<RendererTextureTile[]>;
     takeSnapshot(imageWidth: number, imageHeight: number, options?: Webgl2RendererBackendTakeSnapshotOptions): Promise<ImageBitmap>;
+    prepareForBrushStroke(settings: RendererPrepareBrushStrokeSettings): Promise<void>;
+    disposeCachedResources(): Promise<void>;
     startBrushStroke(settings: RendererBrushStrokeSettings): Promise<void>;
     moveBrushStroke(layerId: number, x: number, y: number, size: number, angle: number, density: number, colorBlendingStrength: number, concentration: number): Promise<void>;
     stopBrushStroke(layerId: number): Promise<RendererTextureTile[]>;
@@ -769,6 +771,17 @@ export class Webgl2RendererBackend implements Webgl2RendererBackendPublic {
         snapshotRenderTarget.dispose();
 
         return bitmap;
+    }
+
+    async prepareForBrushStroke(
+        settings: RendererPrepareBrushStrokeSettings,
+    ) {
+        const { size, layerWidth, layerHeight } = settings;
+        this.compositor.prepareForBrushStroke(size, layerWidth, layerHeight);
+    }
+
+    async disposeCachedResources() {
+        this.compositor.disposeCachedResources();
     }
 
     async startBrushStroke(
