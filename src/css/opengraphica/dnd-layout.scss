@@ -74,6 +74,14 @@
     max-width: 100%;
     max-height: 100%;
 
+    &.og-layout-dnd-container--reveal-canvas {
+        > header,
+        > footer,
+        > .og-layout-dnd-center > aside {
+            visibility: hidden !important;
+        }
+    }
+
     > header {
         flex-grow: 0;
         flex-shrink: 0;

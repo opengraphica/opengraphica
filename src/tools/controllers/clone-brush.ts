@@ -354,11 +354,18 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
         super.onPointerMove(e);
 
         if ((e.pointerType === 'pen' || !editorStore.state.isPenUser) && !isPreviewingSize.value) {
-            cursorHoverPosition.value = new DOMPoint(
-                this.lastCursorX * devicePixelRatio,
-                this.lastCursorY * devicePixelRatio,
-            ).matrixTransform(canvasStore.state.transform.inverse());
-            cursorHoverAngle.value = e.twist;
+            if (this.moveTranslateStart == null) {
+                cursorHoverPosition.value = new DOMPoint(
+                    this.lastCursorX * devicePixelRatio,
+                    this.lastCursorY * devicePixelRatio,
+                ).matrixTransform(canvasStore.state.transform.inverse());
+                cursorHoverAngle.value = e.twist;
+            } else {
+                cursorHoverPosition.value = new DOMPoint(
+                    -100000000000,
+                    -100000000000,
+                );
+            }
             if (this.sourceLayer) {
                 const { width, height, transform: layerTransform } = this.sourceLayer;
                 const point = new DOMPoint(
@@ -418,6 +425,15 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
                 this.cloneBrushStroke?.addPoint(point);
             }
             this.cloneLoopLastPointerMoveTimestamp = performance.now();
+
+            if (
+                this.lastCursorX < canvasStore.state.dndAreaLeft / devicePixelRatio
+                || this.lastCursorX > (canvasStore.state.dndAreaLeft + canvasStore.state.dndAreaWidth) / devicePixelRatio
+                || this.lastCursorY < canvasStore.state.dndAreaTop / devicePixelRatio
+                || this.lastCursorY > (canvasStore.state.dndAreaTop + canvasStore.state.dndAreaHeight) / devicePixelRatio
+            ) {
+                editorStore.set('fullyRevealCanvas', true);
+            }
         }
     }
 
@@ -500,6 +516,8 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
     }
 
     private async cloneEnd(e: PointerEvent) {
+        editorStore.set('fullyRevealCanvas', false);
+
         if (this.clonePointerId === e.pointerId) {
             this.clonePointerId = null;
 

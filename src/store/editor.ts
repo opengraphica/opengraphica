@@ -141,6 +141,7 @@ interface EditorState {
     hasClipboardUpdateSupport: boolean;
     floatingDocksContainer: HTMLElement | null;
     floatingDockRects: FloatingDockRect[];
+    fullyRevealCanvas: boolean;
     isActiveToolbarExclusive: boolean;
     isOnline: boolean;
     isPenUser: boolean;
@@ -222,6 +223,7 @@ const store = new PerformantStore<EditorStore>({
         hasClipboardUpdateSupport: false,
         floatingDocksContainer: null,
         floatingDockRects: [],
+        fullyRevealCanvas: false,
         isActiveToolbarExclusive: false,
         isOnline: window.navigator.onLine ?? true,
         isPenUser: false,

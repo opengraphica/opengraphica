@@ -1,6 +1,8 @@
 <template>
     <div
-        ref="dndContainerElement" class="og-layout-dnd-container"
+        ref="dndContainerElement"
+        class="og-layout-dnd-container"
+        :class="{ 'og-layout-dnd-container--reveal-canvas': editorStore.state.fullyRevealCanvas }"
         :style="{
             '--og-sidebar-left-width': sidebarLeftWidth + 'px',
             '--og-sidebar-right-width': sidebarRightWidth + 'px',

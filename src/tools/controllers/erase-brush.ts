@@ -366,12 +366,19 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
         super.onPointerMove(e);
 
         if ((e.pointerType === 'pen' || !editorStore.state.isPenUser) && !isPreviewingSize.value) {
-            cursorHoverPosition.value = new DOMPoint(
-                this.lastCursorX * devicePixelRatio,
-                this.lastCursorY * devicePixelRatio,
-            ).matrixTransform(canvasStore.state.transform.inverse());
-            applyPixelSnapping(cursorHoverPosition.value);
-            cursorHoverAngle.value = brushAngle.value + e.twist;
+            if (this.moveTranslateStart == null) {
+                cursorHoverPosition.value = new DOMPoint(
+                    this.lastCursorX * devicePixelRatio,
+                    this.lastCursorY * devicePixelRatio,
+                ).matrixTransform(canvasStore.state.transform.inverse());
+                applyPixelSnapping(cursorHoverPosition.value);
+                cursorHoverAngle.value = brushAngle.value + e.twist;
+            } else {
+                cursorHoverPosition.value = new DOMPoint(
+                    -100000000000,
+                    -100000000000,
+                );
+            }
         }
 
         if (
@@ -407,6 +414,15 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
                 this.erasingBrushStroke?.addPoint(point);
             }
             this.eraseLoopLastPointerMoveTimestamp = performance.now();
+
+            if (
+                this.lastCursorX < canvasStore.state.dndAreaLeft / devicePixelRatio
+                || this.lastCursorX > (canvasStore.state.dndAreaLeft + canvasStore.state.dndAreaWidth) / devicePixelRatio
+                || this.lastCursorY < canvasStore.state.dndAreaTop / devicePixelRatio
+                || this.lastCursorY > (canvasStore.state.dndAreaTop + canvasStore.state.dndAreaHeight) / devicePixelRatio
+            ) {
+                editorStore.set('fullyRevealCanvas', true);
+            }
         }
     }
 
@@ -496,6 +512,8 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
     }
 
     private async eraseEnd(e: PointerEvent) {
+        editorStore.set('fullyRevealCanvas', false);
+
         if (this.erasingPointerId === e.pointerId) {
             this.erasingPointerId = null;
 

@@ -9428,6 +9428,11 @@ body.og-full-page .opengraphica {
   max-width: 100%;
   max-height: 100%;
 }
+.opengraphica .og-layout-dnd-container.og-layout-dnd-container--reveal-canvas > header,
+.opengraphica .og-layout-dnd-container.og-layout-dnd-container--reveal-canvas > footer,
+.opengraphica .og-layout-dnd-container.og-layout-dnd-container--reveal-canvas > .og-layout-dnd-center > aside {
+  visibility: hidden !important;
+}
 .opengraphica .og-layout-dnd-container > header {
   flex-grow: 0;
   flex-shrink: 0;

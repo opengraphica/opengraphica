@@ -298,11 +298,18 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
         super.onPointerMove(e);
 
         if ((e.pointerType === 'pen' || !editorStore.state.isPenUser) && !isPreviewingSize.value) {
-            cursorHoverPosition.value = new DOMPoint(
-                this.lastCursorX * devicePixelRatio,
-                this.lastCursorY * devicePixelRatio,
-            ).matrixTransform(canvasStore.state.transform.inverse());
-            cursorHoverAngle.value = e.twist;
+            if (this.moveTranslateStart == null) {
+                cursorHoverPosition.value = new DOMPoint(
+                    this.lastCursorX * devicePixelRatio,
+                    this.lastCursorY * devicePixelRatio,
+                ).matrixTransform(canvasStore.state.transform.inverse());
+                cursorHoverAngle.value = e.twist;
+            } else {
+                cursorHoverPosition.value = new DOMPoint(
+                    -100000000000,
+                    -100000000000,
+                );
+            }
         }
 
         if (
@@ -338,6 +345,15 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
                 this.blurringBrushStroke?.addPoint(point);
             }
             this.blurLoopLastPointerMoveTimestamp = performance.now();
+
+            if (
+                this.lastCursorX < canvasStore.state.dndAreaLeft / devicePixelRatio
+                || this.lastCursorX > (canvasStore.state.dndAreaLeft + canvasStore.state.dndAreaWidth) / devicePixelRatio
+                || this.lastCursorY < canvasStore.state.dndAreaTop / devicePixelRatio
+                || this.lastCursorY > (canvasStore.state.dndAreaTop + canvasStore.state.dndAreaHeight) / devicePixelRatio
+            ) {
+                editorStore.set('fullyRevealCanvas', true);
+            }
         }
     }
 
@@ -401,6 +417,8 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
     }
 
     private async blurEnd(e: PointerEvent) {
+        editorStore.set('fullyRevealCanvas', false);
+
         if (this.blurringPointerId === e.pointerId) {
             this.blurringPointerId = null;
 
