@@ -53,7 +53,7 @@
                         <i class="bi" :class="{ 'bi-eye-fill': layer.visible, 'bi-eye-slash': !layer.visible }" aria-hidden="true" />
                     </el-button>
                     <el-button link type="primary" class="px-2! my-1! mx-0!" :aria-label="i18n.editLayerLock" :title="i18n.editLayerLock" @click="onEditLayerLock($event, layer)">
-                        <i class="bi" :class="{ 'bi-lock-fill': layer.lock !== WorkingFileLayerLockType.NONE, 'bi-unlock-fill': layer.lock === WorkingFileLayerLockType.NONE }" aria-hidden="true" style="transform: scale(1.25, 0.95)" />
+                        <i class="bi" :class="{ 'bi-lock-fill': layer.lock !== WorkingFileLayerLockType.NONE, 'bi-unlock-fill': layer.lock === WorkingFileLayerLockType.NONE }" aria-hidden="true" />
                     </el-button>
                     <el-button link type="primary" class="px-2! !mr-2 my-1! ml-0!" :aria-label="i18n.layerSettings" :title="showLayerSettingsMenu ? null : i18n.layerSettings" @click="onToggleLayerSettings($event, layer)">
                         <i class="bi bi-three-dots-vertical" aria-hidden="true" />
@@ -167,7 +167,7 @@
                     class="bi"
                     :class="[!!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.ALPHA) ? 'bi-lock' : 'bi-unlock']"
                     :style="{
-                        transform: 'scale(1, 0.75)',
+                        transform: 'scale(0.75)',
                         color: !!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.ALPHA) ? 'var(--el-color-danger)' : 'var(--el-color-info)',
                     }"
                     aria-hidden="true"
@@ -180,7 +180,7 @@
                     class="bi"
                     :class="[!!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.PIXELS) ? 'bi-lock' : 'bi-unlock']"
                     :style="{
-                        transform: 'scale(1, 0.75)',
+                        transform: 'scale(0.75)',
                         color: !!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.PIXELS) ? 'var(--el-color-danger)' : 'var(--el-color-info)',
                     }"
                     aria-hidden="true"

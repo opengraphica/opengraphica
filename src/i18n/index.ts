@@ -1,4 +1,4 @@
-import { createI18n } from 'vue-i18n';
+import { createI18n, useI18n } from 'vue-i18n';
 import { merge } from 'lodash';
 import preferencesStore from '@/store/preferences';
 import i18nMessagesEn from '@/i18n/en.json';
@@ -50,7 +50,21 @@ export async function mergeMessages(language: string, messages: Record<string, a
     i18n.global.setLocaleMessage(language, existingMessages);
 }
 
+export function createCachedT(): typeof i18n.global.t {
+    const { t: rawT } = useI18n();
+    const i18nCache: Record<string, string> = {};
+    const t = (key: string, ...args): string => {
+        if (i18nCache[key]) {
+            return i18nCache[key];
+        }
+        const message = rawT.apply(null, [key, ...args as never]);
+        i18nCache[key] = message;
+        return message;
+    };
+    return t;
+}
+
 export const { t, tm, rt } = i18n.global;
 
-export { useI18n } from 'vue-i18n';
+export { useI18n };
 export default i18n;

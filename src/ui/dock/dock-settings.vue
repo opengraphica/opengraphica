@@ -379,7 +379,7 @@ export default {
 </script>
 <script setup lang="ts">
 import { ref, computed, toRefs, nextTick, onMounted, onUnmounted, watch } from 'vue';
-import { useI18n, setEditorLanguage } from '@/i18n';
+import { createCachedT, setEditorLanguage } from '@/i18n';
 
 import ElAlert from 'element-plus/lib/components/alert/index';
 import ElButton, { ElButtonGroup } from 'element-plus/lib/components/button/index';
@@ -420,7 +420,7 @@ import { throttle } from '@/lib/timing';
 import { runModule } from '@/modules';
 import '@/format/title-case';
 
-const { t } = useI18n();
+const t = createCachedT();
 const vLoading = ElLoading.directive;
 
 const props = defineProps({

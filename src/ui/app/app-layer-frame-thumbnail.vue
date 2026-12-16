@@ -62,7 +62,7 @@ export default defineComponent({
                 canvas.height = thumbnailHeight;
                 let ctx: CanvasRenderingContext2D = canvas.getContext('2d', getCanvasRenderingContext2DSettings()) as CanvasRenderingContext2D;
                 ctx.scale(thumbnailScale, thumbnailScale);
-                ctx.drawImage(getStoredImageOrCanvas(frame.image.sourceUuid), 0, 0);
+                ctx.drawImage(getStoredImageOrCanvas(frame.image.sourceUuid)!, 0, 0);
                 frame.thumbnailImageSrc = canvas.toDataURL();
             }
             return frame.thumbnailImageSrc || '';
