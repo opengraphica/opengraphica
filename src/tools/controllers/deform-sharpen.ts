@@ -13,7 +13,7 @@ import editorStore from '@/store/editor';
 import { prepareStoredImageForArchival, prepareStoredImageForEditing } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
 import preferencesStore from '@/store/preferences';
-import workingFileStore, { getSelectedLayers, getLayerById } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById } from '@/store/working-file';
 import {
     cursorHoverPosition, cursorHoverAngle,
     brushDensity, brushPressureMinDensity, brushHardness, brushSize, isPreviewingSize,
@@ -31,6 +31,7 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 import { useRenderer, transferRendererTilesToRasterLayerUpdates } from '@/renderers';
 
 import { RendererBrushStrokeDrawMode } from '@/types/renderer';
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     RendererFrontend, RendererTextureTile, UpdateRasterLayerOptions, WorkingFileAnyLayer
 } from '@/types';
@@ -41,6 +42,7 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
 
     private selectedLayerIdsUnwatch: WatchStopHandle | null = null;
     private pointerPenMaxPressureMarginUnwatch: WatchStopHandle | null = null;
+    private prepareBrushStrokeUnwatch: WatchStopHandle | null = null;
     private isPreviewingSizeUnwatch: WatchStopHandle | null = null;
 
     private renderer: RendererFrontend | null = null;
@@ -90,6 +92,19 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
             this.pointerPenMaxPressureMargin = pointerPenMaxPressureMargin;
         }, { immediate: true });
 
+        this.prepareBrushStrokeUnwatch = watch(() => [workingFileStore.state.selectedLayerIds, brushSize.value, isPreviewingSize.value], () => {
+            if (!isPreviewingSize.value) {
+                const selectedLayers = getSelectedLayers();
+                if (selectedLayers.length > 0) {
+                    this.renderer?.prepareForBrushStroke({
+                        layerWidth: selectedLayers[0].width,
+                        layerHeight: selectedLayers[0].height,
+                        size: brushSize.value,
+                    });
+                }
+            }
+        });
+
         this.isPreviewingSizeUnwatch = watch(() => isPreviewingSize.value, () => {
             if (isPreviewingSize.value) {
                 cursorHoverPosition.value = new DOMPoint(
@@ -137,10 +152,14 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
     onLeave(): void {
         super.onLeave();
 
+        this.renderer?.disposeCachedResources();
+
         this.selectedLayerIdsUnwatch?.();
         this.selectedLayerIdsUnwatch = null;
         this.pointerPenMaxPressureMarginUnwatch?.();
         this.pointerPenMaxPressureMarginUnwatch = null;
+        this.prepareBrushStrokeUnwatch?.();
+        this.prepareBrushStrokeUnwatch = null;
         this.isPreviewingSizeUnwatch?.();
         this.isPreviewingSizeUnwatch = null;
 
@@ -184,6 +203,11 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
+                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                if (isAllLayersLocked) {
+                    this.warnAllLayersLocked();
+                    return;
+                }
                 this.sharpenPointerId = e.pointerId;
                 this.sharpenUsePressure = hasPressure;
                 this.sharpenStart(e);
@@ -204,6 +228,11 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
             this.sharpenPointerId = null;
             this.sharpenBrushStroke = null;
         } else if (this.touches.length === 1) {
+            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             const hasPressure = this.touches[0].down.pressure !== 0.0 && this.touches[0].down.pressure !== 0.5 && this.touches[0].down.pressure !== 1.0;
             this.sharpenPointerId = this.touches[0].id;
             this.sharpenUsePressure = hasPressure;
@@ -234,7 +263,9 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
         await nextTick();
 
         // Start a brush stroke for each of the selected layers
-        this.sharpenOnLayers = selectedLayers as WorkingFileAnyLayer[];
+        this.sharpenOnLayers = (selectedLayers as WorkingFileAnyLayer[]).filter((layer) => {
+            return !(layer.lock & WorkingFileLayerLockType.PIXELS);
+        });
 
         for (const layer of this.sharpenOnLayers) {
             await this.renderer?.startBrushStroke({
@@ -521,9 +552,20 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
     private async onDelete() {
         if (this.sharpenPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),
@@ -545,6 +587,15 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
         const stampCount = Math.min(1 / ((0.05) * 2), size);
         const stampAlpha = Math.max(1 - Math.pow(1 - linearPressure, 1 / stampCount), 1 / 255);
         return stampAlpha;
+    }
+
+    warnAllLayersLocked() {
+        appEmitter.emit('app.notify', {
+            type: 'info',
+            title: t('toolbar.deformSharpen.error.sharpenLockedLayer.title'),
+            message: t('toolbar.deformSharpen.error.sharpenLockedLayer.message'),
+            duration: 8000,
+        });
     }
 
     protected handleCursorIcon() {

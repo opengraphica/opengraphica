@@ -27,6 +27,7 @@ import { transferRendererTilesToRasterLayerUpdates, useRenderer } from '@/render
 
 import type { ExportAsImageOptions } from '../file/export';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     ColorModel, UpdateAnyLayerOptions,
     WorkingFileAnyLayer
@@ -124,7 +125,13 @@ export async function cutSelectedLayers() {
     if (activeSelectionMask.value != null || appliedSelectionMask.value != null) {
         const updateLayerActions: BaseAction[] = [];
         const selectedLayers = getSelectedLayers();
+        let isAnyLayersLocked = false;
         for (const layer of selectedLayers) {
+            const isLocked = (layer.lock & WorkingFileLayerLockType.ALPHA) || layer.lock & WorkingFileLayerLockType.PIXELS;
+            if (isLocked) {
+                isAnyLayersLocked = true;
+                continue;
+            }
             if (layer.type === 'raster') {
                 const renderer = await useRenderer();
                 const tiles = await renderer.applySelectionMaskToAlphaChannel(layer.id, { invert: true });
@@ -149,6 +156,14 @@ export async function cutSelectedLayers() {
                 new ClearSelectionAction(),
             ]),
         });
+        if (isAnyLayersLocked) {
+            appEmitter.emit('app.notify', {
+                type: 'error',
+                title: t('module.imageCut.cutSelectionLocked.title'),
+                message: t('module.imageCut.cutSelectionLocked.message'),
+                duration: 8000,
+            });
+        }
     } else {
         await historyStore.dispatch('runAction', {
             action: new BundleAction('cutLayers', 'action.cutLayers', [

@@ -40,6 +40,7 @@ export class GroupLayerMeshController implements Webgl2RendererMeshController {
     filters: Array<Webgl2RendererCanvasFilter | null> = [];
     filtersOverride: Array<Webgl2RendererCanvasFilter | null> | undefined = undefined;
     height: number = 0;
+    lock: number = 0;
     opacity: number = 1;
     visible: boolean = true;
     visibleOverride: boolean | undefined = undefined;

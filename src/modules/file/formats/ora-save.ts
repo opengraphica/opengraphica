@@ -20,6 +20,7 @@ import { createImageBlobFromCanvas, resizeImage } from '@/lib/image';
 import { limitMaxDimension } from '@/lib/math';
 import { indentXml } from '@/lib/xml';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type { WorkingFileAnyLayer, WorkingFileLayerBlendingMode } from '@/types';
 
 function serializeFloat(value: number) {
@@ -123,6 +124,21 @@ async function generateLayer(
     layerNode.setAttribute('y', `${Math.round(decomposedTransform.translateY)}`);
     if (workingFileStore.get('selectedLayerIds').includes(layer.id)) {
         layerNode.setAttribute('selected', 'true');
+    }
+    if (layer.lock & WorkingFileLayerLockType.ALPHA) {
+        layerNode.setAttribute('alpha-locked', 'true');
+    }
+    if (layer.lock & WorkingFileLayerLockType.PIXELS) {
+        layerNode.setAttribute('pixels-locked', 'true');
+    }
+    if (layer.lock & WorkingFileLayerLockType.TRANSFORM) {
+        layerNode.setAttribute('transform-locked', 'true');
+    }
+    if (layer.lock & WorkingFileLayerLockType.VISIBILITY) {
+        layerNode.setAttribute('visibility-locked', 'true');
+    }
+    if ((layer.lock & WorkingFileLayerLockType.PIXELS) && (layer.lock & WorkingFileLayerLockType.TRANSFORM)) {
+        layerNode.setAttribute('edit-locked', 'true');
     }
 
     if (layer.filters.length > 0) {

@@ -37,11 +37,12 @@ export class GradientLayerMeshController implements Webgl2RendererMeshController
     id: number = -1;
     blendingMode: WorkingFileLayerBlendingMode = 'normal';
     blendingModeOverride: WorkingFileLayerBlendingMode | undefined = undefined;
-    opacity: number = 1;
     data: WorkingFileGradientLayer<RGBAColor>['data'] | undefined = undefined;
     filters: Array<Webgl2RendererCanvasFilter | null> = [];
     filtersOverride: Array<Webgl2RendererCanvasFilter | null> | undefined = undefined;
     height: number = 0;
+    lock: number = 0;
+    opacity: number = 1;
     transform: Matrix4 = new Matrix4();
     visible: boolean = true;
     visibleOverride: boolean | undefined = undefined;

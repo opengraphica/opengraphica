@@ -55,7 +55,7 @@
         "@opengraphica/capacitor-media-scanner": "0.0.1",
         "@opengraphica/opentype.js": "2.0.1",
         "bidi-js": "1.0.3",
-        "bootstrap-icons": "1.11.3",
+        "bootstrap-icons": "1.13.2",
         "capacitor-blob-writer": "2.0.0",
         "clipper2-ts": "2.0.1-20",
         "color-namer": "1.4.0",

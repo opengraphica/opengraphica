@@ -16,7 +16,7 @@ import editorStore from '@/store/editor';
 import { createStoredImage, prepareStoredImageForArchival, prepareStoredImageForEditing } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
 import preferencesStore from '@/store/preferences';
-import workingFileStore, { getSelectedLayers, getLayerById, ensureUniqueLayerSiblingName } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById, ensureUniqueLayerSiblingName } from '@/store/working-file';
 
 import { appliedSelectionMask, activeSelectionMask } from '../store/selection-state';
 import {
@@ -39,9 +39,11 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 
 import { useRenderer, transferRendererTilesToRasterLayerUpdates } from '@/renderers';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     InsertRasterLayerOptions, RendererFrontend, RendererTextureTile,
-    UpdateRasterLayerOptions, WorkingFileAnyLayer
+    UpdateRasterLayerOptions, WorkingFileAnyLayer,
+    WorkingFileRasterLayer
 } from '@/types';
 
 
@@ -246,6 +248,11 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
+                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                if (isAllLayersLocked) {
+                    this.warnAllLayersLocked();
+                    return;
+                }
                 this.drawingPointerId = e.pointerId;
                 this.drawingUsePressure = hasPressure;
                 this.drawStart(e);
@@ -270,6 +277,11 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
             this.drawingPointerId = null;
             this.drawingBrushStroke = null;
         } else if (this.touches.length === 1) {
+            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             const hasPressure = this.touches[0].down.pressure !== 0.0 && this.touches[0].down.pressure !== 0.5 && this.touches[0].down.pressure !== 1.0;
             this.drawingPointerId = this.touches[0].id;
             this.drawingUsePressure = hasPressure;
@@ -348,7 +360,9 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
             await nextTick();
 
             // Start a brush stroke for each of the selected layers
-            selectedLayers = getSelectedLayers().filter(layer => layer.type === 'raster');
+            selectedLayers = getSelectedLayers<WorkingFileRasterLayer>().filter((layer) => {
+                return layer.type === 'raster' && !(layer.lock & WorkingFileLayerLockType.PIXELS);
+            });
             this.drawingOnLayers = selectedLayers as WorkingFileAnyLayer[];
 
             for (const layer of this.drawingOnLayers) {
@@ -650,9 +664,20 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
     private async onDelete() {
         if (this.drawingPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),
@@ -674,6 +699,15 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
         const stampCount = Math.min(1 / (brushSpacing.value * 2), size);
         const stampAlpha = Math.max(1 - Math.pow(1 - linearPressure, 1 / stampCount), 1 / 255);
         return stampAlpha;
+    }
+
+    warnAllLayersLocked() {
+        appEmitter.emit('app.notify', {
+            type: 'info',
+            title: t('toolbar.drawBrush.error.drawLockedLayer.title'),
+            message: t('toolbar.drawBrush.error.drawLockedLayer.message'),
+            duration: 8000,
+        });
     }
 
     protected handleCursorIcon() {

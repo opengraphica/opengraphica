@@ -49,17 +49,20 @@
                             aria-hidden="true"
                         />
                     </span>
-                    <el-button link type="primary" class="!px-2 !my-1" :aria-label="i18n.toggleLayerVisibility" @click="onToggleLayerVisibility(layer)">
-                        <i class="bi" :class="{ 'bi-eye-fill': layer.visible, 'bi-eye-slash': !layer.visible }" aria-hidden="true"></i>
+                    <el-button link type="primary" class="px-2! my-1!" :aria-label="i18n.toggleLayerVisibility" :title="layer.visible ? i18n.hide : i18n.show" @click="onToggleLayerVisibility(layer)">
+                        <i class="bi" :class="{ 'bi-eye-fill': layer.visible, 'bi-eye-slash': !layer.visible }" aria-hidden="true" />
                     </el-button>
-                    <el-button link type="primary" class="!px-2 !mr-2 !my-1 !ml-0" :aria-label="i18n.layerSettings" @click="onToggleLayerSettings($event, layer)">
-                        <i class="bi bi-three-dots-vertical" aria-hidden="true"></i>
+                    <el-button link type="primary" class="px-2! my-1! mx-0!" :aria-label="i18n.editLayerLock" :title="i18n.editLayerLock" @click="onEditLayerLock($event, layer)">
+                        <i class="bi" :class="{ 'bi-lock-fill': layer.lock !== WorkingFileLayerLockType.NONE, 'bi-unlock-fill': layer.lock === WorkingFileLayerLockType.NONE }" aria-hidden="true" style="transform: scale(1.25, 0.95)" />
+                    </el-button>
+                    <el-button link type="primary" class="px-2! !mr-2 my-1! ml-0!" :aria-label="i18n.layerSettings" :title="showLayerSettingsMenu ? null : i18n.layerSettings" @click="onToggleLayerSettings($event, layer)">
+                        <i class="bi bi-three-dots-vertical" aria-hidden="true" />
                     </el-button>
                 </span>
                 <!-- Raster Sequence Frames -->
                 <span v-if="layer.type === 'rasterSequence'" role="group" class="og-layer-attributes og-layer-frames">
                     <span class="og-layer-attributes__title">
-                        <i class="bi bi-arrow-return-right" aria-hidden="true"></i> {{ i18n.frames }}
+                        <i class="bi bi-arrow-return-right" aria-hidden="true" /> {{ i18n.frames }}
                         <el-button v-if="!playingAnimation" link type="primary" class="p-0 ml-1" style="min-height: 0" :aria-label="i18n.playAnimation" @click="onPlayRasterSequence(layer)"><i class="bi bi-play" aria-hidden="true"></i></el-button>
                         <el-button v-else link type="primary" class="p-0 ml-1" style="min-height: 0" :aria-label="i18n.stopAnimation" @click="onStopRasterSequence()"><i class="bi bi-stop" aria-hidden="true"></i></el-button>
                     </span>
@@ -72,7 +75,7 @@
                             </ul>
                         </el-scrollbar>
                         <el-button :aria-label="i18n.editFrames" class="grow-0 rounded-s-none px-2 py-0 mb-2">
-                            <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                            <i class="bi bi-pencil-square" aria-hidden="true" />
                         </el-button>
                     </div>
                 </span>
@@ -80,7 +83,7 @@
                 <span v-if="layer.filters?.length > 0" role="group" class="og-layer-attributes">
                     <span class="og-layer-attributes__title">
                         <span class="flex flex-row">
-                            <i class="bi bi-arrow-return-right mr-1" aria-hidden="true"></i>
+                            <i class="bi bi-arrow-return-right mr-1" aria-hidden="true" />
                             {{ i18n.effects }}
                             <transition name="og-transition-fade">
                                 <img v-if="layer.isBaking" :src="assetsBasePath + 'images/loading-spinner.svg'" class="self-center ml-3 mr-1" style="width: 1rem" />
@@ -101,18 +104,18 @@
                                 <span>{{ getLayerFilterDisplayTitle(filter.name) }}</span>
                             </el-button>
                             <el-button
-                                link type="primary" class="!px-2 !my-0 !ml-0"
+                                link type="primary" class="px-2! !my-0 ml-0!"
                                 :disabled="filterIndex === 0" :aria-label="i18n.moveEffectUp"
                                 @click="onMoveLayerFilterUp(layer, filterIndex)"
                             >
-                                <i class="bi bi-chevron-up" aria-hidden="true"></i>
+                                <i class="bi bi-chevron-up" aria-hidden="true" />
                             </el-button>
                             <el-button
-                                link type="primary" class="!px-2 !my-0 !ml-0"
+                                link type="primary" class="px-2! !my-0 ml-0!"
                                 :disabled="filterIndex === layer.filters.length - 1" :aria-label="i18n.moveEffectDown"
                                 @click="onMoveLayerFilterDown(layer, filterIndex)"
                             >
-                                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                                <i class="bi bi-chevron-down" aria-hidden="true" />
                             </el-button>
                         </li>
                     </ul>
@@ -150,6 +153,44 @@
         />
     </ul>
     <og-popover
+        v-model:visible="showLayerLockMenu"
+        placement="bottom-end"
+        :reference="showLayerLockReference"
+    >
+        <el-menu
+            class="el-menu--medium el-menu--borderless"
+            :default-active="layerLockActiveIndex"
+            @select="onLayerLockSelect($event)"
+        >
+            <el-menu-item index="alpha">
+                <i
+                    class="bi"
+                    :class="[!!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.ALPHA) ? 'bi-lock' : 'bi-unlock']"
+                    :style="{
+                        transform: 'scale(1, 0.75)',
+                        color: !!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.ALPHA) ? 'var(--el-color-danger)' : 'var(--el-color-info)',
+                    }"
+                    aria-hidden="true"
+                />
+                <i class="bi bi-transparency" style="transform: scale(0.875)" aria-hidden="true" />
+                <span>{{ i18n.lockAlpha }}</span>
+            </el-menu-item>
+            <el-menu-item index="pixels">
+                <i
+                    class="bi"
+                    :class="[!!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.PIXELS) ? 'bi-lock' : 'bi-unlock']"
+                    :style="{
+                        transform: 'scale(1, 0.75)',
+                        color: !!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.PIXELS) ? 'var(--el-color-danger)' : 'var(--el-color-info)',
+                    }"
+                    aria-hidden="true"
+                />
+                <i class="bi bi-grid" style="transform: scale(0.875)" aria-hidden="true" />
+                <span>{{ i18n.lockPixels }}</span>
+            </el-menu-item>
+        </el-menu>
+    </og-popover>
+    <og-popover
         v-model:visible="showLayerSettingsMenu"
         placement="bottom-end"
         :reference="showLayerSettingsReference"
@@ -160,39 +201,39 @@
             @select="onLayerSettingsSelect($event)"
         >
             <el-menu-item v-if="isLayerSettingsEditEnabled" index="edit">
-                <i class="bi bi-pencil-square text-md"></i>
+                <i class="bi bi-pencil-square text-md" aria-hidden="true" />
                 <span>{{ i18n.edit }}</span>
             </el-menu-item>
             <el-menu-item index="rename">
-                <i class="bi bi-alphabet"></i>
+                <i class="bi bi-alphabet" aria-hidden="true" />
                 <span>{{ i18n.rename }}</span>
             </el-menu-item>
             <el-menu-item index="opacity">
-                <i class="bi bi-droplet-half"></i>
+                <i class="bi bi-transparency" aria-hidden="true" />
                 <span>{{ i18n.opacity }}</span>
             </el-menu-item>
             <el-menu-item v-if="isLayersettingsBlendingModeEnabled" index="blendingMode">
-                <i class="bi bi-images text-md"></i>
+                <i class="bi bi-images text-md" aria-hidden="true" />
                 <span>{{ i18n.blendingMode }}</span>
             </el-menu-item>
             <el-menu-item index="effect">
-                <i class="bi bi-stars"></i>
+                <i class="bi bi-stars" aria-hidden="true" />
                 <span>{{ i18n.addEffect }}</span>
             </el-menu-item>
             <el-menu-item v-if="isLayerSettingsRasterizeEnabled" index="rasterize">
-                <i class="bi bi-grid-3x3"></i>
+                <i class="bi bi-grid-3x3" aria-hidden="true" />
                 <span>{{ i18n.rasterize }}</span>
             </el-menu-item>
             <el-menu-item index="duplicate">
-                <i class="bi bi-copy text-md"></i>
+                <i class="bi bi-copy text-md" aria-hidden="true" />
                 <span>{{ i18n.duplicate }}</span>
             </el-menu-item>
             <el-menu-item v-if="isLayerSettingsMergeDownEnabled" index="mergeDown">
-                <i class="bi bi-arrow-bar-down text-md"></i>
+                <i class="bi bi-arrow-bar-down text-md" aria-hidden="true" />
                 <span>{{ i18n.mergeDown }}</span>
             </el-menu-item>
             <el-menu-item index="delete">
-                <i class="bi bi-trash"></i>
+                <i class="bi bi-trash" aria-hidden="true" />
                 <span>{{ isLayerSettingsMenuLayerSelected && (activeSelectionMask || appliedSelectionMask)
                     ? i18n.deleteSelection
                     : i18n.delete }}</span>
@@ -224,6 +265,7 @@ import { effectEmitter, isToolbarVisible as isEffectToolbarVisible } from '@/too
 import { activeSelectionMask, appliedSelectionMask } from '@/tools/store/selection-state';
 
 import { runModule } from '@/modules';
+import appEmitter from '@/lib/emitter';
 
 import { BundleAction } from '@/actions/bundle';
 import { DeleteLayersAction } from '@/actions/delete-layers';
@@ -236,12 +278,20 @@ import { ReorderLayerFiltersAction } from '@/actions/reorder-layer-filters';
 import { SelectLayersAction } from '@/actions/select-layers';
 import { UpdateLayerAction } from '@/actions/update-layer';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type { WorkingFileAnyLayer, WorkingFileGroupLayer, ColorModel, WorkingFileRasterSequenceLayer } from '@/types';
 
 const { t } = useI18n();
 
 const i18n = {
     toggleLayerVisibility: t('app.layerList.toggleLayerVisibility'),
+    show: t('app.layerList.show'),
+    hide: t('app.layerList.hide'),
+    editLayerLock: t('app.layerList.editLayerLock'),
+    lockPixels: t('app.layerList.lockPixels'),
+    lockAlpha: t('app.layerList.lockAlpha'),
+    lockTransforms: t('app.layerList.lockTransforms'),
+    lockVisibility: t('app.layerList.lockVisibility'),
     layerSettings: t('app.layerList.layerSettings'),
     frames: t('app.layerList.frames'),
     playAnimation: t('app.layerList.playAnimation'),
@@ -355,13 +405,77 @@ function onToggleLayerVisibility(layer: WorkingFileAnyLayer<ColorModel>) {
     });
 }
 
+/*-----------------*\
+|                   |
+|   Layer Locking   |
+|                   |
+\*-----------------*/
+
+const showLayerLockReference = ref<HTMLButtonElement>();
+const showLayerLockMenu = ref(false);
+const showLayerLockMenuFor = ref<number | null>(null);
+const layerLockActiveIndex = ref('');
+
+const showLayerLockMenuForLayer = computed<WorkingFileAnyLayer | null>(() => {
+    return getLayerById(showLayerLockMenuFor.value ?? -1);
+});
+
+const showLayerLockMenuForLayerLock = computed<number>(() => {
+    return showLayerLockMenuForLayer.value?.lock ?? 0;
+});
+
+async function onEditLayerLock(event: MouseEvent, layer: WorkingFileAnyLayer<ColorModel>) {
+    const button = (event.target as HTMLElement)?.closest('button');
+    if (!button) return;
+    showLayerLockReference.value = button;
+    if (showLayerLockMenu.value && showLayerLockMenuFor.value === layer.id) {
+        showLayerLockMenuFor.value = null;
+    } else {
+        showLayerLockMenuFor.value = layer.id;
+    }
+    showLayerLockMenu.value = false;
+    nextTick(() => { showLayerLockMenu.value = showLayerLockMenuFor.value != null });
+}
+
+async function onLayerLockSelect(action: string) {
+    const layer = showLayerLockMenuForLayer.value;
+    if (!layer) return;
+
+    if (action === 'alpha') {
+        const hasAlphaLock = !!(showLayerLockMenuForLayerLock.value & WorkingFileLayerLockType.ALPHA);
+        historyStore.dispatch('runAction', {
+            action: new BundleAction('toggleLayerLockAlpha', 'action.toggleLayerLockAlpha' + (hasAlphaLock ? 'Off' : 'On'), [
+                new UpdateLayerAction({
+                    id: layer.id,
+                    lock: layer.lock ^ WorkingFileLayerLockType.ALPHA,
+                })
+            ])
+        });
+    } else if (action === 'pixels') {
+        const hasPixelsLock = !!(showLayerLockMenuForLayerLock.value & WorkingFileLayerLockType.PIXELS);
+        historyStore.dispatch('runAction', {
+            action: new BundleAction('toggleLayerLockPixels', 'action.toggleLayerLockPixels' + (hasPixelsLock ? 'Off' : 'On'), [
+                new UpdateLayerAction({
+                    id: layer.id,
+                    lock: layer.lock ^ WorkingFileLayerLockType.PIXELS,
+                })
+            ])
+        });
+    }
+
+    // showLayerLockMenu.value = true;
+    // showLayerLockMenuFor.value = null;
+    layerLockActiveIndex.value = ' ';
+    await nextTick();
+    layerLockActiveIndex.value = '';
+}
+
 /*------------------*\
 |                    |
 |   Layer Settings   |
 |                    |
 \*------------------*/
 
-const layerSettingsVisibility = ref<boolean[]>([]);
 const showLayerSettingsReference = ref<HTMLButtonElement>();
 const showLayerSettingsMenu = ref(false);
 const showLayerSettingsMenuFor = ref<number | null>(null);
@@ -369,12 +483,6 @@ const layerSettingsActiveIndex = ref('');
 const isLayerSettingsMenuLayerSelected = computed(() => {
     return selectedLayerIds.value.includes(showLayerSettingsMenuFor.value ?? -1);
 });
-
-watch(() => props.layers.length, async (newLength, oldLength) => {
-    if (newLength != oldLength) {
-        layerSettingsVisibility.value = new Array(newLength).fill(false);
-    }
-}, { immediate: true });
 
 const showLayerSettingsMenuForLayer = computed<WorkingFileAnyLayer | null>(() => {
     return getLayerById(showLayerSettingsMenuFor.value ?? -1);
@@ -461,9 +569,19 @@ async function onLayerSettingsSelect(action: string) {
         });
     } else if (action === 'delete') {
         if (selectedLayerIds.value.includes(layer.id) && (activeSelectionMask.value || appliedSelectionMask.value)) {
-            historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction([layer.id])
-            });
+            const isLocked = (layer.lock & WorkingFileLayerLockType.ALPHA) || (layer.lock & WorkingFileLayerLockType.PIXELS);
+            if (isLocked) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            } else {
+                historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction([layer.id])
+                });
+            }
         } else {
             historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction([layer.id])
@@ -481,7 +599,7 @@ function onToggleLayerSettings(event: MouseEvent, layer: WorkingFileAnyLayer<Col
     const button = (event.target as HTMLElement)?.closest('button');
     if (!button) return;
     showLayerSettingsReference.value = button;
-    if (showLayerSettingsMenuFor.value === layer.id) {
+    if (showLayerSettingsMenu.value && showLayerSettingsMenuFor.value === layer.id) {
         showLayerSettingsMenuFor.value = null;
     } else {
         showLayerSettingsMenuFor.value = layer.id;

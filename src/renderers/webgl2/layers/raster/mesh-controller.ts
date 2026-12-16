@@ -41,10 +41,11 @@ export class RasterLayerMeshController implements Webgl2RendererMeshController {
     id: number = -1;
     blendingMode: WorkingFileLayerBlendingMode = 'normal';
     blendingModeOverride: WorkingFileLayerBlendingMode | undefined = undefined;
-    opacity: number = 1;
     filters: Array<Webgl2RendererCanvasFilter | null> = [];
     filtersOverride: Array<Webgl2RendererCanvasFilter | null> | undefined = undefined;
     height: number = 0;
+    lock: number = 0;
+    opacity: number = 1;
     sourceUuid: string | undefined;
     tileUpdateId: string | undefined;
     visible: boolean = true;
@@ -175,12 +176,6 @@ export class RasterLayerMeshController implements Webgl2RendererMeshController {
         const originalAutoClear = backend.renderer.autoClear;
         backend.renderer.autoClear = true;
         backend.renderer.getViewport(originalViewport);
-        // backend.renderer.setViewport(
-        //     -this.extendedBounds[0],
-        //     -this.extendedBounds[1],
-        //     this.sourceTexture.width + this.extendedBounds[0] + this.extendedBounds[2],
-        //     this.sourceTexture.height + this.extendedBounds[1] + this.extendedBounds[3]
-        // );
         this.prepassCamera.left = -this.extendedBounds[0];
         this.prepassCamera.top = -this.extendedBounds[1];
         this.prepassCamera.right = this.sourceTexture.width + this.extendedBounds[2];
@@ -291,6 +286,10 @@ export class RasterLayerMeshController implements Webgl2RendererMeshController {
     async updateFilters(filters: WorkingFileLayerFilter[]) {
         this.filters = await createCanvasFiltersFromLayerConfig(filters);
         await this.scheduleMaterialUpdate('destroyAndCreate');
+    }
+
+    updateLock(lock: number) {
+        this.lock = lock;
     }
 
     updateName(name: string) {

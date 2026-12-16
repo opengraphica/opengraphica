@@ -17,6 +17,7 @@ export class RasterLayerWatcher implements RendererLayerWatcher<WorkingFileRaste
     stopWatchName: WatchStopHandle | undefined;
     stopWatchDrafts: WatchStopHandle | undefined;
     stopWatchBlendingMode: WatchStopHandle | undefined;
+    stopWatchLock: WatchStopHandle | undefined;
     stopWatchOpacity: WatchStopHandle | undefined;
     stopWatchVisible: WatchStopHandle | undefined;
     stopWatchSize: WatchStopHandle | undefined;
@@ -29,7 +30,7 @@ export class RasterLayerWatcher implements RendererLayerWatcher<WorkingFileRaste
     }
 
     async attach(layer: WorkingFileRasterLayer) {
-        const { blendingMode, opacity, data, drafts, filters, height, name, transform, visible, width } = toRefs(layer);
+        const { blendingMode, opacity, data, filters, height, lock, name, transform, visible, width } = toRefs(layer);
 
         this.meshController = await this.rendererBackend.createMeshController('raster');
         this.meshController.attach(layer.id);
@@ -46,12 +47,12 @@ export class RasterLayerWatcher implements RendererLayerWatcher<WorkingFileRaste
         this.stopWatchData = watch([data], () => {
             this.meshController?.updateData(toRaw(layer.data));
         }, { deep: true, immediate: true });
-        // this.stopWatchDrafts = watch([drafts], ([drafts]) => {
-        //     this.meshController?.update({ drafts });
-        // }, { immediate: true });
         this.stopWatchFilters = watch([filters], async ([filters]) => {
             this.meshController?.updateFilters(toRaw(filters));
         }, { deep: true, immediate: true });
+        this.stopWatchLock = watch([lock], ([lock]) => {
+            this.meshController?.updateLock(lock);
+        }, { immediate: true });
         this.stopWatchName = watch([name], ([name]) => {
             this.meshController?.updateName(name);
         }, { immediate: true });
@@ -81,11 +82,12 @@ export class RasterLayerWatcher implements RendererLayerWatcher<WorkingFileRaste
     async detach() {
         this.meshController?.detach();
         this.stopWatchBlendingMode?.();
-        this.stopWatchOpacity?.();
         this.stopWatchData?.();
         this.stopWatchDrafts?.();
         this.stopWatchFilters?.();
+        this.stopWatchLock?.();
         this.stopWatchName?.();
+        this.stopWatchOpacity?.();
         this.stopWatchSize?.();
         this.stopWatchTransform?.();
         this.stopWatchVisible?.();
@@ -93,11 +95,12 @@ export class RasterLayerWatcher implements RendererLayerWatcher<WorkingFileRaste
         this.meshController = undefined;
         this.order = undefined;
         this.stopWatchBlendingMode = undefined;
-        this.stopWatchOpacity = undefined;
         this.stopWatchData = undefined;
         this.stopWatchDrafts = undefined;
         this.stopWatchFilters = undefined;
+        this.stopWatchLock = undefined;
         this.stopWatchName = undefined;
+        this.stopWatchOpacity = undefined;
         this.stopWatchSize = undefined;
         this.stopWatchTransform = undefined;
         this.stopWatchVisible = undefined;

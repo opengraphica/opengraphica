@@ -75,6 +75,7 @@ export interface RendererBrushStrokeSettings extends RendererBrushStrokeSettings
     layerId: number;
     blendingMode?: WorkingFileLayerBlendingMode;
     drawMode?: RendererBrushStrokeDrawMode;
+    alphaLocked?: boolean;
 }
 
 export interface RendererPrepareBrushStrokeSettings {
@@ -129,6 +130,7 @@ export interface RendererLayerWatcher<T = WorkingFileLayer> {
 
 export interface Webgl2RendererMeshController {
     blendingMode: WorkingFileLayerBlendingMode;
+    lock: number;
     opacity: number;
     visible: boolean;
     getLayerWidth(): number;

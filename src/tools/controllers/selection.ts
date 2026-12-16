@@ -8,7 +8,7 @@ import {
 import canvasStore from '@/store/canvas';
 import editorStore from '@/store/editor';
 import historyStore from '@/store/history';
-import workingFileStore, { getSelectedLayers } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock } from '@/store/working-file';
 
 import appEmitter from '@/lib/emitter';
 import { normalizedDirectionVector2d, rotateDirectionVector2d, pointDistance2d, lineIntersectsLine2d } from '@/lib/math';
@@ -753,11 +753,22 @@ export default class SelectionController extends BaseMovementController {
     async deleteSelection() {
         await new Promise(resolve => setTimeout(resolve, 0));
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const size = (activeSelectionMask.value?.width ?? appliedSelectionMask.value?.width ?? 1) * (activeSelectionMask.value?.height ?? appliedSelectionMask.value?.height ?? 1);
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(),
-                blockInteraction: size > 2048 * 2048,
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                const size = (activeSelectionMask.value?.width ?? appliedSelectionMask.value?.width ?? 1) * (activeSelectionMask.value?.height ?? appliedSelectionMask.value?.height ?? 1);
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(),
+                    blockInteraction: size > 2048 * 2048,
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),

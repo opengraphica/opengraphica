@@ -17,7 +17,7 @@ import historyStore from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import workingFileStore, {
     getAllSizableLayerBoundingPoints, getLayerBoundingPoints, getCanvasRenderingContext2DSettings,
-    getLayerById, visibleLayerIds, getLayersByType, layerOrder
+    getLayerById, visibleLayerIds, getLayersByType, layerOrder, getSelectedLayersLock
 } from '@/store/working-file';
 
 import { DecomposedMatrix, decomposeMatrix } from '@/lib/dom-matrix';
@@ -571,10 +571,21 @@ export default class CanvasFreeTransformController extends BaseCanvasMovementCon
     private async onDelete() {
         if (this.transformTranslateStart) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
-            this.setBoundsFromSelectedLayers();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+                this.setBoundsFromSelectedLayers();
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),

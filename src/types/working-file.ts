@@ -139,6 +139,14 @@ export interface WorkingFileLayerDraftDrawable {
     data: Record<string, any>;
 }
 
+export enum WorkingFileLayerLockType {
+    NONE = 0,
+    ALPHA = 1,
+    PIXELS = 2,
+    TRANSFORM = 4,
+    VISIBILITY = 8,
+}
+
 export interface WorkingFileLayer<T extends ColorModel = ColorModel> {
     bakedImage: ImageBitmap | HTMLImageElement | null;
     blendingMode: WorkingFileLayerBlendingMode;
@@ -149,6 +157,7 @@ export interface WorkingFileLayer<T extends ColorModel = ColorModel> {
     height: number;
     id: number;
     isBaking?: boolean;
+    lock: number;
     name: string;
     opacity: number;
     thumbnailImageSrc: string | null;

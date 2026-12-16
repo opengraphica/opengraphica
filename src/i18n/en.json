@@ -52,6 +52,10 @@
         "stretchLayerToWorkingFileBounds": "Stretch to Canvas Size",
         "textTransformResize": "Resize Text Layer",
         "textTransformTranslate": "Move Text Layer",
+        "toggleLayerLockAlphaOn": "Toggle Layer Alpha Lock On",
+        "toggleLayerLockAlphaOff": "Toggle Layer Alpha Lock Off",
+        "toggleLayerLockPixelsOn": "Toggle Layer Pixels Lock On",
+        "toggleLayerLockPixelsOff": "Toggle Layer Pixels Lock Off",
         "toggleLayerVisibilityOn": "Toggle Layer Visibility On",
         "toggleLayerVisibilityOff": "Toggle Layer Visibility Off",
         "trimLayerEmptySpace": "Trim Layer Empty Space",
@@ -108,6 +112,13 @@
         },
         "layerList": {
             "toggleLayerVisibility": "Toggle Layer Visibility",
+            "show": "Show Layer",
+            "hide": "Hide Layer",
+            "editLayerLock": "Edit Layer Lock",
+            "lockPixels": "Pixels",
+            "lockAlpha": "Alpha Channel",
+            "lockTransforms": "Transforms",
+            "lockVisibility": "Visibility",
             "layerSettings": "Layer Settings",
             "edit": "Edit",
             "rename": "Rename",
@@ -1445,6 +1456,12 @@
             "title": "Convert Layers to Image Sequence",
             "frameDelay": "Frame Delay"
         },
+        "imageCut": {
+            "cutSelectionLocked": {
+                "title": "Layer(s) Locked",
+                "message": "You tried to cut from layers with locked pixels / alpha channel. Unlock these layers in the layers dock first."
+            }
+        },
         "imageTransform": {
             "noLayersSelected": {
                 "title": "No Layers Selected",
@@ -1873,6 +1890,12 @@
                     "title": "No Layers Selected",
                     "message": "Please select at least one image layer in the layers dock. Certain layer types can't be used with the clone brush."
                 }
+            },
+            "error": {
+                "cloneLockedLayer": {
+                    "title": "Cloning Locked Layer(s)",
+                    "message": "The selected layer cannot be modified because its pixels are locked. Unlock these layers in the layers dock first."
+                }
             }
         },
         "cropResize": {
@@ -1911,6 +1934,10 @@
                 "blurOutsideLayer": {
                     "title": "Blurring Outside Layer",
                     "message": "You blurred **outside the bounds** of the currently selected layer.\n\nLayer boundaries are marked with a **dotted line**. Check which layer you have selected in the layers dock."
+                },
+                "blurLockedLayer": {
+                    "title": "Blurring Locked Layer(s)",
+                    "message": "The selected layer cannot be blurred because its pixels are locked. Unlock these layers in the layers dock first."
                 }
             }
         },
@@ -1929,6 +1956,10 @@
                 "sharpenOutsideLayer": {
                     "title": "Sharpening Outside Layer",
                     "message": "You sharpened **outside the bounds** of the currently selected layer.\n\nLayer boundaries are marked with a **dotted line**. Check which layer you have selected in the layers dock."
+                },
+                "sharpenLockedLayer": {
+                    "title": "Sharpening Locked Layer(s)",
+                    "message": "The selected layer cannot be sharpened because its pixels are locked. Unlock these layers in the layers dock first."
                 }
             }
         },
@@ -2007,6 +2038,10 @@
                 "drawOutsideLayer": {
                     "title": "Drawing Outside Layer",
                     "message": "You drew **outside the bounds** of the currently selected layer.\n\nLayer boundaries are marked with a **dotted line**. Check which layer you have selected in the layers dock."
+                },
+                "drawLockedLayer": {
+                    "title": "Drawing On Locked Layer(s)",
+                    "message": "The selected layer cannot be drawn on because its pixels are locked. Unlock these layers in the layers dock first."
                 }
             }
         },
@@ -2122,6 +2157,10 @@
                 "eraseOutsideLayer": {
                     "title": "Erasing Outside Layer",
                     "message": "You erased **outside the bounds** of the currently selected layer.\n\nCheck which layer you have selected in the layers dock."
+                },
+                "eraseLockedLayer": {
+                    "title": "Erasing Locked Layer(s)",
+                    "message": "The selected layer cannot be erased because its pixels / alpha channel is locked. Unlock these layers in the layers dock first."
                 }
             }
         },
@@ -2207,6 +2246,10 @@
                 "unproductiveSelection": {
                     "title": "No Layers Selected",
                     "message": "<p>You have created a selection mask on top of the image.</p><p>Please select at least one image layer in the layers dock.</p>"
+                },
+                "deleteSelectionLocked": {
+                    "title": "Layer(s) Locked",
+                    "message": "You tried to delete from layers with locked pixels / alpha channel. Unlock these layers in the layers dock first."
                 }
             }
         },

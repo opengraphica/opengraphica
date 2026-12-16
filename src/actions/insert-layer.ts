@@ -13,6 +13,7 @@ import { updateWorkingFile, updateWorkingFileLayer, deleteWorkingFileLayer } fro
 
 import appEmitter from '@/lib/emitter';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     ColorModel, WorkingFileLayer,
     WorkingFileEmptyLayer, WorkingFileGradientLayer, WorkingFileGroupLayer, WorkingFileRasterLayer,
@@ -69,6 +70,7 @@ export class InsertLayerAction<LayerOptions extends InsertAnyLayerOptions<ColorM
                 filters: [],
                 id: layerId,
                 groupId: null,
+                lock: WorkingFileLayerLockType.NONE,
                 height: 1,
                 width: 1,
                 name: 'New Layer #' + (layerInsertCounter++),

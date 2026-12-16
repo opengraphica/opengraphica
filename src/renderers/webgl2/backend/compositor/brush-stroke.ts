@@ -73,6 +73,7 @@ export class BrushStroke {
     y: number = 0;
     isFirstBrushMove: boolean = true;
 
+    alphaLocked: boolean;
     blendingMode: WorkingFileLayerBlendingMode = 'normal';
     brushSize!: number;
     brushColor!: Float16Array;
@@ -135,6 +136,7 @@ export class BrushStroke {
         this.brushHardness = settings.hardness;
         this.brushColorBlendingPersistence = settings.colorBlendingPersistence;
         this.drawMode = settings.drawMode ?? 0;
+        this.alphaLocked = settings.alphaLocked ?? false;
 
         const gl = renderer.getContext();
         this.isHalfFloat = !!(renderer.capabilities.isWebGL2 || gl.getExtension('OES_texture_half_float'));
@@ -503,7 +505,7 @@ export class BrushStroke {
         this.sampleBrushColorMaterial.uniforms.brushColor.value.setW(density);
         this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value.x = colorBlendingStrength;
         this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value.z = bearing;
-        this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value.w = concentration;
+        this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value.w = this.alphaLocked ? 0 : concentration;
         this.sampleBrushColorMaterial.uniformsNeedUpdate = true;
         this.renderer.setViewport(0, 0, this.brushSize, this.brushSize);
         this.renderer.setRenderTarget(activeBrushColorRenderTarget);
@@ -689,7 +691,7 @@ export class BrushStroke {
             this.compositorMaterial.uniforms.refOffsetAndSize.value.w = tileHeight / this.texture.height;
             this.compositorMaterial.uniforms.srcMap.value = brushRenderTarget.texture;
             this.compositorMaterial.uniforms.refMap.value = referenceTextureRenderTarget?.texture;
-            this.compositorMaterial.uniforms.brushAlphaConcentrationExtra.value.y = this.brushMinConcentration;
+            this.compositorMaterial.uniforms.brushAlphaConcentrationExtra.value.y = this.alphaLocked ? 0 : this.brushMinConcentration;
             this.createSelectionMaskTransform(tileX, tileY, tileWidth, tileHeight);
             this.compositorMaterial.uniformsNeedUpdate = true;
 

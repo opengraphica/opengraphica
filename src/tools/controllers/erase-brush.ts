@@ -15,7 +15,7 @@ import editorStore from '@/store/editor';
 import preferencesStore from '@/store/preferences';
 import { prepareStoredImageForArchival, prepareStoredImageForEditing } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
-import workingFileStore, { getSelectedLayers, getLayerById } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById } from '@/store/working-file';
 
 import { appliedSelectionMask, activeSelectionMask } from '../store/selection-state';
 import {
@@ -37,6 +37,7 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 
 import { useRenderer, transferRendererTilesToRasterLayerUpdates } from '@/renderers';
 
+import { WorkingFileLayerLockType } from '@/types';
 import type {
     RendererFrontend, RendererTextureTile, UpdateRasterLayerOptions,
     VectorPathCommandMove, VectorPathCommandLine, WorkingFileAnyLayer
@@ -49,6 +50,7 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
     private canvasViewDirtyUnwatch: WatchStopHandle | null = null;
     private brushSizeUnwatch: WatchStopHandle | null = null;
     private selectedLayerIdsUnwatch: WatchStopHandle | null = null;
+    private prepareBrushStrokeUnwatch: WatchStopHandle | null = null;
     private pointerPenMaxPressureMarginUnwatch: WatchStopHandle | null = null;
     private isPreviewingSizeUnwatch: WatchStopHandle | null = null;
 
@@ -119,6 +121,19 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
             this.pointerPenMaxPressureMargin = pointerPenMaxPressureMargin;
         }, { immediate: true });
 
+        this.prepareBrushStrokeUnwatch = watch(() => [workingFileStore.state.selectedLayerIds, brushSize.value, isPreviewingSize.value], () => {
+            if (!isPreviewingSize.value) {
+                const selectedLayers = getSelectedLayers();
+                if (selectedLayers.length > 0) {
+                    this.renderer?.prepareForBrushStroke({
+                        layerWidth: selectedLayers[0].width,
+                        layerHeight: selectedLayers[0].height,
+                        size: brushSize.value,
+                    });
+                }
+            }
+        });
+
         this.isPreviewingSizeUnwatch = watch(() => isPreviewingSize.value, () => {
             if (isPreviewingSize.value) {
                 cursorHoverPosition.value = new DOMPoint(
@@ -167,6 +182,8 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
     onLeave(): void {
         super.onLeave();
 
+        this.renderer?.disposeCachedResources();
+
         showBrushDrawer.value = false;
 
         this.canvasViewDirtyUnwatch?.();
@@ -177,6 +194,8 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
         this.selectedLayerIdsUnwatch = null;
         this.pointerPenMaxPressureMarginUnwatch?.();
         this.pointerPenMaxPressureMarginUnwatch = null;
+        this.prepareBrushStrokeUnwatch?.();
+        this.prepareBrushStrokeUnwatch = null;
         this.isPreviewingSizeUnwatch?.();
         this.isPreviewingSizeUnwatch = null;
 
@@ -238,6 +257,11 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
+                const { allLocked: isAllLayersLocked } = getSelectedLayersLock();
+                if (isAllLayersLocked) {
+                    this.warnAllLayersLocked();
+                    return;
+                }
                 this.erasingPointerId = e.pointerId;
                 this.erasingUsePressure = hasPressure;
                 this.eraseStart(e);
@@ -262,7 +286,11 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
             this.erasingPointerId = null;
             this.erasingBrushStroke = null;
         } else if (this.touches.length === 1) {
-            const hasPressure = this.touches[0].down.pressure !== 0.5 && this.touches[0].down.pressure !== 1.0;
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             this.erasingPointerId = this.touches[0].id;
             this.erasingUsePressure = false;
             this.eraseStart(this.touches[0].down);
@@ -292,7 +320,9 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
         await nextTick();
 
         // Start a brush stroke for each of the selected layers
-        this.erasingOnLayers = selectedLayers as WorkingFileAnyLayer[];
+        this.erasingOnLayers = (selectedLayers as WorkingFileAnyLayer[]).filter((layer) => {
+            return !(layer.lock & WorkingFileLayerLockType.ALPHA) && !(layer.lock & WorkingFileLayerLockType.PIXELS);
+        });
 
         for (const layer of this.erasingOnLayers) {
             await this.renderer?.startBrushStroke({
@@ -685,9 +715,20 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
     private async onDelete() {
         if (this.erasingPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),
@@ -709,6 +750,15 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
         const stampCount = Math.min(1 / (brushSpacing.value * 2), size);
         const stampAlpha = Math.max(1 - Math.pow(1 - linearPressure, 1 / stampCount), 1 / 255);
         return stampAlpha;
+    }
+
+    warnAllLayersLocked() {
+        appEmitter.emit('app.notify', {
+            type: 'info',
+            title: t('toolbar.eraseBrush.error.eraseLockedLayer.title'),
+            message: t('toolbar.eraseBrush.error.eraseLockedLayer.message'),
+            duration: 8000,
+        });
     }
 
     protected handleCursorIcon() {

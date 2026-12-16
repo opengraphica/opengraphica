@@ -10,7 +10,7 @@ import canvasStore from '@/store/canvas';
 import editorStore from '@/store/editor';
 import historyStore, { createHistoryReserveToken, historyBlockInteractionUntilComplete, historyReserveQueueFree } from '@/store/history';
 import { createStoredSvg, getStoredSvgDocument } from '@/store/svg';
-import workingFileStore, { getLayerById, getSelectedLayers } from '@/store/working-file';
+import workingFileStore, { getLayerById, getSelectedLayers, getSelectedLayersLock } from '@/store/working-file';
 import { strength, feather, antialias, opacity } from '../store/erase-bucket-fill-state';
 import { appliedSelectionMask, activeSelectionMask } from '../store/selection-state';
 
@@ -24,6 +24,7 @@ import { DeleteLayerSelectionAreaAction } from '@/actions/delete-layer-selection
 import { UpdateLayerAction } from '@/actions/update-layer';
 import { UpdateVectorLayerAttributesAction } from '@/actions/update-vector-layer-attributes';
 
+import { WorkingFileLayerLockType } from '@/types';
 import type {
     UpdateRasterLayerOptions, RendererFrontend,
     WorkingFileVectorLayer, UpdateVectorLayerOptions
@@ -95,6 +96,11 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
         if (!canvasStore.get('ready')) return;
 
         if (e.isPrimary && ['mouse', 'pen'].includes(e.pointerType) && e.button === 0) {
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             this.bucketFillStart();
         }
     }
@@ -105,6 +111,11 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
         if (!canvasStore.get('ready')) return;
 
         if (this.touches.length === 1) {
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             this.bucketFillStart();
         }
     }
@@ -126,7 +137,7 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
     private async bucketFillStart() {
         if (!this.renderer) return;
 
-        const selectedLayers = getSelectedLayers().filter((layer) => layer.type === 'raster' || layer.type === 'vector');
+        let selectedLayers = getSelectedLayers().filter((layer) => layer.type === 'raster' || layer.type === 'vector');
         if (selectedLayers.length === 0) {
             appEmitter.emit('app.notify', {
                 type: 'info',
@@ -136,6 +147,9 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
             });
             return;
         }
+        selectedLayers = selectedLayers.filter((layer) => {
+            return !(layer.lock & WorkingFileLayerLockType.ALPHA) && !(layer.lock & WorkingFileLayerLockType.PIXELS);
+        });
 
         const { viewTransformPoint } = this.getTransformedCursorInfo();
 
@@ -330,9 +344,20 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
     private async onDelete() {
         if (this.isPreviewingFill) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),
@@ -346,6 +371,15 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
                 action: new ClearSelectionAction(),
             });
         }
+    }
+
+    warnAllLayersLocked() {
+        appEmitter.emit('app.notify', {
+            type: 'info',
+            title: t('toolbar.eraseBrush.error.eraseLockedLayer.title'),
+            message: t('toolbar.eraseBrush.error.eraseLockedLayer.message'),
+            duration: 8000,
+        });
     }
 
     protected handleCursorIcon() {

@@ -100,6 +100,9 @@ void main() {
     blurAmount = clamp(blurAmount, 0.0, 1.0);
 
     vec4 blurredColor = texture2D(refMap, refUv);
+    if (brushAlphaConcentrationExtra.y < 0.0001) {
+        blurredColor.a = max(dstColor.a, brushAlphaConcentrationExtra.y);
+    }
 
     gl_FragColor = mix(dstColor, blurredColor, blurAmount);
 
@@ -124,6 +127,9 @@ void main() {
     cloneBlendAmount = clamp(cloneBlendAmount * edgeMask, 0.0, 1.0);
 
     vec4 cloneColor = texture2D(refMap, refUv);
+    if (brushAlphaConcentrationExtra.y < 0.0001) {
+        cloneColor.a = max(dstColor.a, brushAlphaConcentrationExtra.y);
+    }
 
     gl_FragColor = mix(dstColor, cloneColor, cloneBlendAmount);
 

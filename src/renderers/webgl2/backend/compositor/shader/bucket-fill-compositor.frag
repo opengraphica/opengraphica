@@ -65,6 +65,10 @@ void main() {
 
     vec4 dstColor = texture2D(dstMap, vUv);
 
+#if cAlphaLocked == 1
+    fillAlpha = min(fillAlpha, dstColor.a);
+#endif
+
 #if cLayerBlendingMode == BLENDING_MODE_ERASE
     float alpha = max(dstColor.a - fillAlpha, 0.0);
     gl_FragColor = vec4(
@@ -72,6 +76,7 @@ void main() {
     );
 #else
     float alpha = fillAlpha + dstColor.a * (1.0 - fillAlpha);
+
     gl_FragColor = vec4(
         ((srgbToLinearSrgb(fillColor).rgb) * fillAlpha + ((dstColor.rgb) * dstColor.a) * (1.0 - fillAlpha)) / alpha, alpha
     );

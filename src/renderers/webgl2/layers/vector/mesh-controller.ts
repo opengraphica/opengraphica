@@ -68,10 +68,11 @@ export class VectorLayerMeshController implements Webgl2RendererMeshController {
     id: number = -1;
     blendingMode: WorkingFileLayerBlendingMode = 'normal';
     blendingModeOverride: WorkingFileLayerBlendingMode | undefined = undefined;
-    opacity: number = 1;
     filters: Array<Webgl2RendererCanvasFilter | null> = [];
     filtersOverride: Array<Webgl2RendererCanvasFilter | null> | undefined = undefined;
     height: number = 0;
+    lock: number = 0;
+    opacity: number = 1;
     sourceUuid: string | undefined;
     tileUpdateId: string | undefined;
     visible: boolean = true;

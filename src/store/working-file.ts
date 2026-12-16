@@ -4,6 +4,7 @@ import appEmitter from '@/lib/emitter';
 import { deleteStoredImage } from '@/store/image';
 import { updateWorkingFile } from '@/store/data/working-file-database';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     ColorModel, MeasuringUnits, ResolutionUnits, ColorModelName,
     FontFamilyFetchDefinition, FileSystemFileHandle,
@@ -262,6 +263,30 @@ export function getSelectedLayers<T = WorkingFileAnyLayer<ColorModel>>(providedS
         }
     }
     return selectedLayers as never;
+}
+
+export function getSelectedLayersLock() {
+    let isAllLayersLocked = true;
+    let isAllLayersLockedPixels = true;
+    const lockedLayers: WorkingFileAnyLayer[] = [];
+    for (const layer of getSelectedLayers()) {
+        if ((layer.lock & WorkingFileLayerLockType.ALPHA) || (layer.lock & WorkingFileLayerLockType.PIXELS)) {
+            lockedLayers.push(layer);
+        } else {
+            isAllLayersLocked = false;
+        }
+        if (!(layer.lock & WorkingFileLayerLockType.PIXELS)) {
+            isAllLayersLockedPixels = false;
+        }
+    }
+    if (lockedLayers.length === 0) {
+        isAllLayersLocked = false;
+    }
+    return {
+        allLocked: isAllLayersLocked,
+        allLockedPixels: isAllLayersLockedPixels,
+        lockedLayers,
+    };
 }
 
 export function getTimelineById(id: number): WorkingFileTimeline | null {

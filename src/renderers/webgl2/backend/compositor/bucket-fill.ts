@@ -28,6 +28,7 @@ import { markRenderDirty } from '..';
 
 import { limitMaxDimension } from '@/lib/math';
 
+import { WorkingFileLayerLockType } from '@/types';
 import type { Camera, WebGLRenderer } from 'three';
 import type { SelectionMask } from '../selection-mask';
 import type { RendererTextureTile, Webgl2RendererMeshController, WorkingFileLayerBlendingMode } from '@/types';
@@ -46,6 +47,7 @@ export class BucketFill {
     feather!: number;
     antialias!: boolean;
     blendingMode: WorkingFileLayerBlendingMode = 'normal';
+    alphaLocked!: boolean;
 
     isHalfFloat!: boolean;
 
@@ -86,6 +88,7 @@ export class BucketFill {
         this.feather = feather;
         this.antialias = antialias;
         this.blendingMode = blendingMode;
+        this.alphaLocked = !!(meshController.lock & WorkingFileLayerLockType.ALPHA);
 
         const { width: heightmapWidth, height: heightmapHeight } = limitMaxDimension(texture.width, texture.height, 2048);
         this.heightmapWidth = heightmapWidth;
@@ -113,6 +116,7 @@ export class BucketFill {
             defines: {
                 cLayerBlendingMode: LayerBlendingMode[this.blendingMode],
                 cSelectionMaskEnabled: selectionMaskTexture ? 1 : 0,
+                cAlphaLocked: this.alphaLocked ? 1 : 0,
             },
             uniforms: {
                 dstMap: { value: texture },

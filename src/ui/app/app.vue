@@ -160,7 +160,7 @@ export default defineComponent({
             const themeLoadUnwatch = watch(() => editorStore.state.activeTheme, (activeTheme) => {
                 if (activeTheme != null) {
                     isThemeLoaded.value = true;
-                    themeLoadUnwatch();
+                    nextTick(() => themeLoadUnwatch);
                 }
             }, { immediate: true });
         });

@@ -27,6 +27,7 @@ import { createCanvasFiltersFromLayerConfig } from '@/renderers/webgl2/layers/ba
 import { srgbChannelToLinearSrgbChannel, linearSrgbChannelToSrgbChannel } from '@/lib/color';
 import { setFontFetchDefinitions as setTextRendererFontFetchDefinitions } from '@/lib/text-render';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type { Camera, Texture } from 'three';
 import type {
     FontFamilyFetchDefinition,
@@ -792,6 +793,10 @@ export class Webgl2RendererBackend implements Webgl2RendererBackendPublic {
         const texture = await meshController.getTexture(true);
         if (!texture) return;
         const transform = meshController.getTransform();
+        const alphaLocked = !!(meshController.lock & WorkingFileLayerLockType.ALPHA);
+        if (alphaLocked) {
+            settings.alphaLocked = true;
+        }
 
         this.compositorBrushStrokes.set(settings.layerId,
             this.compositor.startBrushStroke(

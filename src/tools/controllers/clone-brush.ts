@@ -14,7 +14,7 @@ import editorStore from '@/store/editor';
 import { prepareStoredImageForArchival, prepareStoredImageForEditing } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
 import preferencesStore from '@/store/preferences';
-import workingFileStore, { getSelectedLayers, getLayerById } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById } from '@/store/working-file';
 import {
     cursorHoverPosition, cursorHoverAngle,
     sourceX, sourceY, sourceDrawingOffsetX, sourceDrawingOffsetY, cursorIsHoveringSource,
@@ -33,6 +33,7 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 import { useRenderer, transferRendererTilesToRasterLayerUpdates } from '@/renderers';
 
 import { RendererBrushStrokeDrawMode } from '@/types/renderer';
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     RendererFrontend, RendererTextureTile, UpdateRasterLayerOptions, WorkingFileAnyLayer
 } from '@/types';
@@ -43,6 +44,7 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
 
     private selectedLayerIdsUnwatch: WatchStopHandle | null = null;
     private pointerPenMaxPressureMarginUnwatch: WatchStopHandle | null = null;
+    private prepareBrushStrokeUnwatch: WatchStopHandle | null = null;
     private isPreviewingSizeUnwatch: WatchStopHandle | null = null;
 
     private renderer: RendererFrontend | null = null;
@@ -99,6 +101,19 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
             this.pointerPenMaxPressureMargin = pointerPenMaxPressureMargin;
         }, { immediate: true });
 
+        this.prepareBrushStrokeUnwatch = watch(() => [workingFileStore.state.selectedLayerIds, brushSize.value, isPreviewingSize.value], () => {
+            if (!isPreviewingSize.value) {
+                const selectedLayers = getSelectedLayers();
+                if (selectedLayers.length > 0) {
+                    this.renderer?.prepareForBrushStroke({
+                        layerWidth: selectedLayers[0].width,
+                        layerHeight: selectedLayers[0].height,
+                        size: brushSize.value,
+                    });
+                }
+            }
+        });
+
         this.isPreviewingSizeUnwatch = watch(() => isPreviewingSize.value, () => {
             cursorHoverPosition.value = new DOMPoint(
                 -100000000000,
@@ -143,10 +158,14 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
     onLeave(): void {
         super.onLeave();
 
+        this.renderer?.disposeCachedResources();
+
         this.selectedLayerIdsUnwatch?.();
         this.selectedLayerIdsUnwatch = null;
         this.pointerPenMaxPressureMarginUnwatch?.();
         this.pointerPenMaxPressureMarginUnwatch = null;
+        this.prepareBrushStrokeUnwatch?.();
+        this.prepareBrushStrokeUnwatch = null;
         this.isPreviewingSizeUnwatch?.();
         this.isPreviewingSizeUnwatch = null;
 
@@ -210,6 +229,11 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
+                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                if (isAllLayersLocked) {
+                    this.warnAllLayersLocked();
+                    return;
+                }
                 this.clonePointerId = e.pointerId;
                 this.cloneUsePressure = hasPressure;
                 this.cloneStart(e);
@@ -235,6 +259,11 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
                 this.sourceMoveStartX = sourceX.value;
                 this.sourceMoveStartY = sourceY.value;
             } else {
+                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                if (isAllLayersLocked) {
+                    this.warnAllLayersLocked();
+                    return;
+                }
                 const hasPressure = this.touches[0].down.pressure !== 0.0 && this.touches[0].down.pressure !== 0.5 && this.touches[0].down.pressure !== 1.0;
                 this.clonePointerId = this.touches[0].id;
                 this.cloneUsePressure = hasPressure;
@@ -266,7 +295,9 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
         await nextTick();
 
         // Start a brush stroke for each of the selected layers
-        this.cloneOnLayers = selectedLayers as WorkingFileAnyLayer[];
+        this.cloneOnLayers = (selectedLayers as WorkingFileAnyLayer[]).filter((layer) => {
+            return !(layer.lock & WorkingFileLayerLockType.PIXELS);
+        });
 
         for (const layer of this.cloneOnLayers) {
             await this.renderer?.startBrushStroke({
@@ -616,9 +647,20 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
     private async onDelete() {
         if (this.clonePointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),
@@ -636,6 +678,15 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
 
     private calculateDensity(pressure: number, size: number): number {
         return 1;
+    }
+
+    warnAllLayersLocked() {
+        appEmitter.emit('app.notify', {
+            type: 'info',
+            title: t('toolbar.cloneBrush.error.cloneLockedLayer.title'),
+            message: t('toolbar.cloneBrush.error.cloneLockedLayer.message'),
+            duration: 8000,
+        });
     }
 
     protected handleCursorIcon() {

@@ -30,6 +30,7 @@ import { transferRendererTilesToRasterLayerUpdates, useRenderer } from '@/render
 
 import { ConvertVectorShapesToPathsAction } from './convert-vector-shapes-to-paths';
 
+import { WorkingFileLayerLockType } from '@/types';
 import { VectorPathCommandType } from '@/types/vector';
 import type {
     UpdateRasterLayerOptions,
@@ -90,7 +91,7 @@ export class DeleteLayerSelectionAreaAction extends BaseAction {
         const layersToModify: WorkingFileAnyLayer[] = [];
         for (const layerId of this.layerIds) {
             const layer = getLayerById(layerId);
-            if (layer) {
+            if (layer && !(layer.lock & WorkingFileLayerLockType.ALPHA) && !(layer.lock & WorkingFileLayerLockType.PIXELS)) {
                 layersToModify.push(layer);
             }
         }

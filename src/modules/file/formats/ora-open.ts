@@ -18,6 +18,7 @@ import { createStoredSvg, getStoredSvgImage } from '@/store/svg';
 import { createStoredVideo, getStoredVideo } from '@/store/video';
 import workingFileStore, { type WorkingFileState } from '@/store/working-file';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     ColorModelName, FontFamilyFetchDefinition,
     MeasuringUnits, ResolutionUnits,
@@ -124,11 +125,21 @@ async function parseLayersToActions(
         if (selected) {
             options.selectedLayerIds.push(id);
         }
+        const alphaLocked = layerNode.getAttribute('alpha-locked') === 'true';
+        const pixelsLocked = layerNode.getAttribute('pixels-locked') === 'true' || layerNode.getAttribute('edit-locked') === 'true';
+        const transformLocked = layerNode.getAttribute('transform-locked') === 'true' || layerNode.getAttribute('edit-locked') === 'true';
+        const visibilityLocked = layerNode.getAttribute('visibility-locked') === 'true';
+        const lock = WorkingFileLayerLockType.NONE
+            | (alphaLocked ? WorkingFileLayerLockType.ALPHA : WorkingFileLayerLockType.NONE)
+            | (pixelsLocked ? WorkingFileLayerLockType.PIXELS : WorkingFileLayerLockType.NONE)
+            | (transformLocked ? WorkingFileLayerLockType.TRANSFORM : WorkingFileLayerLockType.NONE)
+            | (visibilityLocked ? WorkingFileLayerLockType.VISIBILITY : WorkingFileLayerLockType.NONE);
 
         const parsedLayer: Partial<WorkingFileLayer<any>> = {
             blendingMode: validateWorkingFileLayerBlendingMode(blendingMode),
             groupId: groupLayerId,
             id,
+            lock,
             name,
             opacity,
             transform,

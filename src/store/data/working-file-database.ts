@@ -201,6 +201,7 @@ async function readStoredLayersRecursive(metaLayers: DatabaseMetaLayer[], workin
             };
             layerRequest.onerror = reject;
         });
+        if (layerResult.lock == null) layerResult.lock = 0;
         const transformArray: number[] = layerResult.transform as never;
         layerResult.transform = new DOMMatrix(transformArray);
         if (layerResult.type === 'group') {

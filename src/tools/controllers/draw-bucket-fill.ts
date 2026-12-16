@@ -12,7 +12,7 @@ import editorStore from '@/store/editor';
 import historyStore, { createHistoryReserveToken, historyBlockInteractionUntilComplete, historyReserveQueueFree } from '@/store/history';
 import { createStoredImage } from '@/store/image';
 import { getStoredSvgDocument } from '@/store/svg';
-import workingFileStore, { getSelectedLayers, ensureUniqueLayerSiblingName, getLayerById } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock, ensureUniqueLayerSiblingName, getLayerById } from '@/store/working-file';
 import { strength, feather, antialias, colorPalette, colorPaletteIndex } from '../store/draw-bucket-fill-state';
 import { appliedSelectionMask, activeSelectionMask } from '../store/selection-state';
 
@@ -27,6 +27,7 @@ import { InsertLayerAction } from '@/actions/insert-layer';
 import { UpdateLayerAction } from '@/actions/update-layer';
 import { UpdateVectorLayerAttributesAction } from '@/actions/update-vector-layer-attributes';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     InsertRasterLayerOptions, UpdateRasterLayerOptions,
     RendererFrontend,
@@ -103,6 +104,11 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
         if (!canvasStore.get('ready')) return;
 
         if (e.isPrimary && ['mouse', 'pen'].includes(e.pointerType) && e.button === 0) {
+            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             this.bucketFillStart();
         }
     }
@@ -113,6 +119,11 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
         if (!canvasStore.get('ready')) return;
 
         if (this.touches.length === 1) {
+            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            if (isAllLayersLocked) {
+                this.warnAllLayersLocked();
+                return;
+            }
             this.bucketFillStart();
         }
     }
@@ -141,7 +152,7 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
 
         const { width, height } = workingFileStore.state;
         const { width: textureWidth, height: textureHeight } = limitMaxDimension(width, height, this.maxTextureSize);
-        const selectedLayers = getSelectedLayers().filter(layer => layer.type === 'raster' || layer.type === 'vector' || layer.type === 'empty');
+        let selectedLayers = getSelectedLayers().filter(layer => layer.type === 'raster' || layer.type === 'vector' || layer.type === 'empty');
         const layerActions: BaseAction[] = [];
 
         // Insert raster layer if none selected
@@ -180,6 +191,9 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
                 selectedLayers.splice(i, 1);
             }
         }
+        selectedLayers = selectedLayers.filter((layer) => {
+            return !(layer.lock & WorkingFileLayerLockType.PIXELS);
+        });
 
         // Initialize bucket fill strength gradient
         try {
@@ -345,9 +359,20 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
     private async onDelete() {
         if (this.isPreviewingFill) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            await historyStore.dispatch('runAction', {
-                action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
-            });
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            if (!isAllLayersLocked) {
+                await historyStore.dispatch('runAction', {
+                    action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),
+                });
+            }
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.selection.notification.deleteSelectionLocked.title'),
+                    message: t('toolbar.selection.notification.deleteSelectionLocked.message'),
+                    duration: 8000,
+                });
+            }
         } else if (workingFileStore.state.selectedLayerIds.length > 0) {
             await historyStore.dispatch('runAction', {
                 action: new DeleteLayersAction(workingFileStore.state.selectedLayerIds),
@@ -361,6 +386,15 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
                 action: new ClearSelectionAction(),
             });
         }
+    }
+
+    warnAllLayersLocked() {
+        appEmitter.emit('app.notify', {
+            type: 'info',
+            title: t('toolbar.drawBrush.error.drawLockedLayer.title'),
+            message: t('toolbar.drawBrush.error.drawLockedLayer.message'),
+            duration: 8000,
+        });
     }
 
     protected handleCursorIcon() {

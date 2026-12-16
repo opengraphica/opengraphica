@@ -139,19 +139,31 @@ async function onAddLayerOrGroup(type: 'Layer' | 'Group') {
                 layerId = referenceLayer.id;
             }
         }
-        if (!referenceLayer) continue;
-        const isReferenceLayerGroup = type === 'Layer' && referenceLayer?.type === 'group' && referenceLayer?.expanded;
-        await historyStore.dispatch('runAction', {
-            action: new InsertLayerAction<InsertEmptyLayerOptions<ColorModel> | InsertGroupLayerOptions<ColorModel>>(
-                {
-                    type: type === 'Layer' ? 'empty' : 'group',
-                    groupId: isReferenceLayerGroup ? layerId : referenceLayer?.groupId,
-                    name: ensureUniqueLayerSiblingName(isReferenceLayerGroup ? (referenceLayer as WorkingFileGroupLayer).layers[0]?.id : layerId, 'New ' + type)
-                },
-                referenceLayer && !isReferenceLayerGroup || type === 'Group' ? 'above' : 'top',
-                referenceLayer && !isReferenceLayerGroup ? layerId : undefined,
-            )
-        });
+        if (referenceLayer) {
+            const isReferenceLayerGroup = type === 'Layer' && referenceLayer?.type === 'group' && referenceLayer?.expanded;
+            await historyStore.dispatch('runAction', {
+                action: new InsertLayerAction<InsertEmptyLayerOptions<ColorModel> | InsertGroupLayerOptions<ColorModel>>(
+                    {
+                        type: type === 'Layer' ? 'empty' : 'group',
+                        groupId: isReferenceLayerGroup ? layerId : referenceLayer?.groupId,
+                        name: ensureUniqueLayerSiblingName(isReferenceLayerGroup ? (referenceLayer as WorkingFileGroupLayer).layers[0]?.id : layerId, 'New ' + type)
+                    },
+                    referenceLayer && !isReferenceLayerGroup || type === 'Group' ? 'above' : 'top',
+                    referenceLayer && !isReferenceLayerGroup ? layerId : undefined,
+                )
+            });
+        } else {
+            await historyStore.dispatch('runAction', {
+                action: new InsertLayerAction<InsertEmptyLayerOptions<ColorModel> | InsertGroupLayerOptions<ColorModel>>(
+                    {
+                        type: type === 'Layer' ? 'empty' : 'group',
+                        name: ensureUniqueLayerSiblingName(layerId, 'New ' + type)
+                    },
+                    'top',
+                    undefined,
+                )
+            });
+        }
     }
 }
 

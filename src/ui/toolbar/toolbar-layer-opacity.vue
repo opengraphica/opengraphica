@@ -2,7 +2,7 @@
     <div class="flex container items-center justify-between mx-auto">
         <div class="py-2 pl-el-scrollbar-arrow-size text-nowrap text-ellipsis">
             <div class="block my-2 text-ellipsis">
-                <i class="bi bi-droplet-half" aria-hidden="true" />
+                <i class="bi bi-transparency" aria-hidden="true" />
                 {{ t('toolbar.layerOpacity.title') }}
             </div>
         </div>
