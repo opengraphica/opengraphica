@@ -1,6 +1,7 @@
 [
     {
-        "name": "640x480 (SD 480p)",
+        "name": "VGA",
+        "showResolutionInName": true,
         "width": 640,
         "height": 480,
         "measuringUnits": "px",
@@ -11,7 +12,20 @@
         "scaleFactor": 1
     },
     {
-        "name": "800x600 (SVGA)",
+        "name": "NTSC DVD",
+        "showResolutionInName": true,
+        "width": 720,
+        "height": 480,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "SVGA",
+        "showResolutionInName": true,
         "width": 800,
         "height": 600,
         "measuringUnits": "px",
@@ -22,7 +36,8 @@
         "scaleFactor": 1
     },
     {
-        "name": "1024x768 (XGA)",
+        "name": "XGA",
+        "showResolutionInName": true,
         "width": 1024,
         "height": 768,
         "measuringUnits": "px",
@@ -33,7 +48,8 @@
         "scaleFactor": 1
     },
     {
-        "name": "1280x720 (HD 720p)",
+        "name": "HD 720p",
+        "showResolutionInName": true,
         "width": 1280,
         "height": 720,
         "measuringUnits": "px",
@@ -44,7 +60,8 @@
         "scaleFactor": 1
     },
     {
-        "name": "1600x1200 (UXGA)",
+        "name": "UXGA",
+        "showResolutionInName": true,
         "width": 1600,
         "height": 1200,
         "measuringUnits": "px",
@@ -55,7 +72,20 @@
         "scaleFactor": 1
     },
     {
-        "name": "1920x1080 (Full HD 1080p)",
+        "name": "WUXGA",
+        "showResolutionInName": true,
+        "width": 1920,
+        "height": 1200,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "Full HD 1080p",
+        "showResolutionInName": true,
         "width": 1920,
         "height": 1080,
         "measuringUnits": "px",
@@ -66,7 +96,32 @@
         "scaleFactor": 1
     },
     {
-        "name": "3840x2160 (4K UHD)",
+        "name": "QHD",
+        "showResolutionInName": true,
+        "width": 2560,
+        "height": 1440,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "WQHD",
+        "showResolutionInName": true,
+        "width": 3440,
+        "height": 1440,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "4K UHD",
+        "showResolutionInName": true,
         "width": 3840,
         "height": 2160,
         "measuringUnits": "px",
@@ -77,10 +132,288 @@
         "scaleFactor": 1
     },
     {
+        "name": "4K DCI",
+        "showResolutionInName": true,
+        "width": 4096,
+        "height": 2160,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "5K",
+        "showResolutionInName": true,
+        "width": 5120,
+        "height": 2880,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "8K UHD",
+        "showResolutionInName": true,
+        "width": 7680,
+        "height": 4320,
+        "measuringUnits": "px",
+        "resolutionX": 72,
+        "resolutionY": 72,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 1
+    },
+    {
+        "name": "iPhone Duo",
+        "width": 1878,
+        "height": 2670,
+        "measuringUnits": "px",
+        "resolutionX": 430,
+        "resolutionY": 430,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 18 Pro Max",
+        "width": 1320,
+        "height": 2868,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 18 Pro",
+        "width": 1206,
+        "height": 2622,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 17 Pro Max",
+        "width": 1320,
+        "height": 2868,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 17e",
+        "width": 1170,
+        "height": 2532,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 17, 17 Pro",
+        "width": 1206,
+        "height": 2622,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone Air",
+        "width": 1260,
+        "height": 2736,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 16 Pro Max",
+        "width": 1320,
+        "height": 2868,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 16 Pro",
+        "width": 1206,
+        "height": 2622,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 16 Plus",
+        "width": 1290,
+        "height": 2796,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 16e",
+        "width": 1170,
+        "height": 2532,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 16",
+        "width": 1179,
+        "height": 2556,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 15 Plus, 15 Pro Max",
+        "width": 1290,
+        "height": 2796,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 15, 15 Pro",
+        "width": 1179,
+        "height": 2556,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 14 Pro",
+        "width": 1179,
+        "height": 2556,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 14 Pro Max",
+        "width": 1290,
+        "height": 2796,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 14 Plus",
+        "width": 1284,
+        "height": 2778,
+        "measuringUnits": "px",
+        "resolutionX": 458,
+        "resolutionY": 458,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 14",
+        "width": 1170,
+        "height": 2532,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone SE (3rd Gen)",
+        "width": 750,
+        "height": 1334,
+        "measuringUnits": "px",
+        "resolutionX": 326,
+        "resolutionY": 326,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 2
+    },
+    {
+        "name": "iPhone 13 Pro Max",
+        "width": 1284,
+        "height": 2778,
+        "measuringUnits": "px",
+        "resolutionX": 458,
+        "resolutionY": 458,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 13, 13 Pro",
+        "width": 1170,
+        "height": 2532,
+        "measuringUnits": "px",
+        "resolutionX": 460,
+        "resolutionY": 460,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
+        "name": "iPhone 13 Mini",
+        "width": 1080,
+        "height": 2340,
+        "measuringUnits": "px",
+        "resolutionX": 476,
+        "resolutionY": 476,
+        "resolutionUnits": "px/in",
+        "colorProfile": "sRGB",
+        "scaleFactor": 3
+    },
+    {
         "name": "iPhone 12 Pro Max",
         "width": 1284,
         "height": 2778,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 458,
         "resolutionY": 458,
         "resolutionUnits": "px/in",
@@ -91,7 +424,7 @@
         "name": "iPhone 12, 12 Pro",
         "width": 1170,
         "height": 2532,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 460,
         "resolutionY": 460,
         "resolutionUnits": "px/in",
@@ -102,7 +435,7 @@
         "name": "iPhone 12 Mini",
         "width": 1080,
         "height": 2340,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 476,
         "resolutionY": 476,
         "resolutionUnits": "px/in",
@@ -110,10 +443,10 @@
         "scaleFactor": 3
     },
     {
-        "name": "iPhone 11 Pro Max, XS Max",
+        "name": "iPhone XS Max, 11 Pro Max",
         "width": 1242,
         "height": 2688,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 458,
         "resolutionY": 458,
         "resolutionUnits": "px/in",
@@ -121,10 +454,10 @@
         "scaleFactor": 3
     },
     {
-        "name": "iPhone 11 Pro, X, XS",
+        "name": "iPhone X, XS, 11 Pro",
         "width": 1125,
         "height": 2436,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 458,
         "resolutionY": 458,
         "resolutionUnits": "px/in",
@@ -132,21 +465,10 @@
         "scaleFactor": 3
     },
     {
-        "name": "iPhone 11, XR",
+        "name": "iPhone XR, 11",
         "width": 828,
         "height": 1792,
-        "measuringUnits": "in",
-        "resolutionX": 326,
-        "resolutionY": 326,
-        "resolutionUnits": "px/in",
-        "colorProfile": "sRGB",
-        "scaleFactor": 3
-    },
-    {
-        "name": "iPhone 11",
-        "width": 828,
-        "height": 1792,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 326,
         "resolutionY": 326,
         "resolutionUnits": "px/in",
@@ -154,10 +476,10 @@
         "scaleFactor": 2
     },
     {
-        "name": "iPhone 8+, 7+, 6s+, 6+",
+        "name": "iPhone 6+, 6s+, 7+, 8+",
         "width": 1242,
         "height": 2208,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 401,
         "resolutionY": 401,
         "resolutionUnits": "px/in",
@@ -165,10 +487,10 @@
         "scaleFactor": 3
     },
     {
-        "name": "iPhone 8, 7, 6s, 6",
+        "name": "iPhone 6, 6s, 7, 8",
         "width": 750,
         "height": 1334,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 326,
         "resolutionY": 326,
         "resolutionUnits": "px/in",
@@ -176,10 +498,10 @@
         "scaleFactor": 2
     },
     {
-        "name": "iPhone 5s, 5c, 5",
+        "name": "iPhone 5, 5c, 5s",
         "width": 640,
         "height": 1136,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 326,
         "resolutionY": 326,
         "resolutionUnits": "px/in",
@@ -190,7 +512,7 @@
         "name": "iPhone 4s",
         "width": 640,
         "height": 960,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 326,
         "resolutionY": 326,
         "resolutionUnits": "px/in",
@@ -198,10 +520,10 @@
         "scaleFactor": 2
     },
     {
-        "name": "iPhone 3GS, 3G, Gen 1",
+        "name": "iPhone Gen 1, 3G, 3GS",
         "width": 320,
         "height": 480,
-        "measuringUnits": "in",
+        "measuringUnits": "px",
         "resolutionX": 163,
         "resolutionY": 163,
         "resolutionUnits": "px/in",

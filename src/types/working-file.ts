@@ -320,6 +320,7 @@ export type UpdateAnyLayerOptions<T extends ColorModel = ColorModel>
 
 export interface NewFilePreset {
     name: string;
+    showResolutionInName?: boolean;
     width: number;
     height: number;
     measuringUnits: 'px' | 'cm' | 'mm' | 'in';

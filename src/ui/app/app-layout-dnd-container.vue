@@ -204,7 +204,8 @@ onMounted(async () => {
     appEmitter.on('editor.history.stopBlocking', hideHistoryNotification);
     window.addEventListener('touchmove', onTouchMoveWindow);
     window.addEventListener('touchend', onTouchEndWindow);
-    window.addEventListener('pointercancel', onPointerUpWindow);
+    window.addEventListener('touchcancel', onTouchCancelWindow);
+    window.addEventListener('pointercancel', onPointerCancelWindow);
     window.addEventListener('pointerup', onPointerUpWindow);
     window.addEventListener('pointermove', onPointerMoveWindow);
     document.addEventListener('visibilitychange', onVisibilityChange);
@@ -225,7 +226,8 @@ onUnmounted(() => {
     appEmitter.off('editor.history.stopBlocking', hideHistoryNotification);
     window.removeEventListener('touchmove', onTouchMoveWindow);
     window.removeEventListener('touchend', onTouchEndWindow);
-    window.removeEventListener('pointercancel', onPointerUpWindow);
+    window.removeEventListener('touchcancel', onTouchCancelWindow);
+    window.removeEventListener('pointercancel', onPointerCancelWindow);
     window.removeEventListener('pointerup', onPointerUpWindow);
     window.removeEventListener('pointermove', onPointerMoveWindow);
     document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -274,6 +276,13 @@ function onTouchMoveWindow(e: TouchEvent) {
         }
     }
 }
+function onTouchCancelWindow(e: TouchEvent) {
+    if (isCanvasInteractable.value === true) {
+        for (const event of translateTouchEventToPointerEvents('pointerup', e)) {
+            editorStore.get('toolCanvasController').onPointerUp(event);
+        }
+    }
+}
 function onTouchEndWindow(e: TouchEvent) {
     if (isCanvasInteractable.value === true) {
         for (const event of translateTouchEventToPointerEvents('pointerup', e)) {
@@ -298,6 +307,13 @@ function onPointerMoveWindow(e: PointerEvent) {
         }
     }
 };
+function onPointerCancelWindow(e: PointerEvent) {
+    if (e.pointerType !== 'touch') {
+        if (isCanvasInteractable.value === true) {
+            editorStore.get('toolCanvasController').onPointerUp(e);
+        }
+    }
+}
 function onPointerUpWindow(e: PointerEvent) {
     if (e.pointerType !== 'touch') {
         if (isCanvasInteractable.value === true) {

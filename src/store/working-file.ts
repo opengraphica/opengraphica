@@ -281,6 +281,7 @@ export function getSelectedLayersLock() {
     }
     if (lockedLayers.length === 0) {
         isAllLayersLocked = false;
+        isAllLayersLockedPixels = false;
     }
     return {
         allLocked: isAllLayersLocked,

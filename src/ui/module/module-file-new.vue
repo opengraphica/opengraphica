@@ -20,8 +20,9 @@
                         <el-option
                             v-for="option in presetOptions"
                             :key="option.value"
-                            :label="option.label"
                             :value="option.value">
+                            {{ option.label }}
+                            <span v-if="option.labelResolution" class="ml-2" style="color: var(--el-color-info)">{{ option.labelResolution }}</span>
                         </el-option>
                     </el-select>
                 </el-form-item>
@@ -142,7 +143,8 @@ const resolutionUnitOptions = [
 const presetOptions = reactive(defaultNewFilePresets.map((preset) => {
     return {
         value: preset.name,
-        label: preset.name
+        label: preset.name,
+        labelResolution: preset.showResolutionInName ? `${preset.width}x${preset.height}` : '',
     };
 }));
 const selectedPreset = ref<string>();
