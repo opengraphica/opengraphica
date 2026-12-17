@@ -1,5 +1,6 @@
 import { nextTick } from 'vue';
 import canvasStore from '@/store/canvas';
+import historyStore from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import appEmitter from '@/lib/emitter';
 import { isInput } from '@/lib/events';
@@ -149,6 +150,8 @@ export default class BaseCanvasController {
         } else {
             this.previousPointerDown = pointer;
         }
+
+        historyStore.set('userInputBusy', true);
     }
 
     /**
@@ -196,6 +199,7 @@ export default class BaseCanvasController {
         this.purgeTouches();
         if (this.pointers.length === 0) {
             canvasStore.set('preventPostProcess', false);
+            historyStore.set('userInputBusy', false);
         }
     }
 

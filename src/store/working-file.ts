@@ -334,7 +334,7 @@ export function ensureUniqueLayerSiblingName(layerId: number | null | undefined,
 export function regenerateLayerThumbnail(layer: WorkingFileAnyLayer<ColorModel>) {
     let parent: WorkingFileAnyLayer<ColorModel> | null = layer;
     while (parent != null) {
-        // parent.thumbnailImageSrc = null;
+        parent.thumbnailImageSrc = null;
         if (parent.groupId != null) {
             parent = getGroupLayerById(parent.groupId);
         } else {

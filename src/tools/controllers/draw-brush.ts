@@ -66,7 +66,10 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
     private drawingBrushStroke: BrushStroke | null = null;
     private isQueueingInput: boolean = false;
     private queuedBrushStrokePoints: Array<BrushStrokePoint> = [];
-    private actionQueue: AsyncCallbackQueue = new AsyncCallbackQueue();
+    private actionQueue: AsyncCallbackQueue = new AsyncCallbackQueue({
+        onStart() { historyStore.set('toolBusy', true); },
+        onIdle() { historyStore.set('toolBusy', false); },
+    });
 
     private drawLoopDeltaAccumulator: number = 0;
     private drawLoopLastRunTimestamp: number = 0;

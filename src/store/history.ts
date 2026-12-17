@@ -22,6 +22,8 @@ interface HistoryState {
     canRedo: boolean;
     canUndo: boolean;
     hasUnsavedChanges: boolean;
+    toolBusy: boolean;
+    userInputBusy: boolean;
 }
 
 interface HistoryDispatch {
@@ -62,6 +64,8 @@ const store = new PerformantStore<HistoryStore>({
         canUndo: false,
         canRedo: false,
         hasUnsavedChanges: false,
+        toolBusy: false,
+        userInputBusy: false,
     },
     readOnly: ['actionReserveQueue', 'actionStack', 'actionStackIndex', 'canUndo', 'canRedo'],
     async onDispatch(actionName: keyof HistoryDispatch, value: any, set) {
@@ -333,129 +337,143 @@ async function dispatchRunAction(
 }
 
 async function dispatchUndo(set: PerformantStore<HistoryStore>['directSet']) {
-    if (store.get('canUndo')) {
+    if (store.get('userInputBusy') || store.get('toolBusy')) return;
 
-        // Wait for reserved actions to complete
-        let actionReserveQueue = store.get('actionReserveQueue');
-        while (actionReserveQueue.length > 0) {
-            let reserveIgnoreResolve!: () => void;
-            const reserveIgnorePromise = new Promise<void>(resolve => { reserveIgnoreResolve = resolve; });
-            const reserveIgnoreTimeoutHandle = setTimeout(async () => {
-                actionReserveQueue = store.get('actionReserveQueue');
-                const reserve = actionReserveQueue.shift();
-                set('actionReserveQueue', actionReserveQueue);
-                try { reserve?.resolve(); } catch (error) {}
-                reserveIgnoreResolve();
-            }, 5000);
-            await Promise.any([
-                (async () => {
-                    const reserveQueueItem = actionReserveQueue[0];
-                    await reserveQueueItem.promise;
-                })(),
-                reserveIgnorePromise,
-            ]);
-            clearTimeout(reserveIgnoreTimeoutHandle);
-            actionReserveQueue = store.get('actionReserveQueue');
-        }
-
-        try {
-            appEmitter.emit('editor.history.beforeStep', {
-                trigger: 'undo',
-            });
-        } catch (error) {
-            console.warn('[src/store/history.ts] Error running beforeStep ', error);
-        }
-
-        const actionStack = store.get('actionStack');
-        let actionStackIndex = store.get('actionStackIndex');
-
-        appEmitter.emit('editor.history.startBlocking', {
-            trigger: 'undo',
-            actions: [{
-                id: actionStack[actionStackIndex - 1].id,
-                description: actionStack[actionStackIndex - 1].description,
-            }],
-        });
-        // Give a chance for notification message to show before blocking the main thread.
-        await nextTick();
-        await new Promise((resolve) => {
-            setTimeout(resolve, 0);
-        });
-
-        try {
-            actionStackIndex--;
-            await actionStack[actionStackIndex].undo();
-            set('actionStackIndex', actionStackIndex);
-            set('actionStackUpdateToggle', !store.state.actionStackUpdateToggle);
-            set('canUndo', actionStackIndex > 0);
-            set('canRedo', actionStackIndex < actionStack.length);
-            appEmitter.emit('editor.history.step', {
-                trigger: 'undo',
-                action: {
-                    id: actionStack[actionStackIndex].id,
-                    description: actionStack[actionStackIndex].description,
-                },
-            });
-        } catch (error) {
-            console.error('[src/store/history.ts] Error during action undo:', error);
-        }
-
-        appEmitter.emit('editor.history.stopBlocking');
-    } else {
+    if (!store.get('canUndo')) {
         throw new Error('There\'s nothing to undo.');
     }
+
+    // Wait for reserved actions to complete.
+    let actionReserveQueue = store.get('actionReserveQueue');
+    while (actionReserveQueue.length > 0) {
+        let reserveIgnoreResolve!: () => void;
+        const reserveIgnorePromise = new Promise<void>(resolve => { reserveIgnoreResolve = resolve; });
+        const reserveIgnoreTimeoutHandle = setTimeout(async () => {
+            actionReserveQueue = store.get('actionReserveQueue');
+            const reserve = actionReserveQueue.shift();
+            set('actionReserveQueue', actionReserveQueue);
+            try { reserve?.resolve(); } catch (error) {}
+            reserveIgnoreResolve();
+        }, 5000);
+        await Promise.any([
+            (async () => {
+                const reserveQueueItem = actionReserveQueue[0];
+                await reserveQueueItem.promise;
+            })(),
+            reserveIgnorePromise,
+        ]);
+        clearTimeout(reserveIgnoreTimeoutHandle);
+        actionReserveQueue = store.get('actionReserveQueue');
+    }
+
+    // Give a for active action to run and block undo.
+    await nextTick();
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+
+    // Wait for existing running actions to complete.
+    let activeActionPromise: Promise<void> | null;
+    while (activeActionPromise = store.get('activeActionPromise')) {
+        await activeActionPromise;
+    }
+
+    try {
+        appEmitter.emit('editor.history.beforeStep', {
+            trigger: 'undo',
+        });
+    } catch (error) {
+        console.warn('[src/store/history.ts] Error running beforeStep ', error);
+    }
+
+    const actionStack = store.get('actionStack');
+    let actionStackIndex = store.get('actionStackIndex');
+
+    appEmitter.emit('editor.history.startBlocking', {
+        trigger: 'undo',
+        actions: [{
+            id: actionStack[actionStackIndex - 1].id,
+            description: actionStack[actionStackIndex - 1].description,
+        }],
+    });
+    // Give a chance for notification message to show before blocking the main thread.
+    await nextTick();
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+
+    try {
+        actionStackIndex--;
+        await actionStack[actionStackIndex].undo();
+        set('actionStackIndex', actionStackIndex);
+        set('actionStackUpdateToggle', !store.state.actionStackUpdateToggle);
+        set('canUndo', actionStackIndex > 0);
+        set('canRedo', actionStackIndex < actionStack.length);
+        appEmitter.emit('editor.history.step', {
+            trigger: 'undo',
+            action: {
+                id: actionStack[actionStackIndex].id,
+                description: actionStack[actionStackIndex].description,
+            },
+        });
+    } catch (error) {
+        console.error('[src/store/history.ts] Error during action undo:', error);
+    }
+
+    appEmitter.emit('editor.history.stopBlocking');
 }
 
 async function dispatchRedo(set: PerformantStore<HistoryStore>['directSet']) {
-    if (store.get('canRedo')) {
+    if (store.get('userInputBusy') || store.get('toolBusy')) return;
 
-        try {
-            appEmitter.emit('editor.history.beforeStep', {
-                trigger: 'redo',
-            });
-        } catch (error) {
-            console.warn('[src/store/history.ts] Error running beforeStep ', error);
-        }
-
-        const actionStack = store.get('actionStack');
-        let actionStackIndex = store.get('actionStackIndex');
-
-        appEmitter.emit('editor.history.startBlocking', {
-            trigger: 'redo',
-            actions: [{
-                id: actionStack[actionStackIndex].id,
-                description: actionStack[actionStackIndex].description,
-            }],
-        });
-        // Give a chance for notification message to show before blocking the main thread.
-        await nextTick();
-        await new Promise((resolve) => {
-            setTimeout(resolve, 0);
-        });
-
-        try {
-            const action = actionStack[actionStackIndex];
-            await action.do();
-            actionStackIndex++;
-            set('actionStackIndex', actionStackIndex);
-            set('actionStackUpdateToggle', !store.state.actionStackUpdateToggle);
-            set('canUndo', actionStackIndex > 0);
-            set('canRedo', actionStackIndex < actionStack.length);
-            appEmitter.emit('editor.history.step', {
-                trigger: 'redo',
-                action: {
-                    id: action.id,
-                    description: action.description,
-                },
-            });
-        } catch (error) {
-            console.error('[src/store/history.ts] Error during action redo:', error);
-        }
-
-        appEmitter.emit('editor.history.stopBlocking');
-    } else {
+    if (!store.get('canRedo')) {
         throw new Error('There\'s nothing to redo.');
     }
+
+    try {
+        appEmitter.emit('editor.history.beforeStep', {
+            trigger: 'redo',
+        });
+    } catch (error) {
+        console.warn('[src/store/history.ts] Error running beforeStep ', error);
+    }
+
+    const actionStack = store.get('actionStack');
+    let actionStackIndex = store.get('actionStackIndex');
+
+    appEmitter.emit('editor.history.startBlocking', {
+        trigger: 'redo',
+        actions: [{
+            id: actionStack[actionStackIndex].id,
+            description: actionStack[actionStackIndex].description,
+        }],
+    });
+    // Give a chance for notification message to show before blocking the main thread.
+    await nextTick();
+    await new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+
+    try {
+        const action = actionStack[actionStackIndex];
+        await action.do();
+        actionStackIndex++;
+        set('actionStackIndex', actionStackIndex);
+        set('actionStackUpdateToggle', !store.state.actionStackUpdateToggle);
+        set('canUndo', actionStackIndex > 0);
+        set('canRedo', actionStackIndex < actionStack.length);
+        appEmitter.emit('editor.history.step', {
+            trigger: 'redo',
+            action: {
+                id: action.id,
+                description: action.description,
+            },
+        });
+    } catch (error) {
+        console.error('[src/store/history.ts] Error during action redo:', error);
+    }
+
+    appEmitter.emit('editor.history.stopBlocking');
 }
 
 function createHistoryReserveToken() {

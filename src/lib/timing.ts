@@ -48,11 +48,22 @@ export function throttle<T = (...args: any) => void>(func: T, wait: number, opti
     } as unknown as T;
 };
 
+interface AsyncCallbackQueueOptions {
+    onStart?: (() => void);
+    onIdle?: (() => void);
+}
 
 export class AsyncCallbackQueue {
     private queue: Array<() => Promise<void>> = [];
     private isCallbacksRunning: boolean = false;
     private waitResolvers: Array<() => void> = [];
+    private onStart: (() => void) | undefined = undefined;
+    private onIdle: (() => void) | undefined = undefined;
+
+    constructor(options?: AsyncCallbackQueueOptions) {
+        this.onStart = options?.onStart;
+        this.onIdle = options?.onIdle;
+    }
 
     public push(callback: () => Promise<void>) {
         this.queue.push(callback);
@@ -63,6 +74,7 @@ export class AsyncCallbackQueue {
 
     private async runCallbacks() {
         this.isCallbacksRunning = true;
+        try { this.onStart?.(); } catch {}
         try {
             while (this.queue.length > 0) {
                 const callback = this.queue.shift();
@@ -76,6 +88,7 @@ export class AsyncCallbackQueue {
             }
         } finally {
             this.isCallbacksRunning = false;
+            try { this.onIdle?.(); } catch {}
 
             const resolvers = this.waitResolvers;
             this.waitResolvers = [];
