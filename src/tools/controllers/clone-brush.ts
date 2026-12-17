@@ -209,7 +209,7 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
-                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
                 if (isAllLayersLocked) {
                     this.warnAllLayersLocked();
                     return;
@@ -239,7 +239,7 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
                 this.sourceMoveStartX = sourceX.value;
                 this.sourceMoveStartY = sourceY.value;
             } else {
-                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
                 if (isAllLayersLocked) {
                     this.warnAllLayersLocked();
                     return;
@@ -627,7 +627,7 @@ export default class CanvasCloneBrushController extends BaseCanvasMovementContro
     private async onDelete() {
         if (this.clonePointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.ALPHA | WorkingFileLayerLockType.PIXELS);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

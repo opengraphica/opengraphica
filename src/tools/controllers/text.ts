@@ -37,6 +37,7 @@ import {
 
 import { runModule } from '@/modules';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type { UpdateTextLayerOptions, WorkingFileTextLayer, TextDocument, InsertTextLayerOptions, TextDocumentSpanMeta } from '@/types';
 import type { PointerTracker } from './base';
 import type { DecomposedMatrix } from '@/lib/dom-matrix';
@@ -796,6 +797,15 @@ export default class CanvasTextController extends BaseCanvasMovementController {
             if (this.transformIsDragging) {
                 // Pointer resizes / moves text layer.
                 if (editingTextLayerId.value == null || editingTextLayer.value == null) return;
+                if (editingTextLayer.value.lock & WorkingFileLayerLockType.TRANSFORM) {
+                    appEmitter.emit('app.notify', {
+                        type: 'error',
+                        title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                        message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                        duration: 8000,
+                    });
+                    return;
+                }
                 this.editingLayerTransformStart = new DOMMatrix().multiply(editingTextLayer.value.transform);
                 this.editingLayerDocumentStart = JSON.parse(JSON.stringify(editingTextLayer.value.data)) as TextDocument;
                 this.editingLayerWidthStart = editingTextLayer.value.width;

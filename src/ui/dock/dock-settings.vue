@@ -725,17 +725,6 @@ const tabDefinitions = computed(() => {
                 {
                     collapse: [
                         {
-                            title: 'dock.settings.prefs.plugins.groupTitle',
-                            items: [
-                                {
-                                    slot: 'prefs-plugins-list',
-                                },
-                                {
-                                    slot: 'prefs-plugins-actions',
-                                },
-                            ]
-                        },
-                        {
                             title: 'dock.settings.prefs.editor.groupTitle',
                             items: [
                                 {
@@ -748,6 +737,17 @@ const tabDefinitions = computed(() => {
                                     slot: 'prefs-editor-show-tips',
                                 },
                             ],
+                        },
+                        {
+                            title: 'dock.settings.prefs.plugins.groupTitle',
+                            items: [
+                                {
+                                    slot: 'prefs-plugins-list',
+                                },
+                                {
+                                    slot: 'prefs-plugins-actions',
+                                },
+                            ]
                         },
                         {
                             title: 'dock.settings.prefs.networkStorage.groupTitle',

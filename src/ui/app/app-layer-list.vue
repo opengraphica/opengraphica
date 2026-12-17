@@ -188,6 +188,19 @@
                 <i class="bi bi-grid" style="transform: scale(0.875)" aria-hidden="true" />
                 <span>{{ i18n.lockPixels }}</span>
             </el-menu-item>
+            <el-menu-item index="transform">
+                <i
+                    class="bi"
+                    :class="[!!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.TRANSFORM) ? 'bi-lock' : 'bi-unlock']"
+                    :style="{
+                        transform: 'scale(0.75)',
+                        color: !!(showLayerLockMenuForLayerLock & WorkingFileLayerLockType.TRANSFORM) ? 'var(--el-color-danger)' : 'var(--el-color-info)',
+                    }"
+                    aria-hidden="true"
+                />
+                <i class="bi bi-arrows-move" style="transform: scale(0.875)" aria-hidden="true" />
+                <span>{{ i18n.lockTransforms }}</span>
+            </el-menu-item>
         </el-menu>
     </og-popover>
     <og-popover
@@ -461,10 +474,18 @@ async function onLayerLockSelect(action: string) {
                 })
             ])
         });
+    } else if (action === 'transform') {
+        const hasTransformLock = !!(showLayerLockMenuForLayerLock.value & WorkingFileLayerLockType.TRANSFORM);
+        historyStore.dispatch('runAction', {
+            action: new BundleAction('toggleLayerLockTransform', 'action.toggleLayerLockTransform' + (hasTransformLock ? 'Off' : 'On'), [
+                new UpdateLayerAction({
+                    id: layer.id,
+                    lock: layer.lock ^ WorkingFileLayerLockType.TRANSFORM,
+                })
+            ])
+        });
     }
 
-    // showLayerLockMenu.value = true;
-    // showLayerLockMenuFor.value = null;
     layerLockActiveIndex.value = ' ';
     await nextTick();
     layerLockActiveIndex.value = '';

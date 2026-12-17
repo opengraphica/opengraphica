@@ -116,10 +116,11 @@
                         <el-input-number
                             v-model="inputLeft" :aria-label="'X ' + t('toolbar.freeTransform.metrics.position')" size="small"
                             class="el-input-group--plain grow-1" :suffix-text="measuringUnits" :blur-on-enter="true"
+                            :disabled="selectionHasLockedLayers"
                             @focus="onFocusAnyMetricInput()" @input="onInputLeft($event)" @blur="onChangeDragResizeInput()">
                             <template #prepend><span class="w-3 text-center">X</span></template>
                             <template #append>
-                                <el-button size="small" class="!px-2" :aria-label="t('toolbar.freeTransform.metrics.resetPosition', { dimension: 'X' })" @click="onFocusAnyMetricInput(); onInputLeft(0); onChangeDragResizeInput();">
+                                <el-button size="small" class="!px-2" :disabled="selectionHasLockedLayers" :aria-label="t('toolbar.freeTransform.metrics.resetPosition', { dimension: 'X' })" @click="onFocusAnyMetricInput(); onInputLeft(0); onChangeDragResizeInput();">
                                     <span class="bi bi-arrow-repeat" aria-hidden="true"></span>
                                 </el-button>
                             </template>
@@ -127,10 +128,11 @@
                         <el-input-number
                             v-model="inputTop" :aria-label="'Y ' + t('toolbar.freeTransform.metrics.position')" size="small"
                             class="el-input-group--plain grow-1 ml-5" :suffix-text="measuringUnits" :blur-on-enter="true"
+                            :disabled="selectionHasLockedLayers"
                             @focus="onFocusAnyMetricInput()" @input="onInputTop($event)" @blur="onChangeDragResizeInput()">
                             <template #prepend><span class="w-3 text-center">Y</span></template>
                             <template #append>
-                                <el-button size="small" class="!px-2" :aria-label="t('toolbar.freeTransform.metrics.resetPosition', { dimension: 'Y' })" @click="onFocusAnyMetricInput(); onInputTop(0); onChangeDragResizeInput();">
+                                <el-button size="small" class="!px-2" :disabled="selectionHasLockedLayers" :aria-label="t('toolbar.freeTransform.metrics.resetPosition', { dimension: 'Y' })" @click="onFocusAnyMetricInput(); onInputTop(0); onChangeDragResizeInput();">
                                     <span class="bi bi-arrow-repeat" aria-hidden="true"></span>
                                 </el-button>
                             </template>
@@ -140,12 +142,12 @@
                         <el-input-number
                             v-model="inputWidth" style="width: 6rem" size="small"
                             :aria-label="t('toolbar.freeTransform.metrics.width')" class="el-input-group--plain grow-1"
-                            :suffix-text="measuringUnits" :blur-on-enter="true" :disabled="!isResizeEnabled && !isUnevenScalingEnabled"
+                            :suffix-text="measuringUnits" :blur-on-enter="true" :disabled="(!isResizeEnabled && !isUnevenScalingEnabled) || selectionHasLockedLayers"
                             @focus="onFocusAnyMetricInput()" @input="onInputWidth($event)" @blur="onChangeDragResizeInput()"
                         >
                             <template #prepend><span class="w-3 text-center">W</span></template>
                             <template #append>
-                                <el-button size="small" class="!px-2" :aria-label="t('toolbar.freeTransform.metrics.resetWidth')" @click="onResetWidth()">
+                                <el-button size="small" class="!px-2" :disabled="(!isResizeEnabled && !isUnevenScalingEnabled) || selectionHasLockedLayers" :aria-label="t('toolbar.freeTransform.metrics.resetWidth')" @click="onResetWidth()">
                                     <span class="bi bi-arrow-repeat" aria-hidden="true"></span>
                                 </el-button>
                             </template>
@@ -153,12 +155,12 @@
                         <el-input-number
                             v-model="inputHeight" style="width: 6rem" size="small"
                             :aria-label="t('toolbar.freeTransform.metrics.height')" class="el-input-group--plain grow-1 ml-5"
-                            :suffix-text="measuringUnits" :blur-on-enter="true" :disabled="!isResizeEnabled && !isUnevenScalingEnabled"
+                            :suffix-text="measuringUnits" :blur-on-enter="true" :disabled="(!isResizeEnabled && !isUnevenScalingEnabled) || selectionHasLockedLayers"
                             @focus="onFocusAnyMetricInput()" @input="onInputHeight($event)" @blur="onChangeDragResizeInput()"
                         >
                             <template #prepend><span class="w-3 text-center">H</span></template>
                             <template #append>
-                                <el-button size="small" class="!px-2" :aria-label="t('toolbar.freeTransform.metrics.resetHeight')" @click="onResetHeight()">
+                                <el-button size="small" class="!px-2" :disabled="(!isResizeEnabled && !isUnevenScalingEnabled) || selectionHasLockedLayers" :aria-label="t('toolbar.freeTransform.metrics.resetHeight')" @click="onResetHeight()">
                                     <span class="bi bi-arrow-repeat" aria-hidden="true"></span>
                                 </el-button>
                             </template>
@@ -169,10 +171,11 @@
                             v-model="inputRotation" style="width: 9rem" size="small"
                             :aria-label="t('toolbar.freeTransform.metrics.rotation')"
                             suffix-text="°" :blur-on-enter="true" class="el-input-group--plain"
+                            :disabled="selectionHasLockedLayers"
                             @focus="onFocusAnyMetricInput()" @input="onInputRotation($event)" @blur="onChangeRotationInput()">
                             <template #prepend>{{ t('toolbar.freeTransform.metrics.rotation') }}</template>
                             <template #append>
-                                <el-button size="small" :aria-label="t('toolbar.freeTransform.metrics.resetRotation')" @click="onResetRotation()">
+                                <el-button size="small" :disabled="selectionHasLockedLayers" :aria-label="t('toolbar.freeTransform.metrics.resetRotation')" @click="onResetRotation()">
                                     <span class="bi bi-arrow-repeat" aria-hidden="true"></span>
                                 </el-button>
                             </template>
@@ -180,24 +183,24 @@
                     </div>
                     <div class="flex justify-between mt-3">
                         <el-button-group size="small">
-                            <el-button :title="t('toolbar.freeTransform.metrics.alignLeft')" class="!px-3" @click="alignSelectedLayersToCanvas('left')">
+                            <el-button :title="t('toolbar.freeTransform.metrics.alignLeft')" :disabled="selectionHasLockedLayers" class="!px-3" @click="alignSelectedLayersToCanvas('left')">
                                 <span class="bi bi-align-start" aria-hidden="true" />
                             </el-button>
-                            <el-button :title="t('toolbar.freeTransform.metrics.alignCenter')" class="!px-3" @click="alignSelectedLayersToCanvas('horizontalCenter')">
+                            <el-button :title="t('toolbar.freeTransform.metrics.alignCenter')" :disabled="selectionHasLockedLayers" class="!px-3" @click="alignSelectedLayersToCanvas('horizontalCenter')">
                                 <span class="bi bi-align-center" aria-hidden="true" />
                             </el-button>
-                            <el-button :title="t('toolbar.freeTransform.metrics.alignRight')" class="!px-3" @click="alignSelectedLayersToCanvas('right')">
+                            <el-button :title="t('toolbar.freeTransform.metrics.alignRight')" :disabled="selectionHasLockedLayers" class="!px-3" @click="alignSelectedLayersToCanvas('right')">
                                 <span class="bi bi-align-end" aria-hidden="true" />
                             </el-button>
                         </el-button-group>
                         <el-button-group size="small">
-                            <el-button :title="t('toolbar.freeTransform.metrics.alignTop')" class="!px-3" @click="alignSelectedLayersToCanvas('top')">
+                            <el-button :title="t('toolbar.freeTransform.metrics.alignTop')" :disabled="selectionHasLockedLayers" class="!px-3" @click="alignSelectedLayersToCanvas('top')">
                                 <span class="bi bi-align-top" aria-hidden="true" />
                             </el-button>
-                            <el-button :title="t('toolbar.freeTransform.metrics.alignMiddle')" class="!px-3" @click="alignSelectedLayersToCanvas('verticalCenter')">
+                            <el-button :title="t('toolbar.freeTransform.metrics.alignMiddle')" :disabled="selectionHasLockedLayers" class="!px-3" @click="alignSelectedLayersToCanvas('verticalCenter')">
                                 <span class="bi bi-align-middle" aria-hidden="true" />
                             </el-button>
-                            <el-button :title="t('toolbar.freeTransform.metrics.alignBottom')" class="!px-3" @click="alignSelectedLayersToCanvas('bottom')">
+                            <el-button :title="t('toolbar.freeTransform.metrics.alignBottom')" :disabled="selectionHasLockedLayers" class="!px-3" @click="alignSelectedLayersToCanvas('bottom')">
                                 <span class="bi bi-align-bottom" aria-hidden="true" />
                             </el-button>
                         </el-button-group>
@@ -234,7 +237,7 @@ import {
 } from '@/tools/store/free-transform-state';
 import { appliedSelectionMask, activeSelectionMask } from '@/tools/store/selection-state';
 import historyStore from '@/store/history';
-import workingFileStore, { getSelectedLayers, WorkingFileState } from '@/store/working-file';
+import workingFileStore, { getLayerById, type WorkingFileState } from '@/store/working-file';
 
 import ElAlert from 'element-plus/lib/components/alert/index';
 import ElButton, { ElButtonGroup } from 'element-plus/lib/components/button/index';
@@ -254,15 +257,19 @@ import appEmitter from '@/lib/emitter';
 import { convertUnits } from '@/lib/metrics';
 import { ClearSelectionAction } from '@/actions/clear-selection';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
+
 const { t } = useI18n();
 
 const emit = defineEmits<{
     (e: 'close'): void;
 }>();
 
-/*---------*\
-| Selection |
-\*---------*/
+/*-------------*\
+|               |
+|   Selection   |
+|               |
+\*-------------*/
 
 const { selectedLayerIds } = toRefs(workingFileStore.state);
 
@@ -276,9 +283,22 @@ async function onClickClearSelection() {
     });
 }
 
-/*------------*\
-| Toolbar Swap |
-\*------------*/
+const selectionHasLockedLayers = computed(() => {
+    let hasLockedLayers = false;
+    for (const layerId of selectedLayerIds.value) {
+        const layer = getLayerById(layerId);
+        if (layer && layer.lock & WorkingFileLayerLockType.TRANSFORM) {
+            hasLockedLayers = true;
+        }
+    }
+    return hasLockedLayers;
+});
+
+/*----------------*\
+|                  |
+|   Toolbar Swap   |
+|                  |
+\*----------------*/
 
 const floatingDocksVisible = ref<boolean>(true);
 
@@ -294,9 +314,11 @@ function onToolbarSwap() {
     floatingDocksVisible.value = false;
 }
 
-/*------------*\
-| Metrics Dock |
-\*------------*/
+/*----------------*\
+|                  |
+|   Metrics Dock   |
+|                  |
+\*----------------*/
 
 const measuringUnits = ref<WorkingFileState['measuringUnits']>(workingFileStore.get('measuringUnits'));
 const resolutionX = ref<number>(workingFileStore.get('resolutionX'));
@@ -444,14 +466,26 @@ function onChangeDragResizeInput() {
     freeTransformEmitter.emit('commitTransforms');
 }
 
-/*-------*\
-| Actions |
-\*-------*/
+/*-----------*\
+|             |
+|   Actions   |
+|             |
+\*-----------*/
 
 const actionActiveIndex = ref<string>('');
 const isActionPopoverVisible = ref<boolean>(false);
 
 async function onActionSelect(action: string) {
+    if (selectionHasLockedLayers.value) {
+        appEmitter.emit('app.notify', {
+            type: 'error',
+            title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+            message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+            duration: 8000,
+        });
+        return;
+    }
+
     if (action === 'applyTransform') {
         await applyTransform();
     } else if (action === 'stretchToImageSize') {

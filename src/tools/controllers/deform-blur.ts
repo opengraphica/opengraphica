@@ -189,7 +189,7 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
-                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
                 if (isAllLayersLocked) {
                     this.warnAllLayersLocked();
                     return;
@@ -214,7 +214,7 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
             this.blurringPointerId = null;
             this.blurringBrushStroke = null;
         } else if (this.touches.length === 1) {
-            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
             if (isAllLayersLocked) {
                 this.warnAllLayersLocked();
                 return;
@@ -538,7 +538,7 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
     private async onDelete() {
         if (this.blurringPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

@@ -42,7 +42,7 @@ import historyStore, {
 } from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import { createStoredSvg, getStoredSvgDocument } from '@/store/svg';
-import workingFileStore, { getSelectedLayers, ensureUniqueLayerSiblingName, visibleLayerIds, getLayerById } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock, ensureUniqueLayerSiblingName, visibleLayerIds, getLayerById } from '@/store/working-file';
 
 import type { BaseAction } from '@/actions/base';
 import { BundleAction } from '@/actions/bundle';
@@ -53,6 +53,7 @@ import { UpdateVectorLayerAttributesAction } from '@/actions/update-vector-layer
 
 import { useRenderer } from '@/renderers';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import {
     type RendererFrontend, type RGBAColor,
     type WorkingFileVectorLayer,
@@ -340,6 +341,8 @@ export default class CanvasDrawShapetController extends BaseCanvasMovementContro
     onPointerOrTouchDown(pointer: PointerTracker) {
         this.isJustDeselectedShapes = false;
 
+        const { lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.TRANSFORM);
+
         const editControlPointIndices = this.getEditControlPointIndicesAtPagePoint(pointer.down.pageX, pointer.down.pageY);
         if (editControlPointIndices.length === 0) {
             if (this.isReadyForPathExtension()) {
@@ -369,10 +372,30 @@ export default class CanvasDrawShapetController extends BaseCanvasMovementContro
                 if (transformRotateHandleHighlight.value == false && transformDragHandleHighlight.value == null) {
                     selectedShapes.value = [];
                 } else {
+                    if (lockedLayers.length > 0) {
+                        appEmitter.emit('app.notify', {
+                            type: 'error',
+                            title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                            message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                            duration: 8000,
+                        });
+                        pointer.toolRejected = true;
+                        return;
+                    }
                     this.transformShapesStart();
                 }
             }
         } else {
+            if (lockedLayers.length > 0) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                    message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                    duration: 8000,
+                });
+                pointer.toolRejected = true;
+                return;
+            }
             selectedEditControlPointIndices.value = editControlPointIndices;
             isExtendingPaths.value = this.isReadyForPathExtension();
             this.dragEditControlPointStart(pointer);
@@ -406,7 +429,7 @@ export default class CanvasDrawShapetController extends BaseCanvasMovementContro
                     this.extendPathMove(pointer);
                 } else if (selectedShapes.value.length > 0 && (this.transformShapeIsDragging || this.transformShapeIsRotating)) {
                     this.transformShapesMove(pointer);
-                } else {
+                } else if (!pointer.toolRejected) {
                     this.drawShapeMove(pointer);
                 }
             } else {
@@ -3077,6 +3100,17 @@ export default class CanvasDrawShapetController extends BaseCanvasMovementContro
 
     private async onArrowMove(x: number, y: number, isLargeMovement: boolean) {
         if (selectedEditControlPointIndices.value.length === 0 && selectedShapes.value.length === 0) return;
+
+        const { lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.TRANSFORM);
+        if (lockedLayers.length > 0) {
+            appEmitter.emit('app.notify', {
+                type: 'error',
+                title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                duration: 8000,
+            });
+            return;
+        }
 
         const decomposedTransform = canvasStore.state.decomposedTransform;
         const scale = Math.max(1, 1 / decomposedTransform.scaleX);

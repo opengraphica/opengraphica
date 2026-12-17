@@ -18,6 +18,7 @@ export interface PointerTracker {
     move?: PointerEvent;
     movePrev?: PointerEvent;
     up?: PointerEvent;
+    toolRejected?: boolean;
 }
 
 /**

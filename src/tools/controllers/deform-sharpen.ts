@@ -183,7 +183,7 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
-                const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+                const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
                 if (isAllLayersLocked) {
                     this.warnAllLayersLocked();
                     return;
@@ -208,7 +208,7 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
             this.sharpenPointerId = null;
             this.sharpenBrushStroke = null;
         } else if (this.touches.length === 1) {
-            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
             if (isAllLayersLocked) {
                 this.warnAllLayersLocked();
                 return;
@@ -532,7 +532,7 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
     private async onDelete() {
         if (this.sharpenPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

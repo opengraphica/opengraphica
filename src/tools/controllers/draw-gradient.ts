@@ -26,6 +26,7 @@ import { DeleteLayerSelectionAreaAction } from '@/actions/delete-layer-selection
 import { InsertLayerAction } from '@/actions/insert-layer';
 import { UpdateLayerAction } from '@/actions/update-layer';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     InsertGradientLayerOptions, UpdateGradientLayerOptions, WorkingFileAnyLayer, WorkingFileGradientFillType, WorkingFileGradientLayer,
     WorkingFileGradientColorSpace, WorkingFileGradientSpreadMethod
@@ -247,6 +248,19 @@ export default class CanvasDrawGradientController extends BaseCanvasMovementCont
                 });
             }
             this.editingControlPoint = 'end';
+        } else {
+            const { lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.TRANSFORM);
+            if (lockedLayers.find((layer) => layer.type === 'gradient')) {
+                appEmitter.emit('app.notify', {
+                    type: 'error',
+                    title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                    message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                    duration: 8000,
+                });
+                this.drawingPointerId = null;
+                this.editingControlPoint = null;
+                return;
+            }
         }
 
         await nextTick();
@@ -367,7 +381,7 @@ export default class CanvasDrawGradientController extends BaseCanvasMovementCont
     private async onDelete() {
         if (this.drawingPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

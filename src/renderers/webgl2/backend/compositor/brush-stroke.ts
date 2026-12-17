@@ -732,8 +732,6 @@ export class BrushStroke {
         let yi: number;
         let tileX: number;
         let tileY: number;
-        let tileWidth: number;
-        let tileHeight: number;
 
         const bufferReads: Array<() => Promise<void>> = [];
 
@@ -745,8 +743,8 @@ export class BrushStroke {
             xi = i - yi * this.xTileCount;
             tileX = xi * this.tileSize;
             tileY = yi * this.tileSize;
-            tileWidth = Math.min(this.tileSize, this.texture.image.width - tileX);
-            tileHeight = Math.min(this.tileSize, this.texture.image.height - tileY);
+            const tileWidth = Math.min(this.tileSize, this.texture.image.width - tileX);
+            const tileHeight = Math.min(this.tileSize, this.texture.image.height - tileY);
 
             this.mesh.material = this.copyTileMaterial;
 

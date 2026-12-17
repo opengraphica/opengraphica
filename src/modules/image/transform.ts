@@ -3,7 +3,7 @@ import { t } from '@/i18n';
 import historyStore from '@/store/history';
 import { createStoredImage, getStoredImageCanvas } from '@/store/image';
 import { createStoredSvg, getStoredSvgDocument } from '@/store/svg';
-import workingFileStore, { getSelectedLayers } from '@/store/working-file';
+import workingFileStore, { getSelectedLayers, getSelectedLayersLock } from '@/store/working-file';
 
 import appEmitter from '@/lib/emitter';
 import { getImageDataFromCanvas, createImageFromImageData } from '@/lib/image';
@@ -20,6 +20,7 @@ import { BundleAction } from '@/actions/bundle';
 import { UpdateLayerAction } from '@/actions/update-layer';
 import { TrimLayerEmptySpaceAction } from '@/actions/trim-layer-empty-space';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import { VectorPathCommandType } from '@/types/vector';
 import type {
     UpdateRasterLayerOptions, UpdateRasterSequenceLayerOptions,
@@ -599,7 +600,22 @@ async function transformLayersGeneral(
     }
 }
 
+function warnLockedLayers() {
+    const { lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.TRANSFORM);
+    if (lockedLayers.length > 0) {
+        appEmitter.emit('app.notify', {
+            type: 'error',
+            title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+            message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+            duration: 8000,
+        });
+        return true;
+    }
+    return false;
+}
+
 export async function flipLayersX() {
+    if (warnLockedLayers()) return;
     await transformLayersGeneral(
         'flipLayerX',
         flipImageDataX,
@@ -611,6 +627,7 @@ export async function flipLayersX() {
 }
 
 export async function flipLayersY() {
+    if (warnLockedLayers()) return;
     await transformLayersGeneral(
         'flipLayerY',
         flipImageDataY,
@@ -622,6 +639,7 @@ export async function flipLayersY() {
 }
 
 export async function rotateLayersClockwise() {
+    if (warnLockedLayers()) return;
     await transformLayersGeneral(
         'rotateLayerClockwise',
         rotateImageData90Clockwise,
@@ -633,6 +651,7 @@ export async function rotateLayersClockwise() {
 }
 
 export async function rotateLayersCounterclockwise() {
+    if (warnLockedLayers()) return;
     await transformLayersGeneral(
         'rotateLayerCounterclockwise',
         rotateImageData90Counterclockwise,

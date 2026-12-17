@@ -42,6 +42,7 @@ import { BundleAction } from '@/actions/bundle';
 
 import { t, tm, rt } from '@/i18n';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type { PointerTracker } from './base';
 import type {
     ColorModel, DrawWorkingFileOptions, UpdateAnyLayerOptions,
@@ -309,6 +310,17 @@ export default class CanvasFreeTransformController extends BaseCanvasMovementCon
     }
 
     async onTransformStart() {
+        const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.TRANSFORM);
+        if (isAllLayersLocked) {
+            appEmitter.emit('app.notify', {
+                type: 'error',
+                title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                duration: 8000,
+            });
+            return;
+        }
+
         this.actionQueue.push(async () => {
             this.isPointerDragging = false;
             const { transformBoundsPoint, viewTransformPoint, viewDecomposedTransform } = this.getTransformedCursorInfo();
@@ -531,6 +543,17 @@ export default class CanvasFreeTransformController extends BaseCanvasMovementCon
     private async onArrowMove(x: number, y: number, isLargeMovement: boolean) {
         if (selectedLayers.value.length === 0) return;
 
+        const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.TRANSFORM);
+        if (isAllLayersLocked) {
+            appEmitter.emit('app.notify', {
+                type: 'error',
+                title: t('toolbar.freeTransform.error.transformLockedLayer.title'),
+                message: t('toolbar.freeTransform.error.transformLockedLayer.message'),
+                duration: 8000,
+            });
+            return;
+        }
+
         const decomposedTransform = canvasStore.state.decomposedTransform;
         const scale = Math.max(1, 1 / decomposedTransform.scaleX);
         const tx = x * Math.max(isLargeMovement ? 10 : 1, Math.round(scale * (isLargeMovement ? 10 : 1)));
@@ -571,7 +594,7 @@ export default class CanvasFreeTransformController extends BaseCanvasMovementCon
     private async onDelete() {
         if (this.transformTranslateStart) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

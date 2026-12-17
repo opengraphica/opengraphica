@@ -104,7 +104,7 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
         if (!canvasStore.get('ready')) return;
 
         if (e.isPrimary && ['mouse', 'pen'].includes(e.pointerType) && e.button === 0) {
-            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
             if (isAllLayersLocked) {
                 this.warnAllLayersLocked();
                 return;
@@ -119,7 +119,7 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
         if (!canvasStore.get('ready')) return;
 
         if (this.touches.length === 1) {
-            const { allLockedPixels: isAllLayersLocked } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS);
             if (isAllLayersLocked) {
                 this.warnAllLayersLocked();
                 return;
@@ -359,7 +359,7 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
     private async onDelete() {
         if (this.isPreviewingFill) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

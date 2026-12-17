@@ -24,8 +24,10 @@ import { UpdateSelectionCombineModeAction } from '@/actions/update-selection-com
 
 import { t, tm, rt } from '@/i18n';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
+import { VectorPathCommandType } from '@/types/vector';
 import type { PointerTracker } from './base';
-import { VectorPathCommandType, type AnyVectorPathCommand, type VectorPathCommand, type VectorPathCommandCubicBezierCurve } from '@/types';
+import type { AnyVectorPathCommand, VectorPathCommand, VectorPathCommandCubicBezierCurve } from '@/types';
 
 export default class SelectionController extends BaseMovementController {
     private asyncActionStack: Array<{ callback: (...args: any[]) => Promise<any>; args?: any[]; }> = [];
@@ -753,7 +755,7 @@ export default class SelectionController extends BaseMovementController {
     async deleteSelection() {
         await new Promise(resolve => setTimeout(resolve, 0));
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 const size = (activeSelectionMask.value?.width ?? appliedSelectionMask.value?.width ?? 1) * (activeSelectionMask.value?.height ?? appliedSelectionMask.value?.height ?? 1);
                 await historyStore.dispatch('runAction', {

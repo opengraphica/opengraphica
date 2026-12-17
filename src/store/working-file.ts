@@ -265,27 +265,21 @@ export function getSelectedLayers<T = WorkingFileAnyLayer<ColorModel>>(providedS
     return selectedLayers as never;
 }
 
-export function getSelectedLayersLock() {
+export function getSelectedLayersLock(mask: number) {
     let isAllLayersLocked = true;
-    let isAllLayersLockedPixels = true;
     const lockedLayers: WorkingFileAnyLayer[] = [];
     for (const layer of getSelectedLayers()) {
-        if ((layer.lock & WorkingFileLayerLockType.ALPHA) || (layer.lock & WorkingFileLayerLockType.PIXELS)) {
+        if ((layer.lock & mask) !== 0) {
             lockedLayers.push(layer);
         } else {
             isAllLayersLocked = false;
         }
-        if (!(layer.lock & WorkingFileLayerLockType.PIXELS)) {
-            isAllLayersLockedPixels = false;
-        }
     }
     if (lockedLayers.length === 0) {
         isAllLayersLocked = false;
-        isAllLayersLockedPixels = false;
     }
     return {
         allLocked: isAllLayersLocked,
-        allLockedPixels: isAllLayersLockedPixels,
         lockedLayers,
     };
 }

@@ -59,6 +59,7 @@ interface CreateStoredImageOptions {
     height?: number;
     transfer?: boolean;
     flipY?: boolean;
+    uuid?: string; // This is for special cases only, like restoring from indexedDB
 }
 export async function createStoredImage(
     sourcePixelData: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer> | HTMLCanvasElement | HTMLImageElement | ImageBitmap,
@@ -121,7 +122,7 @@ export async function createStoredImage(
         lockedForEditing: false,
         databaseUuid: null,
     };
-    const uuid = uuidv4();
+    const uuid = options?.uuid ?? uuidv4();
     imageUuidMap.set(uuid, storedImage);
     return uuid;
 }

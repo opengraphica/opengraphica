@@ -36,7 +36,7 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 
 import { useRenderer, transferRendererTilesToRasterLayerUpdates } from '@/renderers';
 
-import { WorkingFileLayerLockType } from '@/types';
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type {
     RendererFrontend, RendererTextureTile, UpdateRasterLayerOptions,
     VectorPathCommandMove, VectorPathCommandLine, WorkingFileAnyLayer
@@ -241,7 +241,7 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
                 e.pointerType === 'pen' ||
                 (!editorStore.state.isPenUser && e.pointerType === 'mouse')
             ) {
-                const { allLocked: isAllLayersLocked } = getSelectedLayersLock();
+                const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
                 if (isAllLayersLocked) {
                     this.warnAllLayersLocked();
                     return;
@@ -270,7 +270,7 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
             this.erasingPointerId = null;
             this.erasingBrushStroke = null;
         } else if (this.touches.length === 1) {
-            const { allLocked: isAllLayersLocked } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (isAllLayersLocked) {
                 this.warnAllLayersLocked();
                 return;
@@ -699,7 +699,7 @@ export default class CanvasEraseController extends BaseCanvasMovementController 
     private async onDelete() {
         if (this.erasingPointerId != null) return;
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

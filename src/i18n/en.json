@@ -56,6 +56,8 @@
         "toggleLayerLockAlphaOff": "Toggle Layer Alpha Lock Off",
         "toggleLayerLockPixelsOn": "Toggle Layer Pixels Lock On",
         "toggleLayerLockPixelsOff": "Toggle Layer Pixels Lock Off",
+        "toggleLayerLockTransformOn": "Toggle Layer Transforms Lock On",
+        "toggleLayerLockTransformOff": "Toggle Layer Transforms Lock Off",
         "toggleLayerVisibilityOn": "Toggle Layer Visibility On",
         "toggleLayerVisibilityOff": "Toggle Layer Visibility Off",
         "trimLayerEmptySpace": "Trim Layer Empty Space",
@@ -2217,6 +2219,12 @@
                 "stretchToImageSize": "Stretch To Canvas Size",
                 "expandToImageSize": "Expand With Empty Space",
                 "trimEmptySpace": "Trim Empty Space"
+            },
+            "error": {
+                "transformLockedLayer": {
+                    "title": "Transforming Locked Layer(s)",
+                    "message": "The selected layer(s) cannot be moved, scaled, or rotated because they are locked. Unlock these layers in the layers dock first."
+                }
             }
         },
         "general": {

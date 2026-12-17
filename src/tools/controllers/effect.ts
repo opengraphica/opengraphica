@@ -19,6 +19,7 @@ import { SelectLayersAction } from '@/actions/select-layers';
 
 import { t, tm, rt } from '@/i18n';
 
+import { WorkingFileLayerLockType } from '@/types/working-file';
 import type { DrawWorkingFileOptions } from '@/types';
 
 const devicePixelRatio = window.devicePixelRatio || 1;
@@ -95,7 +96,7 @@ export default class EffectController extends BaseCanvasMovementController {
 
     private async onDelete() {
         if (activeSelectionMask.value || appliedSelectionMask.value) {
-            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock();
+            const { allLocked: isAllLayersLocked, lockedLayers } = getSelectedLayersLock(WorkingFileLayerLockType.PIXELS | WorkingFileLayerLockType.ALPHA);
             if (!isAllLayersLocked) {
                 await historyStore.dispatch('runAction', {
                     action: new DeleteLayerSelectionAreaAction(workingFileStore.state.selectedLayerIds),

@@ -138,7 +138,7 @@ async function readStoredImage(sourceUuid: string) {
     let imageUuid: string = '';
     if (databaseImage.data instanceof Blob) {
         const image = await createImageFromBlob(databaseImage.data);
-        imageUuid = await createStoredImage(image);
+        imageUuid = await createStoredImage(image, { uuid: sourceUuid });
     } else if (databaseImage.data) {
         const { bufferType, pixelsAreFlippedY, width, height } = databaseImage.data;
         const range = IDBKeyRange.bound([databaseImage.id], [databaseImage.id, []]);
@@ -171,7 +171,7 @@ async function readStoredImage(sourceUuid: string) {
             offset += bytes.byteLength;
         }
         imageUuid = await createStoredImage(pixels, {
-            width, height, flipY: pixelsAreFlippedY,
+            width, height, flipY: pixelsAreFlippedY, uuid: sourceUuid,
         });
     }
     return imageUuid;
