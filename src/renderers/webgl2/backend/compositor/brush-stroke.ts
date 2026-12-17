@@ -696,7 +696,7 @@ export class BrushStroke {
             this.compositorMaterial.uniformsNeedUpdate = true;
 
             // Render composite tile
-            const outputRenderTarget = this.createOutputTileRenderTarget(tileWidth, tileHeight);
+            const outputRenderTarget = this.createOutputTileRenderTarget(undefined, undefined, tileWidth, tileHeight);
             this.renderer.setViewport(0, 0, tileWidth, tileHeight);
             this.renderer.setRenderTarget(outputRenderTarget);
             this.renderer.clearColor();
@@ -735,6 +735,8 @@ export class BrushStroke {
         let tileWidth: number;
         let tileHeight: number;
 
+        const bufferReads: Array<() => Promise<void>> = [];
+
         for (let i = 0; i < this.allDirtyTiles.length; i++) {
             if (this.allDirtyTiles[i] === 0) continue;
             this.allDirtyTiles[i] = 0;
@@ -750,13 +752,15 @@ export class BrushStroke {
 
             // Read the pixels from this tile on the old texture, already stored during the brush stroke.
             const oldTextureTile = this.createDestinationTextureRenderTarget(xi, yi, tileWidth, tileHeight);
-            const oldBuffer = new Uint8Array(tileWidth * tileHeight * 4);
-            try {
-                await this.renderer.readRenderTargetPixelsAsync(oldTextureTile, 0, 0, tileWidth, tileHeight, oldBuffer);
-                oldImageBufferReads.push(oldBuffer);
-            } catch (error) {
-                console.warn('[src/renderers/webgl2/backend/compositor/brush-stroke.ts] Error reading renderTarget pixels.', error);
-            }
+            bufferReads.push(async () => {
+                const oldBuffer = new Uint8Array(tileWidth * tileHeight * 4);
+                try {
+                    await this.renderer.readRenderTargetPixelsAsync(oldTextureTile, 0, 0, tileWidth, tileHeight, oldBuffer);
+                    oldImageBufferReads.push(oldBuffer);
+                } catch (error) {
+                    console.warn('[src/renderers/webgl2/backend/compositor/brush-stroke.ts] Error reading renderTarget pixels.', error);
+                }
+            });
 
             // Render a crop of the current texture a tile render target & read its pixels.
             this.copyTileMaterial.uniforms.map.value = this.texture;
@@ -766,7 +770,7 @@ export class BrushStroke {
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.w = tileHeight / this.texture.image.height;
             this.copyTileMaterial.uniformsNeedUpdate = true;
 
-            const outputRenderTarget = this.createOutputTileRenderTarget(tileWidth, tileHeight);
+            const outputRenderTarget = this.createOutputTileRenderTarget(xi, yi, tileWidth, tileHeight);
             this.renderer.setViewport(0, 0, tileWidth, tileHeight);
             this.renderer.setRenderTarget(outputRenderTarget);
             this.renderer.clearColor();
@@ -774,13 +778,16 @@ export class BrushStroke {
             this.renderer.setRenderTarget(null);
             this.renderer.setViewport(this.originalViewport);
 
-            const newBuffer = new Uint8Array(tileWidth * tileHeight * 4);
-            try {
-                await this.renderer.readRenderTargetPixelsAsync(outputRenderTarget, 0, 0, tileWidth, tileHeight, newBuffer);
-                newImageBufferReads.push(newBuffer);
-            } catch (error) {
-                console.warn('[src/renderers/webgl2/backend/compositor/brush-stroke.ts] Error reading renderTarget pixels.', error);
-            }
+            bufferReads.push(async () => {
+                const newBuffer = new Uint8Array(tileWidth * tileHeight * 4);
+                try {
+                    await this.renderer.readRenderTargetPixelsAsync(outputRenderTarget, 0, 0, tileWidth, tileHeight, newBuffer);
+                    newImageBufferReads.push(newBuffer);
+                } catch (error) {
+                    console.warn('[src/renderers/webgl2/backend/compositor/brush-stroke.ts] Error reading renderTarget pixels.', error);
+                }
+            });
+
             tiles.push({
                 x: tileX,
                 y: tileY,
@@ -792,6 +799,10 @@ export class BrushStroke {
         }
         this.renderer.setViewport(this.originalViewport);
 
+        for (const bufferRead of bufferReads) {
+            await bufferRead();
+        }
+
         for (let i = 0; i < newImageBufferReads.length; i++) {
             const newSettleResult = newImageBufferReads[i];
             const oldSettleResult = oldImageBufferReads[i];
@@ -799,15 +810,29 @@ export class BrushStroke {
             tiles[i].oldImage = oldSettleResult;
         }
 
+        for (const renderTarget of this.destinationTextureRenderTargets) {
+            this.renderTargetFactory.releaseRenderTarget(renderTarget);
+        }
+        for (const renderTarget of this.outputRenderTargetStack) {
+            this.renderTargetFactory.releaseRenderTarget(renderTarget);
+        }
+
         return tiles.filter((tile) => tile.image) as RendererTextureTile[];
     }
 
     createOutputTileRenderTarget(
+        xi: number | undefined,
+        yi: number | undefined,
         tileWidth: number,
         tileHeight: number,
     ): WebGLRenderTarget {
         for (const renderTarget of this.outputRenderTargetStack) {
-            if (renderTarget.width === tileWidth && renderTarget.height === tileHeight) {
+            if (
+                renderTarget.width === tileWidth
+                && renderTarget.height === tileHeight
+                && renderTarget.userData?.xi === xi
+                && renderTarget.userData?.yi === yi
+            ) {
                 return renderTarget;
             }
         }
@@ -825,6 +850,10 @@ export class BrushStroke {
             colorSpace: this.texture.colorSpace as never,
             // stencilBuffer: false,
         });
+        renderTarget.userData = {
+            xi,
+            yi,
+        };
         this.outputRenderTargetStack.push(renderTarget);
         return renderTarget;
     }
@@ -970,19 +999,11 @@ export class BrushStroke {
         this.materialCache.releaseSampleBrushColorMaterial();
         this.materialCache.releaseBrushCompositorMaterial();
 
-        for (const renderTarget of this.destinationTextureRenderTargets) {
-            this.renderTargetFactory.releaseRenderTarget(renderTarget);
-        }
-
         for (const renderTarget of this.brushStrokeRenderTargets) {
             this.renderTargetFactory.releaseRenderTarget(renderTarget);
         }
 
         for (const renderTarget of this.brushBlendRenderTargetStack) {
-            this.renderTargetFactory.releaseRenderTarget(renderTarget);
-        }
-
-        for (const renderTarget of this.outputRenderTargetStack) {
             this.renderTargetFactory.releaseRenderTarget(renderTarget);
         }
 

@@ -11,6 +11,7 @@ import type { WebGLRenderer, RenderTargetOptions } from 'three';
 
 export class ReusableWebGLRenderTarget extends WebGLRenderTarget {
     public bucketKey: string;
+    public userData: any;
 
     constructor(
         bucketKey: string,
@@ -149,6 +150,7 @@ export class RenderTargetFactory {
                 for (const renderTarget of bucket.available) {
                     renderTarget.dispose();
                 }
+                bucket.available = [];
             }
             if (bucket.used.length === 0 && bucket.available.length === 0) {
                 delete this.renderTargetBuckets[bucketKey];
@@ -162,8 +164,10 @@ export class RenderTargetFactory {
             for (const renderTarget of bucket.available) {
                 renderTarget.dispose();
             }
-            if (bucket.used.length === 0 && bucket.available.length === 0) {
+            if (bucket.used.length === 0) {
                 delete this.renderTargetBuckets[bucketKey];
+            } else {
+                bucket.available = [];
             }
         }
     }
