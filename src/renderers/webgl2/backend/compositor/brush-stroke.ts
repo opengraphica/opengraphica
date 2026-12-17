@@ -701,7 +701,6 @@ export class BrushStroke {
             this.renderer.setRenderTarget(outputRenderTarget);
             this.renderer.clearColor();
             this.renderer.render(this.scene, this.camera);
-            this.renderer.setRenderTarget(null);
 
             // Copy render result back to original texture in GPU
             this.copyTextureRegion.min.x = 0;
@@ -725,8 +724,8 @@ export class BrushStroke {
     async collectTiles(): Promise<RendererTextureTile[]> {
         this.composite();
 
-        const newImageBufferReads: Array<Promise<Uint8Array>> = [];
-        const oldImageBufferReads: Array<Promise<Uint8Array>> = [];
+        const newImageBufferReads: Array<Uint8Array<ArrayBuffer>> = [];
+        const oldImageBufferReads: Array<Uint8Array<ArrayBuffer>> = [];
         const tiles: Array<RendererTextureTile> = [];
 
         let xi: number;
@@ -752,9 +751,12 @@ export class BrushStroke {
             // Read the pixels from this tile on the old texture, already stored during the brush stroke.
             const oldTextureTile = this.createDestinationTextureRenderTarget(xi, yi, tileWidth, tileHeight);
             const oldBuffer = new Uint8Array(tileWidth * tileHeight * 4);
-            oldImageBufferReads.push(
-                this.renderer.readRenderTargetPixelsAsync(oldTextureTile, 0, 0, tileWidth, tileHeight, oldBuffer) as Promise<Uint8Array>,
-            );
+            try {
+                await this.renderer.readRenderTargetPixelsAsync(oldTextureTile, 0, 0, tileWidth, tileHeight, oldBuffer);
+                oldImageBufferReads.push(oldBuffer);
+            } catch (error) {
+                console.warn('[src/renderers/webgl2/backend/compositor/brush-stroke.ts] Error reading renderTarget pixels.', error);
+            }
 
             // Render a crop of the current texture a tile render target & read its pixels.
             this.copyTileMaterial.uniforms.map.value = this.texture;
@@ -769,11 +771,16 @@ export class BrushStroke {
             this.renderer.setRenderTarget(outputRenderTarget);
             this.renderer.clearColor();
             this.renderer.render(this.scene, this.camera);
+            this.renderer.setRenderTarget(null);
+            this.renderer.setViewport(this.originalViewport);
 
             const newBuffer = new Uint8Array(tileWidth * tileHeight * 4);
-            newImageBufferReads.push(
-                this.renderer.readRenderTargetPixelsAsync(outputRenderTarget, 0, 0, tileWidth, tileHeight, newBuffer) as Promise<Uint8Array>,
-            );
+            try {
+                await this.renderer.readRenderTargetPixelsAsync(outputRenderTarget, 0, 0, tileWidth, tileHeight, newBuffer);
+                newImageBufferReads.push(newBuffer);
+            } catch (error) {
+                console.warn('[src/renderers/webgl2/backend/compositor/brush-stroke.ts] Error reading renderTarget pixels.', error);
+            }
             tiles.push({
                 x: tileX,
                 y: tileY,
@@ -783,45 +790,13 @@ export class BrushStroke {
                 image: undefined as never,
             });
         }
-        this.renderer.setRenderTarget(null);
         this.renderer.setViewport(this.originalViewport);
 
-        const [settledNewBufferReads, settledOldBufferReads] = await Promise.all([
-            Promise.allSettled(newImageBufferReads),
-            Promise.allSettled(oldImageBufferReads),
-        ]);
-        const createdNewBitmaps: Array<Promise<ImageBitmap>> = [];
-        const createdOldBitmaps: Array<Promise<ImageBitmap>> = [];
-        for (let i = 0; i < settledNewBufferReads.length; i++) {
-            const newSettleResult = settledNewBufferReads[i];
-            const oldSettleResult = settledOldBufferReads[i];
-            if (newSettleResult.status === 'fulfilled' && oldSettleResult.status === 'fulfilled') {
-                createdNewBitmaps.push(
-                    createImageBitmap(
-                        new ImageData(new Uint8ClampedArray(newSettleResult.value), tiles[i].width, tiles[i].height),
-                        { imageOrientation: 'flipY' },
-                    ),
-                );
-                createdOldBitmaps.push(
-                    createImageBitmap(
-                        new ImageData(new Uint8ClampedArray(oldSettleResult.value), tiles[i].width, tiles[i].height),
-                        { imageOrientation: 'flipY' },
-                    ),
-                );
-            }
-        }
-
-        const [settledNewBitmaps, settledOldBitmaps] = await Promise.all([
-            Promise.allSettled(createdNewBitmaps),
-            Promise.allSettled(createdOldBitmaps),
-        ]);
-        for (let i = 0; i < settledNewBitmaps.length; i++) {
-            const newSettleResult = settledNewBitmaps[i];
-            const oldSettleResult = settledOldBitmaps[i];
-            if (newSettleResult.status === 'fulfilled' && oldSettleResult.status === 'fulfilled') {
-                tiles[i].image = newSettleResult.value;
-                tiles[i].oldImage = oldSettleResult.value;
-            }
+        for (let i = 0; i < newImageBufferReads.length; i++) {
+            const newSettleResult = newImageBufferReads[i];
+            const oldSettleResult = oldImageBufferReads[i];
+            tiles[i].image = newSettleResult;
+            tiles[i].oldImage = oldSettleResult;
         }
 
         return tiles.filter((tile) => tile.image) as RendererTextureTile[];
@@ -951,6 +926,8 @@ export class BrushStroke {
             this.renderer.setViewport(0, 0, tileWidth, tileHeight);
             this.renderer.setRenderTarget(renderTarget);
             this.renderer.render(this.scene, this.camera);
+            this.renderer.setRenderTarget(null);
+            this.renderer.setViewport(this.originalViewport);
         }
         return renderTarget;
     }

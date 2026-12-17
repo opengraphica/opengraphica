@@ -3,23 +3,22 @@ import { markRaw, nextTick, readonly } from 'vue';
 import { BaseAction } from './base';
 import { updateBakedImageForLayer } from './baking';
 
-import { createEmptyCanvas } from '@/lib/image';
 import appEmitter from '@/lib/emitter';
 
 import canvasStore from '@/store/canvas';
 import editorStore from '@/store/editor';
 import {
-    getStoredImageOrCanvas, createStoredImage, deleteStoredImage,
-    prepareStoredImageForEditing, prepareStoredImageForArchival, reserveStoredImage, unreserveStoredImage
+    createStoredImage, setStoredImagePixelsRect, getStoredImagePixels, getStoredImagePixelsRect, deleteStoredImage,
+    reserveStoredImage, unreserveStoredImage
 } from '@/store/image';
-import { getStoredSvgDocument, reserveStoredSvg, unreserveStoredSvg } from '@/store/svg';
+import { reserveStoredSvg, unreserveStoredSvg } from '@/store/svg';
 import { reserveStoredVideo, unreserveStoredVideo } from '@/store/video';
 import workingFileStore, { calculateLayerOrder, getLayerById, regenerateLayerThumbnail, getCanvasRenderingContext2DSettings, visibleLayerIds } from '@/store/working-file';
 import { updateWorkingFileLayer } from '@/store/data/working-file-database';
 
 import type {
     ColorModel, WorkingFileAnyLayer,
-    UpdateAnyLayerOptions, UpdateGradientLayerOptions, UpdateRasterLayerOptions, UpdateVectorLayerOptions,
+    UpdateAnyLayerOptions, UpdateRasterLayerOptions, UpdateVectorLayerOptions,
     UpdateVideoLayerOptions, WorkingFileRasterLayer, WorkingFileLayerRasterTileUpdate, WorkingFileVectorLayer,
     WorkingFileVideoLayer
 } from '@/types';
@@ -82,6 +81,7 @@ export class UpdateLayerAction<LayerOptions extends UpdateAnyLayerOptions<ColorM
                             reserveStoredImage(newSourceUuid, `${layer.id}`);
                         }
                         requiresBaking = true;
+                        layer.data.databaseUpdateId = uuidv4();
                     }
                     if (this.updateLayerType === 'vector') {
                         this.oldVectorSourceSvgId = oldSourceUuid;
@@ -90,10 +90,6 @@ export class UpdateLayerAction<LayerOptions extends UpdateAnyLayerOptions<ColorM
 
                     updateSourceImageWithChunks:
                     if (newData?.tileUpdates) {
-                        const sourceCanvas = await prepareStoredImageForEditing(layer.data.sourceUuid);
-                        if (!sourceCanvas) break updateSourceImageWithChunks;
-                        const sourceCtx = sourceCanvas.getContext('2d', getCanvasRenderingContext2DSettings());
-                        if (!sourceCtx) break updateSourceImageWithChunks;
                         this.newRasterTileUpdates = newData.tileUpdates;
 
                         // Generate undo history raster chunks if don't exist
@@ -101,49 +97,41 @@ export class UpdateLayerAction<LayerOptions extends UpdateAnyLayerOptions<ColorM
                             this.oldRasterTileUpdates = markRaw([]);
                             for (const updateChunk of this.newRasterTileUpdates) {
                                 if (updateChunk.oldSourceUuid) {
-                                    this.oldRasterTileUpdates.push({ sourceUuid: updateChunk.oldSourceUuid, x: updateChunk.x, y: updateChunk.y });
-                                } else {
-                                    const updateCanvas = getStoredImageOrCanvas(updateChunk.sourceUuid)!;
-                                    const oldChunkCanvas = createEmptyCanvas(updateCanvas.width, updateCanvas.height);
-                                    const oldChunkCtx = oldChunkCanvas.getContext('bitmaprenderer');
-                                    if (!oldChunkCtx) break;
-                                    // Need to wait before accessing sourceCanvas image data (ctx.drawImage) in order to prevent rendering bug in Firefox.
-                                    await new Promise<void>((resolve, reject) => {
-                                        setTimeout(() => {
-                                            try {
-                                                createImageBitmap(sourceCanvas, updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height).then((bitmap) => {
-                                                    oldChunkCtx.transferFromImageBitmap(bitmap);
-                                                    resolve();
-                                                }).catch(reject);
-                                            } catch (error) {
-                                                reject();
-                                            }
-                                        }, 0);
+                                    this.oldRasterTileUpdates.push({
+                                        sourceUuid: updateChunk.oldSourceUuid,
+                                        x: updateChunk.x, y: updateChunk.y,
+                                        width: updateChunk.width, height: updateChunk.height,
                                     });
-                                    const oldChunkCanvasId = await createStoredImage(oldChunkCanvas);
-                                    this.oldRasterTileUpdates.push({ sourceUuid: oldChunkCanvasId, x: updateChunk.x, y: updateChunk.y });
+                                } else {
+                                    const oldChunkPixels = getStoredImagePixelsRect(layer.data.sourceUuid, updateChunk.x, updateChunk.y, updateChunk.width, updateChunk.height);
+                                    if (!oldChunkPixels) continue;
+                                    const oldChunkCanvasId = await createStoredImage(oldChunkPixels, { width: updateChunk.width, height: updateChunk.height });
+                                    this.oldRasterTileUpdates.push({
+                                        sourceUuid: oldChunkCanvasId,
+                                        x: updateChunk.x, y: updateChunk.y,
+                                        width: updateChunk.width, height: updateChunk.height,
+                                    });
                                 }
                             }
                         }
                         // Draw the new update chunks.
                         for (const updateChunk of this.newRasterTileUpdates) {
-                            const updateCanvas = getStoredImageOrCanvas(updateChunk.sourceUuid)!;
                             if (updateChunk.mode === 'replace') {
-                                sourceCtx.globalCompositeOperation = 'source-over';
-                                sourceCtx.imageSmoothingEnabled = false;
-                                sourceCtx.clearRect(updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height);
-                                sourceCtx.drawImage(updateCanvas, 0, 0, updateCanvas.width, updateCanvas.height, updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height);
+                                const pixelData = getStoredImagePixels(updateChunk.sourceUuid);
+                                if (!pixelData) continue;
+                                setStoredImagePixelsRect(layer.data.sourceUuid, pixelData.pixels, updateChunk.x, updateChunk.y, updateChunk.width, updateChunk.height, pixelData.pixelsAreFlippedY);
                             } else {
-                                sourceCtx.globalCompositeOperation = 'source-over';
-                                sourceCtx.imageSmoothingEnabled = false;
-                                sourceCtx.drawImage(updateCanvas, 0, 0, updateCanvas.width, updateCanvas.height, updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height);
+                                console.warn('[src/actions/update-layer.ts] Unsupported chunk update mode source-over.');
+                                // sourceCtx.globalCompositeOperation = 'source-over';
+                                // sourceCtx.imageSmoothingEnabled = false;
+                                // sourceCtx.drawImage(updateCanvas, 0, 0, updateCanvas.width, updateCanvas.height, updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height);
                             }
                         }
-                        prepareStoredImageForArchival(layer.data.sourceUuid);
                         if (!(newData.alreadyRendererd && this.isFirstRun)) {
                             layer.data.tileUpdateId = uuidv4();
                         }
                         layer.data.tileUpdates = newData.tileUpdates;
+                        layer.data.databaseUpdateId = uuidv4();
                     } else {
                         delete layer.data.tileUpdates;
                     }
@@ -271,24 +259,18 @@ export class UpdateLayerAction<LayerOptions extends UpdateAnyLayerOptions<ColorM
             } else if (layer.type === 'raster') {
                 if (this.oldRasterSourceImageId != null && this.oldRasterSourceImageId !== layer.data.sourceUuid) {
                     layer.data.sourceUuid = this.oldRasterSourceImageId;
+                    layer.data.databaseUpdateId = uuidv4();
                 }
                 updateSourceImageWithChunks:
                 if (this.oldRasterTileUpdates.length > 0) {
-                    const sourceCanvas = await prepareStoredImageForEditing(layer.data.sourceUuid);
-                    if (!sourceCanvas) break updateSourceImageWithChunks;
-                    const sourceCtx = sourceCanvas.getContext('2d', getCanvasRenderingContext2DSettings());
-                    if (!sourceCtx) break updateSourceImageWithChunks;
                     for (const updateChunk of this.oldRasterTileUpdates) {
-                        const updateCanvas = getStoredImageOrCanvas(updateChunk.sourceUuid)!;
-                        sourceCtx.setTransform(1, 0, 0, 1, 0, 0);
-                        sourceCtx.globalCompositeOperation = 'source-over';
-                        sourceCtx.imageSmoothingEnabled = false;
-                        sourceCtx.clearRect(updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height);
-                        sourceCtx.drawImage(updateCanvas, 0, 0, updateCanvas.width, updateCanvas.height, updateChunk.x, updateChunk.y, updateCanvas.width, updateCanvas.height);
+                        const pixelData = getStoredImagePixels(updateChunk.sourceUuid);
+                        if (!pixelData) break updateSourceImageWithChunks;
+                        setStoredImagePixelsRect(layer.data.sourceUuid, pixelData.pixels, updateChunk.x, updateChunk.y, updateChunk.width, updateChunk.height, pixelData.pixelsAreFlippedY);
                     }
-                    prepareStoredImageForArchival(layer.data.sourceUuid);
                     layer.data.tileUpdates = [...this.oldRasterTileUpdates];
                     layer.data.tileUpdateId = uuidv4();
+                    layer.data.databaseUpdateId = uuidv4();
                 }
             } else if (layer.type === 'vector') {
                 if (this.oldVectorSourceSvgId != null && this.oldVectorSourceSvgId !== layer.data.sourceUuid) {

@@ -1,14 +1,20 @@
 import { v4 as uuidv4 } from 'uuid';
 import imageDatabase from './data/image-history-database';
 import canvasStore from './canvas';
-import { createImageBlobFromCanvas, createImageBlobFromImageBitmap, createCanvasFromImage } from '@/lib/image';
+import {
+    createCanvasFromArrayBuffer, createImageBlobFromImageBitmap, createCanvasFromImage,
+    getImageDataFromCanvas, getImageDataFromImage, getImageDataFromImageBitmap
+} from '@/lib/image';
 
 // Map of uuid to image store data
 
 interface StoredImage {
-    sourceCanvas: HTMLCanvasElement | null; // This is used during editing
-    sourceBitmap: ImageBitmap | null; // This is used when not editing, to save on memory
-    previewCanvas: HTMLCanvasElement | null; // This is used to store a lower resolution canvas for performance intensive editing
+    width: number;
+    height: number;
+    pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>;
+    pixelsAreFlippedY: boolean;
+    transferCanvas: HTMLCanvasElement | null; // Created from "pixels" as needed for transfer/display
+    transferCanvasIsFlippedY: boolean;
     lockedForEditing: boolean;
     databaseUuid: string | null; // Can be null if failed to store a backup in the database
 }
@@ -27,30 +33,91 @@ async function isObjectUrlValid(url: string): Promise<boolean> {
     }
 }
 
+function flipPixelY(
+    pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>,
+    width: number,
+    height: number,
+) {
+    const rowElements = width * 4;
+    const tmp = new (pixels instanceof Uint8Array ? Uint8Array : Float16Array)(rowElements);
+    for (let top = 0, bottom = height - 1; top < bottom; top++, bottom--) {
+        const topStart = top * rowElements;
+        const bottomStart = bottom * rowElements;
+        tmp.set(pixels.subarray(topStart, topStart + rowElements));
+        pixels.copyWithin(topStart, bottomStart, bottomStart + rowElements);
+        pixels.set(tmp, bottomStart);
+    }
+}
+
 /**
  * Creates a stored image from the image data on the given canvas.
  * @param canvas - HTML canvas that contains image data
  * @returns uuid that can be used to retrieve it later
  */
 interface CreateStoredImageOptions {
+    width?: number;
+    height?: number;
     transfer?: boolean;
+    flipY?: boolean;
 }
-export async function createStoredImage(imageOrCanvas: HTMLCanvasElement | HTMLImageElement | ImageBitmap, options?: CreateStoredImageOptions): Promise<string> {
-    let sourceCanvas: HTMLCanvasElement | null = null;
-    const sourceBitmap: ImageBitmap | null = null;
-    if (imageOrCanvas instanceof HTMLCanvasElement) {
-        sourceCanvas = imageOrCanvas;
-    } else {
-        const rendererType = canvasStore.get('renderer');
-        sourceCanvas = createCanvasFromImage(imageOrCanvas, { transfer: options?.transfer });
-        if (imageOrCanvas instanceof HTMLImageElement) {
-            URL.revokeObjectURL(imageOrCanvas.src);
+export async function createStoredImage(
+    sourcePixelData: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer> | HTMLCanvasElement | HTMLImageElement | ImageBitmap,
+    options?: CreateStoredImageOptions,
+): Promise<string> {
+    let pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer> | undefined = undefined;
+    let width: number = 0;
+    let height: number = 0;
+    let transferCanvas: HTMLCanvasElement | null = null;
+    if (sourcePixelData instanceof Uint8Array || sourcePixelData instanceof Float16Array) {
+        pixels = sourcePixelData;
+        if (!options?.width || !options?.height) {
+            throw new Error('[src/store/image.ts] createStoredImage() width/height is expected to be provided when passing an array buffer as source.');
+        }
+        width = options.width;
+        height = options.height;
+    } else if (sourcePixelData instanceof HTMLCanvasElement) {
+        const imageDataArray = getImageDataFromCanvas(sourcePixelData).data;
+        pixels = new Uint8Array(
+            imageDataArray.buffer as ArrayBuffer,
+            imageDataArray.byteOffset,
+            imageDataArray.byteLength,
+        );
+        width = sourcePixelData.width;
+        height = sourcePixelData.height;
+        transferCanvas = sourcePixelData;
+    } else if (sourcePixelData instanceof HTMLImageElement) {
+        const imageDataArray = getImageDataFromImage(sourcePixelData).data;
+        pixels = new Uint8Array(
+            imageDataArray.buffer as ArrayBuffer,
+            imageDataArray.byteOffset,
+            imageDataArray.byteLength,
+        );
+        width = sourcePixelData.width;
+        height = sourcePixelData.height;
+        URL.revokeObjectURL(sourcePixelData.src);
+    } else if (sourcePixelData instanceof ImageBitmap) {
+        const imageDataArray = getImageDataFromImageBitmap(sourcePixelData).data;
+        pixels = new Uint8Array(
+            imageDataArray.buffer as ArrayBuffer,
+            imageDataArray.byteOffset,
+            imageDataArray.byteLength,
+        );
+        width = sourcePixelData.width;
+        height = sourcePixelData.height;
+        if (options?.transfer) {
+            sourcePixelData.close();
         }
     }
+    if (!pixels) {
+        throw new Error('[src/store/image.ts] Unrecognized image source format');
+    }
     const storedImage: StoredImage = {
-        sourceCanvas,
-        sourceBitmap,
-        previewCanvas: null,
+        width,
+        height,
+        pixels: pixels,
+        pixelsAreFlippedY: options?.flipY ?? false,
+        transferCanvas,
+        transferCanvasIsFlippedY: false,
         lockedForEditing: false,
         databaseUuid: null,
     };
@@ -66,7 +133,21 @@ export async function createStoredImage(imageOrCanvas: HTMLCanvasElement | HTMLI
  */
 export function getStoredImageOrCanvas(uuid?: string): ImageBitmap | HTMLCanvasElement | null {
     const storedImage = imageUuidMap.get(uuid);
-    return storedImage?.sourceCanvas ?? storedImage?.sourceBitmap ?? null;
+    if (!storedImage) return null;
+    let imageOrCanvas = storedImage.transferCanvas ?? null;
+    if (storedImage.transferCanvas && storedImage.transferCanvasIsFlippedY) {
+        imageOrCanvas = null;
+    }
+    if (imageOrCanvas == null) {
+        if (storedImage.pixelsAreFlippedY) {
+            flipPixelY(storedImage.pixels, storedImage.width, storedImage.height);
+            storedImage.pixelsAreFlippedY = false;
+        }
+        imageOrCanvas = createCanvasFromArrayBuffer(storedImage.pixels, storedImage.width, storedImage.height);
+        storedImage.transferCanvas = imageOrCanvas;
+        storedImage.transferCanvasIsFlippedY = false;
+    }
+    return imageOrCanvas;
 }
 
 /**
@@ -76,15 +157,26 @@ export function getStoredImageOrCanvas(uuid?: string): ImageBitmap | HTMLCanvasE
  */
 export async function getStoredImageCanvas(uuid?: string): Promise<HTMLCanvasElement | null> {
     const storedImage = imageUuidMap.get(uuid);
-    const image = storedImage?.sourceCanvas ?? storedImage?.sourceBitmap ?? null;
-    if (image instanceof ImageBitmap) {
-        return await createCanvasFromImage(image);
+    if (!storedImage) return null;
+    let imageCanvas = storedImage.transferCanvas ?? null;
+    if (storedImage.transferCanvas && storedImage.transferCanvasIsFlippedY) {
+        imageCanvas = null;
     }
-    return image ?? null;
+    if (!imageCanvas) {
+        if (storedImage.pixelsAreFlippedY) {
+            flipPixelY(storedImage.pixels, storedImage.width, storedImage.height);
+            storedImage.pixelsAreFlippedY = false;
+        }
+        imageCanvas = createCanvasFromArrayBuffer(storedImage.pixels, storedImage.width, storedImage.height);
+        storedImage.transferCanvas = imageCanvas;
+        storedImage.transferCanvasIsFlippedY = false;
+        return imageCanvas;
+    }
+    return imageCanvas ?? null;
 }
 
 /**
- * Returns the image as an ImageBitmap
+ * Returns the image as an ImageBitmap. Assume the consumer of the bitmap will dispose it.
  * @param uuid - ID of the database entry for the image
  * @returns The image, or null if somehow it doesn't exist
  */
@@ -95,16 +187,31 @@ export async function getStoredImageAsBitmap(
     },
 ): Promise<ImageBitmap | null> {
     const storedImage = imageUuidMap.get(uuid);
-    if (storedImage?.sourceBitmap) {
-        return storedImage.sourceBitmap;
-    } else if (storedImage?.sourceCanvas) {
+    if (!storedImage) return null;
+    if (storedImage.transferCanvas) {
+        let imageOrientation = options?.imageOrientation ?? 'none';
+        if (storedImage.transferCanvasIsFlippedY) {
+            imageOrientation = imageOrientation === 'none' ? 'flipY' : 'none';
+        }
         return await createImageBitmap(
-            storedImage.sourceCanvas, 0, 0,
-            storedImage.sourceCanvas.width, storedImage.sourceCanvas.height,
-            { imageOrientation: options?.imageOrientation ?? 'none', premultiplyAlpha: 'none' },
+            storedImage.transferCanvas, 0, 0,
+            storedImage.transferCanvas.width, storedImage.transferCanvas.height,
+            { imageOrientation, premultiplyAlpha: 'none' },
+        );
+    } else {
+        let imageOrientation = options?.imageOrientation ?? 'none';
+        if (storedImage.pixelsAreFlippedY) {
+            imageOrientation = imageOrientation === 'none' ? 'flipY' : 'none';
+        }
+        const imageCanvas = createCanvasFromArrayBuffer(storedImage.pixels, storedImage.width, storedImage.height);
+        storedImage.transferCanvas = imageCanvas;
+        storedImage.transferCanvasIsFlippedY = true;
+        return await createImageBitmap(
+            imageCanvas, 0, 0,
+            imageCanvas.width, imageCanvas.height,
+            { imageOrientation, premultiplyAlpha: 'none' },
         );
     }
-    return null;
 }
 
 /**
@@ -115,9 +222,9 @@ export async function getStoredImageAsBitmap(
 export async function prepareStoredImageForEditing(uuid?: string): Promise<HTMLCanvasElement | null> {
     const storedImage = imageUuidMap.get(uuid);
     if (!storedImage) return null;
-    if (storedImage.sourceCanvas == null) {
-        let sourceBitmap = storedImage.sourceBitmap;
-        if (!sourceBitmap && storedImage.databaseUuid) {
+    if (storedImage.transferCanvas == null) {
+        let transferBitmap: ImageBitmap | null = null;
+        if (!transferBitmap && storedImage.databaseUuid) {
             const imageBlob = await imageDatabase.get<Blob>(storedImage.databaseUuid);
             let width = 1;
             let height = 1;
@@ -135,7 +242,7 @@ export async function prepareStoredImageForEditing(uuid?: string): Promise<HTMLC
                 };
             });
             URL.revokeObjectURL(imageBlobUrl);
-            sourceBitmap = await createImageBitmap(
+            transferBitmap = await createImageBitmap(
                 await imageDatabase.get<Blob>(storedImage.databaseUuid),
                 0, 0, width, height, {
                     imageOrientation: canvasStore.get('renderer') === '2d' ? 'none' : 'flipY',
@@ -143,16 +250,16 @@ export async function prepareStoredImageForEditing(uuid?: string): Promise<HTMLC
                 },
             );
         }
-        if (!sourceBitmap) return null;
+        if (!transferBitmap) return null;
         try {
-            const canvas = await createCanvasFromImage(sourceBitmap, { imageOrientation: 'flipY' });
-            storedImage.sourceCanvas = canvas;
+            const canvas = await createCanvasFromImage(transferBitmap, { imageOrientation: 'flipY' });
+            storedImage.transferCanvas = canvas;
         } catch (error) {
             return null;
         }
     }
     storedImage.lockedForEditing = true;
-    return storedImage.sourceCanvas;
+    return storedImage.transferCanvas;
 }
 
 /**
@@ -166,6 +273,103 @@ export async function prepareStoredImageForArchival(uuid?: string) {
 }
 
 /**
+ * Replaces the rectangular portion of the stored image with the given pixels.
+ * @param uuid - ID of the database entry for the image
+ * @param pixels - Image data
+ * @param x - X position to place the pixels at
+ * @param y - Y position to place the pixels at
+ * @param width - Width of the pixels to place
+ * @param height - Height of the pixels to place
+ */
+export function setStoredImagePixelsRect(
+    uuid: string | undefined,
+    pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    flipY: boolean,
+) {
+    const storedImage = imageUuidMap.get(uuid);
+    if (!storedImage) return;
+    if (storedImage.transferCanvas) {
+        storedImage.transferCanvas = null;
+    }
+    if (pixels instanceof Uint8Array && storedImage.pixels instanceof Float16Array) {
+        const convertedPixels = new Float16Array(pixels.length);
+        for (let i = 0; i < pixels.length; i++) {
+            convertedPixels[i] = pixels[i] * 255;
+        }
+    } else if (pixels instanceof Float16Array && storedImage.pixels instanceof Uint8Array) {
+        const convertedPixels = new Uint8Array(pixels.length);
+        for (let i = 0; i < pixels.length; i++) {
+            convertedPixels[i] = pixels[i] / 255;
+        }
+        pixels = convertedPixels;
+    }
+    for (let row = 0; row < height; row++) {
+        const sourceRow = flipY ? height - 1 - row : row;
+        const i = sourceRow * width * 4;
+        storedImage.pixels.set(
+            pixels.subarray(i, i + width * 4),
+            ((y + row) * storedImage.width + x) * 4,
+        );
+    }
+}
+
+/**
+ * Returns the pixel source data of the image.
+ */
+export function getStoredImagePixels(uuid: string | undefined): Pick<StoredImage, 'pixels' | 'pixelsAreFlippedY' | 'width' | 'height'> | null {
+    const storedImage = imageUuidMap.get(uuid);
+    if (!storedImage) return null;
+    const { pixels, pixelsAreFlippedY, width, height } = storedImage;
+    return {
+        pixels,
+        pixelsAreFlippedY,
+        width,
+        height,
+    };
+}
+
+/**
+ * Returns an array buffer containing the pixels at the given rectangular area.
+ * @param uuid - ID of the database entry for the image
+ * @param x - X position to place the pixels at
+ * @param y - Y position to place the pixels at
+ * @param width - Width of the pixels to place
+ * @param height - Height of the pixels to place
+ */
+export function getStoredImagePixelsRect(
+    uuid: string | undefined,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+): Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer> | null {
+    const storedImage = imageUuidMap.get(uuid);
+    if (!storedImage) return null;
+    const { pixels, width: imageWidth, height: imageHeight, pixelsAreFlippedY } = storedImage;
+    if (
+        ![x, y, width, height, imageWidth, imageHeight].every(Number.isInteger)
+        || x < 0 || y < 0 || width < 0 || height < 0
+        || x + width > imageWidth || y + height > imageHeight
+    ) {
+        console.warn('[src/store/image.ts] getStoredImagePixelsRect() Rectangle is outside the image bounds');
+        return null;
+    }
+    const rowElements = width * 4;
+    const result = new (pixels instanceof Uint8Array ? Uint8Array : Float16Array)(rowElements * height);
+    for (let row = 0; row < height; row++) {
+        const imageRow = pixelsAreFlippedY ? imageHeight - 1 - (y + row) : y + row;
+        const srcStart = (imageRow * imageWidth + x) * 4;
+        const dstStart = row * rowElements;
+        result.set(pixels.subarray(srcStart, srcStart + rowElements), dstStart);
+    }
+    return result;
+}
+
+/**
  * Releases the stored image from memory, and from the database.
  * @param uuid - ID of the database entry for the image
  */
@@ -173,16 +377,7 @@ export async function deleteStoredImage(uuid?: string) {
     const storedImage = imageUuidMap.get(uuid);
     if (!storedImage) return;
     imageUuidMap.delete(uuid);
-    if (storedImage.sourceCanvas) {
-        storedImage.sourceCanvas = null;
-    }
-    if (storedImage.previewCanvas) {
-        storedImage.previewCanvas = null;
-    }
-    if (storedImage.sourceBitmap) {
-        storedImage.sourceBitmap.close();
-        storedImage.sourceBitmap = null;
-    }
+    storedImage.transferCanvas = null;
     if (storedImage.databaseUuid) {
         imageDatabase.delete(storedImage.databaseUuid);
     }

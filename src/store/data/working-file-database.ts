@@ -4,16 +4,16 @@ import appEmitter from '@/lib/emitter';
 import { deepToRaw } from '@/lib/vue';
 
 import { allStoredFontsByFamily, type CreateStoredFont } from '@/store/font';
-import { prepareStoredImageForEditing, reserveStoredImage, createStoredImage } from '@/store/image';
+import { reserveStoredImage, createStoredImage, getStoredImagePixels } from '@/store/image';
 import { getStoredSvgDataUrl, createStoredSvg } from '@/store/svg';
 import { getStoredVideoDataUrl, createStoredVideo } from '@/store/video';
 
-import { createImageBlobFromCanvas, createImageFromBlob } from '@/lib/image';
+import { createImageFromBlob } from '@/lib/image';
 
 import type {
     ColorModel, FontFamilyFetchDefinition,
     WorkingFile, WorkingFileLayerMask, WorkingFileGroupLayer, WorkingFileLayer, WorkingFileAnyLayer,
-    WorkingFileGradientLayer, WorkingFileRasterLayer, WorkingFileRasterSequenceLayer,
+    WorkingFileRasterLayer, WorkingFileRasterSequenceLayer,
     WorkingFileVectorLayer, SerializedFileVectorLayer, WorkingFileVideoLayer, SerializedFileVideoLayer
 } from '@/types';
 
@@ -27,7 +27,16 @@ interface DatabaseMeta {
 }
 interface DatabaseImage {
     id: string;
-    data: any;
+    data: Blob | {
+        bufferType: 'uint8' | 'float16';
+        pixelsAreFlippedY: boolean;
+        width: number;
+        height: number;
+    };
+}
+interface DatabaseImagePixelSlice {
+    id: [string, number];
+    data: ArrayBuffer;
 }
 interface DatabaseFont {
     id: string;
@@ -47,7 +56,7 @@ export async function init() {
                 if (window.indexedDB) {
                     // Initialize database
                     await new Promise<void>((resolve, reject) => {
-                        const openRequest = window.indexedDB.open('openGraphicaWorkingFileStore', 2);
+                        const openRequest = window.indexedDB.open('openGraphicaWorkingFileStore', 3);
                         openRequest.onupgradeneeded = function(event) {
                             database = openRequest.result as IDBDatabase;
                             const oldVersion = event.oldVersion;
@@ -58,6 +67,9 @@ export async function init() {
                             }
                             if (oldVersion < 2 && !database.objectStoreNames.contains('fonts')) {
                                 database.createObjectStore('fonts', { keyPath: 'id' });
+                            }
+                            if (oldVersion < 3 && !database.objectStoreNames.contains('imagePixels')) {
+                                database.createObjectStore('imagePixels', { keyPath: 'id' });
                             }
                         };
                         openRequest.onerror = () => {
@@ -117,15 +129,97 @@ async function readStoredImage(sourceUuid: string) {
     const transaction = (database as IDBDatabase).transaction('images', 'readonly');
     const imagesStore = transaction.objectStore('images');
     const getImageRequest = imagesStore.get(sourceUuid);
-    const imageBlob = await new Promise<DatabaseImage>((resolve, reject) => {
+    const databaseImage = await new Promise<DatabaseImage>((resolve, reject) => {
         getImageRequest.onsuccess = () => {
             resolve(getImageRequest.result);
         };
         getImageRequest.onerror = reject;
     });
-    const image = await createImageFromBlob(imageBlob.data);
-    const imageUuid = await createStoredImage(image);
+    let imageUuid: string = '';
+    if (databaseImage.data instanceof Blob) {
+        const image = await createImageFromBlob(databaseImage.data);
+        imageUuid = await createStoredImage(image);
+    } else if (databaseImage.data) {
+        const { bufferType, pixelsAreFlippedY, width, height } = databaseImage.data;
+        const range = IDBKeyRange.bound([databaseImage.id], [databaseImage.id, []]);
+
+        const getPixelSlices = (database as IDBDatabase)
+            .transaction('imagePixels', 'readonly')
+            .objectStore('imagePixels')
+            .openCursor(range);
+        const pixelSlices = (await new Promise<DatabaseImagePixelSlice[]>((resolve, reject) => {
+            const pixelSlices: DatabaseImagePixelSlice[] = [];
+            getPixelSlices.onsuccess = () => {
+                const cursor = getPixelSlices.result;
+                if (!cursor) {
+                    resolve(pixelSlices);
+                    return;
+                }
+                pixelSlices.push(cursor.value);
+                cursor.continue();
+            };
+            getPixelSlices.onerror = reject;
+        })).sort((a, b) => a.id[1] - b.id[1]);
+
+        const ArrayTypeClass = bufferType === 'uint8' ? Uint8Array : Float16Array;
+        const totalBytes = pixelSlices.reduce((sum, buffer) => sum + buffer.data.byteLength, 0);
+        const pixels = new ArrayTypeClass(totalBytes);
+        let offset = 0;
+        for (const pixelSlice of pixelSlices) {
+            const bytes = new ArrayTypeClass(pixelSlice.data as never);
+            pixels.set(bytes, offset);
+            offset += bytes.byteLength;
+        }
+        imageUuid = await createStoredImage(pixels, {
+            width, height, flipY: pixelsAreFlippedY,
+        });
+    }
     return imageUuid;
+}
+
+async function writeStoredImage(sourceUuid?: string) {
+    const pixelData = getStoredImagePixels(sourceUuid);
+    if (!pixelData) return;
+    const { pixels, pixelsAreFlippedY, width, height } = pixelData;
+    const transaction = database!.transaction('images', 'readwrite');
+    const imagesStore = transaction.objectStore('images');
+    const imageStoreRequest = imagesStore.put({
+        id: sourceUuid,
+        data: {
+            bufferType: pixels instanceof Uint8Array ? 'uint8' : 'float16',
+            pixelsAreFlippedY,
+            width,
+            height,
+        },
+    });
+    await new Promise<Event>((resolve, reject) => {
+        imageStoreRequest.onsuccess = resolve;
+        imageStoreRequest.onerror = reject;
+    });
+
+    const range = IDBKeyRange.bound([sourceUuid], [sourceUuid, []]);
+    const deleteTransaction = database!.transaction('imagePixels', 'readwrite');
+    deleteTransaction.objectStore('imagePixels').delete(range);
+    await new Promise<void>((resolve, reject) => {
+        deleteTransaction.oncomplete = () => resolve();
+        deleteTransaction.onerror = reject;
+        deleteTransaction.onabort = reject;
+    });
+
+    const maxSliceLength = 1000000 * 4; // Roughly 20ms per put; prevents main thread freezes.
+    for (let i = 0; i < pixels.byteLength; i += maxSliceLength) {
+        const pixelStoreRequest = (database as IDBDatabase)
+            .transaction('imagePixels', 'readwrite')
+            .objectStore('imagePixels')
+            .put({
+                id: [sourceUuid, i],
+                data: pixels.buffer.slice(i, Math.min(i + maxSliceLength, pixels.byteLength)),
+            });
+        await new Promise<Event>((resolve, reject) => {
+            pixelStoreRequest.onsuccess = resolve;
+            pixelStoreRequest.onerror = reject;
+        });
+    }
 }
 
 export async function readStoredFonts(): Promise<CreateStoredFont[]> {
@@ -274,7 +368,7 @@ export async function deleteWorkingFile() {
     if (!database) return;
 
     // Clear all the existing object stores
-    const transaction = database.transaction(['meta', 'layers', 'images', 'fonts'], 'readwrite');
+    const transaction = database.transaction(['meta', 'layers', 'images', 'imagePixels', 'fonts'], 'readwrite');
     const metaStore = transaction.objectStore('meta');
     let request = metaStore.clear();
     await new Promise((resolve) => {
@@ -289,6 +383,12 @@ export async function deleteWorkingFile() {
     });
     const imagesStore = transaction.objectStore('images');
     request = imagesStore.clear();
+    await new Promise((resolve) => {
+        request.onsuccess = resolve;
+        request.onerror = resolve;
+    });
+    const imagePixels = transaction.objectStore('imagePixels');
+    request = imagePixels.clear();
     await new Promise((resolve) => {
         request.onsuccess = resolve;
         request.onerror = resolve;
@@ -447,30 +547,11 @@ export async function updateWorkingFileLayer(layer: WorkingFileLayer, assumeIsNe
     delete storedLayer.layers;
     if (storedLayer.type === 'raster') {
         const storedRasterLayer = storedLayer as WorkingFileRasterLayer;
-        delete storedRasterLayer.data.tileUpdates;
-        const originalSourceUuid = (existingLayer as any)?.data?.originalSourceUuid ?? null;
-        if (storedRasterLayer.data.sourceUuid && storedRasterLayer.data.sourceUuid != originalSourceUuid) {
-            (storedRasterLayer.data as any).originalSourceUuid = originalSourceUuid;
-            const imageCanvas = await prepareStoredImageForEditing(storedRasterLayer.data.sourceUuid);
-            if (imageCanvas) {
-                const imageBlob = await createImageBlobFromCanvas(imageCanvas);
-                const transaction = (database as IDBDatabase).transaction('images', 'readwrite');
-                const imagesStore = transaction.objectStore('images');
-                if (updateWorkingFileLayerRequestIds.get(layer.id) !== requestId) return;
-                const imageStoreRequest = imagesStore.put({
-                    id: storedRasterLayer.data.sourceUuid,
-                    data: imageBlob,
-                });
-                putRequests.push(
-                    new Promise<Event>((resolve, reject) => {
-                        imageStoreRequest.onsuccess = resolve;
-                        imageStoreRequest.onerror = reject;
-                    }),
-                );
-            }
-        } else {
-            storedRasterLayer.data.sourceUuid = originalSourceUuid;
+        const originalDatabaseUpdateId = (existingLayer as any)?.data?.databaseUpdateId ?? null;
+        if (storedRasterLayer.data.databaseUpdateId !== originalDatabaseUpdateId) {
+            putRequests.push(writeStoredImage(storedRasterLayer.data.sourceUuid));
         }
+        delete storedRasterLayer.data.tileUpdates;
     } else if (storedLayer.type === 'rasterSequence') {
         const storedRasterSequenceLayer = storedLayer as WorkingFileRasterSequenceLayer;
         for (const [frameIndex, frame] of storedRasterSequenceLayer.data.sequence.entries()) {
@@ -479,26 +560,10 @@ export async function updateWorkingFileLayer(layer: WorkingFileLayer, assumeIsNe
             let originalSourceUuid = null;
             const existingFrame = (existingLayer as unknown as WorkingFileRasterSequenceLayer)?.data?.sequence?.[frameIndex] ?? null;
             if (existingFrame) {
-                originalSourceUuid = (existingFrame?.image as any)?.originalSourceUuid ?? null;
+                originalSourceUuid = (existingFrame?.image as any)?.sourceUuid ?? null;
             }
             if (frame.image.sourceUuid && frame.image.sourceUuid != originalSourceUuid) {
-                const imageCanvas = await prepareStoredImageForEditing(frame.image.sourceUuid);
-                if (imageCanvas) {
-                    const imageBlob = await createImageBlobFromCanvas(imageCanvas);
-                    const transaction = (database as IDBDatabase).transaction('images', 'readwrite');
-                    const imagesStore = transaction.objectStore('images');
-                    if (updateWorkingFileLayerRequestIds.get(layer.id) !== requestId) return;
-                    const imageStoreRequest = imagesStore.put({
-                        id: frame.image.sourceUuid,
-                        data: imageBlob,
-                    });
-                    putRequests.push(
-                        new Promise<Event>((resolve, reject) => {
-                            imageStoreRequest.onsuccess = resolve;
-                            imageStoreRequest.onerror = reject;
-                        }),
-                    );
-                }
+                putRequests.push(writeStoredImage(frame.image.sourceUuid));
             } else {
                 frame.image.sourceUuid = originalSourceUuid ?? undefined;
             }
@@ -526,23 +591,7 @@ export async function updateWorkingFileLayer(layer: WorkingFileLayer, assumeIsNe
                 const mask = workingFile.masks[filter.maskId];
                 if (mask) {
                     hasMasks = true;
-                    const imageCanvas = await prepareStoredImageForEditing(mask.sourceUuid);
-                    if (imageCanvas) {
-                        const imageBlob = await createImageBlobFromCanvas(imageCanvas);
-                        const transaction = (database as IDBDatabase).transaction('images', 'readwrite');
-                        const imagesStore = transaction.objectStore('images');
-                        if (updateWorkingFileLayerRequestIds.get(layer.id) !== requestId) return;
-                        const imageStoreRequest = imagesStore.put({
-                            id: mask.sourceUuid,
-                            data: imageBlob,
-                        });
-                        putRequests.push(
-                            new Promise<Event>((resolve, reject) => {
-                                imageStoreRequest.onsuccess = resolve;
-                                imageStoreRequest.onerror = reject;
-                            }),
-                        );
-                    }
+                    putRequests.push(writeStoredImage(mask.sourceUuid));
                 }
             }
         }

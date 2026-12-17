@@ -26,6 +26,22 @@ declare global {
         quit: () => void;
     }
 
+    interface ImageData {
+        readonly pixelFormat: 'rgba-unorm8' | 'rgba-float16';
+    }
+    interface ImageDataSettings {
+        colorSpace?: 'srgb' | 'display-p3';
+        pixelFormat?: 'rgba-unorm8' | 'rgba-float16';
+    }
+    interface ImageDataConstructor {
+        new (
+            data: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>,
+            sw: number,
+            sh?: number,
+            settings?: ImageDataSettings,
+        ): ImageData;
+    }
+
     var Electron: ElectronGlobal | undefined;
 
     var showOpenFilePicker: ShowOpenFilePicker | undefined;

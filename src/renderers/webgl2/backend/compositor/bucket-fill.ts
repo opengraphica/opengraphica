@@ -594,6 +594,7 @@ export class BucketFill {
         this.renderer.setRenderTarget(this.renderTarget1);
         this.renderer.clearColor();
         this.renderer.render(this.scene, this.camera);
+        this.renderer.setRenderTarget(null);
     }
 
     generateHeightmapOnGpu() {
@@ -659,6 +660,8 @@ export class BucketFill {
         }
         this.renderTarget2?.dispose();
 
+        this.renderer.setRenderTarget(null);
+        this.renderer.setViewport(this.originalViewport);
         initMaterial.dispose();
         expansionMaterial.dispose();
     }
@@ -692,10 +695,11 @@ export class BucketFill {
         const renderWidth = this.previewTextureRenderTarget.texture.width;
         const renderHeight = this.previewTextureRenderTarget.texture.height;
 
-        const buffer = await this.renderer.readRenderTargetPixelsAsync(
+        const buffer = new Uint8Array(renderWidth * renderHeight * 4);
+        await this.renderer.readRenderTargetPixelsAsync(
             this.previewTextureRenderTarget, 0, 0,
             renderWidth, renderHeight,
-            new Uint8Array(renderWidth * renderHeight * 4),
+            buffer,
         );
 
         return {
@@ -704,10 +708,7 @@ export class BucketFill {
             width: renderWidth,
             height: renderHeight,
             oldImage: undefined,
-            image: await createImageBitmap(
-                new ImageData(new Uint8ClampedArray(buffer), renderWidth, renderHeight),
-                { imageOrientation: 'flipY' },
-            ),
+            image: buffer,
         };
     }
 

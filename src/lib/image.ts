@@ -391,6 +391,51 @@ export function createEmptyCanvasWith2dContext(width: number, height: number): {
 }
 
 /**
+ * Creates a HTML canvas given the pixels in the array buffer
+ * @param pixels The source pixel data.
+ * @param width The image width.
+ * @param height The image height.
+ */
+export function createCanvasFromArrayBuffer(pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>, width: number, height: number) {
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d', getCanvasRenderingContext2DSettings());
+    if (ctx) {
+        ctx.imageSmoothingEnabled = false;
+    } else {
+        throw new Error('[src/lib/image.ts] Could not create canvas context.');
+    }
+    const pixelFormat = pixels instanceof Uint8Array ? 'rgba-unorm8' : 'rgba-float16';
+    const data = pixels instanceof Uint8Array
+        ? new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length)
+        : pixels;
+    let imageData: ImageData;
+    try {
+        imageData = new ImageData(data as never, width, height, {
+            pixelFormat,
+        });
+        if (
+            pixelFormat === 'rgba-float16'
+            && (
+                !(imageData.data instanceof Float16Array)
+                || imageData.pixelFormat !== 'rgba-float16'
+            )
+        ) {
+            throw new Error();
+        }
+    } catch (error) {
+        const convertedData = new Uint8ClampedArray(pixels.length);
+        for (let i = 0; i < pixels.length; i++) {
+            convertedData[i] = pixels[i] * 255;
+        }
+        imageData = new ImageData(convertedData, width, height);
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return canvas;
+}
+
+/**
  * Creates an HTMLCanvasElement from the given HTMLImageElement.
  * @param image
  */

@@ -38,8 +38,8 @@ export interface RendererTextureTile {
     y: number;
     width: number;
     height: number;
-    oldImage?: ImageBitmap;
-    image: ImageBitmap;
+    oldImage?: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>;
+    image: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>;
 }
 
 export enum RendererBrushStrokeDrawMode {

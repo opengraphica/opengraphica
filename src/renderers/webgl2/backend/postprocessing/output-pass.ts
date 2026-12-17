@@ -11,6 +11,7 @@ import {
 import { ColorManagement } from 'three/src/math/ColorManagement';
 import { RawShaderMaterial } from 'three/src/materials/RawShaderMaterial';
 import { UniformsUtils } from 'three/src/renderers/shaders/UniformsUtils';
+import { Vector4 } from 'three/src/math/Vector4';
 import { Matrix4 } from 'three/src/math/Matrix4';
 
 import { Pass, FullScreenQuad } from './pass';
@@ -157,6 +158,8 @@ class OutputPass extends Pass {
 
         if (this.renderToScreen === true) {
 
+            const viewport = new Vector4();
+            renderer.getViewport(viewport);
             renderer.setRenderTarget(null);
             this._fsQuad.render(renderer);
 

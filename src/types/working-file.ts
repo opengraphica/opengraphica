@@ -113,6 +113,8 @@ export interface WorkingFileTimeline {
 export interface WorkingFileLayerRasterTileUpdate {
     x: number;
     y: number;
+    width: number;
+    height: number;
     oldSourceUuid?: string;
     sourceUuid: string;
     mode?: 'replace' | 'source-over';
@@ -214,6 +216,7 @@ export interface WorkingFileRasterLayer<T extends ColorModel = ColorModel> exten
         sourceUuid?: string;
         tileUpdates?: WorkingFileLayerRasterTileUpdate[];
         tileUpdateId?: string; // This value changes every chunk update to trigger a re-render
+        databaseUpdateId?: string; // This value changes whenever the image should be stored in the backup database again
         alreadyRendererd?: boolean; // Stalls tileUpdateId generation for one update
     };
 }

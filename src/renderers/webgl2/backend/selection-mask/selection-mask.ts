@@ -276,22 +276,24 @@ export class SelectionMask {
                 // Why was this here?
                 // await new Promise((resolve) => setTimeout(resolve, 0));
 
-                renderer.setViewport(0, 0, tileWidth, tileHeight);
-
                 // Render unmasked tile
                 const beforeTile = await this.createTileRenderTarget(tileWidth, tileHeight, texture.type, texture.internalFormat, texture.colorSpace);
+                renderer.setViewport(0, 0, tileWidth, tileHeight);
                 renderer.setRenderTarget(beforeTile);
                 material.uniforms.selectionMaskAlpha.value = 0;
                 renderer.render(scene, camera);
+                renderer.setRenderTarget(null);
+                renderer.setViewport(originalViewport);
 
                 // Render masked tile
                 const afterTile = await this.createTileRenderTarget(tileWidth, tileHeight, texture.type, texture.internalFormat, texture.colorSpace);
+                renderer.setViewport(0, 0, tileWidth, tileHeight);
                 renderer.setRenderTarget(afterTile);
                 material.uniforms.selectionMaskAlpha.value = 1;
                 material.needsUpdate = true;
                 renderer.render(scene, camera);
-
                 renderer.setRenderTarget(null);
+                renderer.setViewport(originalViewport);
 
                 // Copy render result back to original texture in GPU
                 renderer.copyTextureToTexture(
@@ -326,9 +328,6 @@ export class SelectionMask {
 
         geometry.dispose();
         material.dispose();
-
-        renderer.setRenderTarget(null);
-        renderer.setViewport(originalViewport);
 
         await new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -398,14 +397,8 @@ export class SelectionMask {
             y: tileY,
             width: tileWidth,
             height: tileHeight,
-            oldImage: await createImageBitmap(
-                new ImageData(new Uint8ClampedArray(beforeBuffer), tileWidth, tileHeight),
-                { imageOrientation: 'flipY' },
-            ),
-            image: await createImageBitmap(
-                new ImageData(new Uint8ClampedArray(afterBuffer), tileWidth, tileHeight),
-                { imageOrientation: 'flipY' },
-            ),
+            oldImage: beforeBuffer,
+            image: afterBuffer,
         });
         this.reclaimRenderTarget(beforeTile);
         this.reclaimRenderTarget(afterTile);

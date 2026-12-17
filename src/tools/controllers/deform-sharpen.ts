@@ -10,7 +10,6 @@ import { t, tm, rt } from '@/i18n';
 
 import canvasStore from '@/store/canvas';
 import editorStore from '@/store/editor';
-import { prepareStoredImageForArchival, prepareStoredImageForEditing } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById } from '@/store/working-file';
@@ -72,19 +71,6 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
         });
 
         this.selectedLayerIdsUnwatch = watch(() => workingFileStore.state.selectedLayerIds, (newIds, oldIds) => {
-            const unusedOldIds = oldIds?.filter(id => newIds.indexOf(id) === -1) ?? [];
-            for (const layerId of unusedOldIds) {
-                const layer = getLayerById(layerId);
-                if (layer?.type === 'raster') {
-                    prepareStoredImageForArchival(layer.data.sourceUuid);
-                }
-            }
-            for (const layerId of newIds) {
-                const layer = getLayerById(layerId);
-                if (layer?.type === 'raster') {
-                    prepareStoredImageForEditing(layer.data.sourceUuid);
-                }
-            }
             this.willShowSharpenOutsideLayerWarning = true;
         }, { immediate: true });
 
@@ -165,12 +151,6 @@ export default class CanvasDeformSharpenController extends BaseCanvasMovementCon
 
         appEmitter.off('editor.tool.delete', this.onDelete);
         appEmitter.off('editor.tool.selectAll', this.onSelectAll);
-
-        for (const layer of getSelectedLayers()) {
-            if (layer.type === 'raster') {
-                prepareStoredImageForArchival(layer.data.sourceUuid);
-            }
-        }
 
         // Tutorial Message
         if (!editorStore.state.tutorialFlags.deformSharpenToolIntroduction) {

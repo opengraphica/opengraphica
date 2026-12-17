@@ -412,7 +412,7 @@ import preferencesStore, { PreferencesState } from '@/store/preferences';
 import { allPluginMeta, deletePlugin } from '@/store/data/plugin-database';
 import { hasWorkingFile } from '@/store/data/working-file-database';
 
-import appEmitter from '@/lib/emitter';
+import appEmitter, { type AppEmitterEvents } from '@/lib/emitter';
 import { pickFile } from '@/lib/file';
 import { runShortcutAction } from '@/lib/keyboard';
 import { notifyInjector, unexpectedErrorMessage } from '@/lib/notify';
@@ -908,6 +908,14 @@ watch(() => editorStore.state.showBackupRestore, (showBackupRestore) => {
         showRestoreImage.value = false;
     }
 });
+function onFirstHistoryStep(event?: AppEmitterEvents['editor.history.step']) {
+    appEmitter.off('editor.history.step', onFirstHistoryStep);
+    if (editorStore.state.showBackupRestore && event?.action.id !== 'createNewFile') {
+        editorStore.set('showBackupRestore', false);
+        runModule('file', 'quickSave');
+    }
+}
+appEmitter.on('editor.history.step', onFirstHistoryStep);
 
 const canShare = ref<boolean>(!!window.Capacitor?.isNativePlatform());
 onMounted(() => { // Check if PNG sharing is possible on web.

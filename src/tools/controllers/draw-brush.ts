@@ -13,7 +13,7 @@ import { t, tm, rt } from '@/i18n';
 
 import canvasStore from '@/store/canvas';
 import editorStore from '@/store/editor';
-import { createStoredImage, prepareStoredImageForArchival, prepareStoredImageForEditing } from '@/store/image';
+import { createStoredImage } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById, ensureUniqueLayerSiblingName } from '@/store/working-file';
@@ -107,20 +107,7 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
             }
         });
 
-        this.selectedLayerIdsUnwatch = watch(() => workingFileStore.state.selectedLayerIds, (newIds, oldIds) => {
-            const unusedOldIds = oldIds?.filter(id => newIds.indexOf(id) === -1) ?? [];
-            for (const layerId of unusedOldIds) {
-                const layer = getLayerById(layerId);
-                if (layer?.type === 'raster') {
-                    prepareStoredImageForArchival(layer.data.sourceUuid);
-                }
-            }
-            for (const layerId of newIds) {
-                const layer = getLayerById(layerId);
-                if (layer?.type === 'raster') {
-                    prepareStoredImageForEditing(layer.data.sourceUuid);
-                }
-            }
+        this.selectedLayerIdsUnwatch = watch(() => workingFileStore.state.selectedLayerIds, () => {
             this.willShowDrawOutsideLayerWarning = true;
         }, { immediate: true });
 
@@ -205,12 +192,6 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
 
         appEmitter.off('editor.tool.delete', this.onDelete);
         appEmitter.off('editor.tool.selectAll', this.onSelectAll);
-
-        for (const layer of getSelectedLayers()) {
-            if (layer.type === 'raster') {
-                prepareStoredImageForArchival(layer.data.sourceUuid);
-            }
-        }
 
         // Tutorial Message
         if (!editorStore.state.tutorialFlags.drawBrushToolIntroduction) {
@@ -622,11 +603,12 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                         canvasStore.set('dirty', true);
                         const tiles = await collectedTiles[layerIndex];
                         if (tiles?.length > 0) {
+                            const tileUpdates = await transferRendererTilesToRasterLayerUpdates(tiles);
                             layerActions.push(
                                 new UpdateLayerAction<UpdateRasterLayerOptions>({
                                     id: layer.id,
                                     data: {
-                                        tileUpdates: await transferRendererTilesToRasterLayerUpdates(tiles),
+                                        tileUpdates,
                                         alreadyRendererd: true,
                                     },
                                 }),
