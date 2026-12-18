@@ -148,7 +148,7 @@
     },
     {
         "family": "Noto Sans CJK Japanese",
-        "isFallback": false,
+        "isFallback": true,
         "subsets": [
             "japanese"
         ],

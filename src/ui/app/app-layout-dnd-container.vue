@@ -279,7 +279,7 @@ function onTouchMoveWindow(e: TouchEvent) {
 function onTouchCancelWindow(e: TouchEvent) {
     if (isCanvasInteractable.value === true) {
         for (const event of translateTouchEventToPointerEvents('pointerup', e)) {
-            editorStore.get('toolCanvasController').onPointerUp(event);
+            editorStore.get('toolCanvasController').onPointerCancel(event);
         }
     }
 }
@@ -310,7 +310,7 @@ function onPointerMoveWindow(e: PointerEvent) {
 function onPointerCancelWindow(e: PointerEvent) {
     if (e.pointerType !== 'touch') {
         if (isCanvasInteractable.value === true) {
-            editorStore.get('toolCanvasController').onPointerUp(e);
+            editorStore.get('toolCanvasController').onPointerCancel(e);
         }
     }
 }

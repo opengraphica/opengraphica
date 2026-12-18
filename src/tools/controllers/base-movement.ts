@@ -168,6 +168,22 @@ export default class BaseCanvasMovementController extends BaseCanvasController {
         canvasStore.set('viewDirty', true);
     }
 
+    onPointerCancel(e: PointerEvent): void {
+        super.onPointerCancel(e);
+        if (this.moveTranslateStart) {
+            const transform = canvasStore.get('transform');
+            transform.translateSelf(this.moveTranslateStart.x, this.moveTranslateStart.y);
+            canvasStore.set('transform', transform);
+            canvasStore.set('cursorX', (-canvasStore.state.viewportCanvasOffsetLeft + e.pageX) * devicePixelRatio);
+            canvasStore.set('cursorY', (-canvasStore.state.viewportCanvasOffsetTop + e.pageY) * devicePixelRatio);
+            canvasStore.set('viewDirty', true);
+
+            this.moveTranslateStart = null;
+            this.handleCursorIcon();
+        }
+        canvasStore.set('viewDirty', true);
+    }
+
     onWheel(e: WheelEvent): void {
         super.onWheel(e);
 

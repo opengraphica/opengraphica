@@ -42,11 +42,15 @@ export default class CanvasDrawColorPickerController extends BaseCanvasMovementC
         }
     }
 
-    async onPointerUp(e: PointerEvent): Promise<void> {
+    onPointerUp(e: PointerEvent) {
         super.onPointerUp(e);
         if (e.isPrimary) {
             this.colorPickEnd();
         }
+    }
+
+    onPointerCancel(e: PointerEvent) {
+        this.onPointerUp(e);
     }
 
     private colorPickStart() {

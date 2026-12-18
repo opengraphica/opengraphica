@@ -135,11 +135,15 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
         }
     }
 
-    async onPointerUp(e: PointerEvent): Promise<void> {
+    onPointerUp(e: PointerEvent): void {
         super.onPointerUp(e);
         if (e.isPrimary) {
             this.bucketFillEnd();
         }
+    }
+
+    onPointerCancel(e: PointerEvent): void {
+        this.onPointerUp(e);
     }
 
     private async bucketFillStart() {

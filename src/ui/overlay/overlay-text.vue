@@ -65,7 +65,7 @@
                         :height="selectionCursor.isHorizontal ? selectionCursor.size : 3"
                         :viewBox="'0 0 ' + (selectionCursor.isHorizontal ? ('3 ' + (selectionCursor.size + 2).toFixed(0)) : ((selectionCursor.size + 2).toFixed(0) + ' 3'))"
                         :style="{
-                            transform: 'translate(-50%, -50%)',
+                            transform: `translate(-50%, -50%) scaleX(${ Math.round(Math.max(0.5, 1 / zoom) * 2) / 2 })`,
                             position: 'absolute',
                         }"
                         xmlns="http://www.w3.org/2000/svg"

@@ -127,11 +127,15 @@ export default class CanvasEraseBucketFillController extends BaseCanvasMovementC
         }
     }
 
-    async onPointerUp(e: PointerEvent): Promise<void> {
+    onPointerUp(e: PointerEvent) {
         super.onPointerUp(e);
         if (e.isPrimary) {
             this.bucketFillEnd();
         }
+    }
+
+    onPointerCancel(e: PointerEvent) {
+        this.onPointerUp(e);
     }
 
     private async bucketFillStart() {

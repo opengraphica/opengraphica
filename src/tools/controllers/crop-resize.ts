@@ -325,6 +325,10 @@ export default class CanvasCropResizeController extends BaseCanvasMovementContro
         }
     }
 
+    onPointerCancel(e: PointerEvent): void {
+        this.onPointerUp(e);
+    }
+
     getCropDragType(point: DOMPoint, decomposedTransform: DecomposedMatrix): number | null {
         const devicePixelRatio = window.devicePixelRatio || 1;
         let cropDragType: number | null = 0;

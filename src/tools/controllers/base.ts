@@ -192,7 +192,7 @@ export default class BaseCanvasController {
         if (pointer) {
             pointer.up = e;
         }
-        this.onPointerUpBeforePurge(e);
+        this.onPointerUpBeforePurge(e, false);
         const pointerIndex = this.pointers.findIndex((pointer) => pointer.id === e.pointerId);
         if (pointerIndex > -1) {
             this.pointers.splice(pointerIndex, 1);
@@ -204,8 +204,31 @@ export default class BaseCanvasController {
         }
     }
 
-    onPointerUpBeforePurge(e: PointerEvent): void {
+    onPointerUpBeforePurge(e: PointerEvent, isCanceled?: boolean): void {
         // Override
+    }
+
+    onPointerCancel(e: PointerEvent): void {
+        const pointer = this.pointers.filter((pointer) => pointer.id === e.pointerId)[0];
+        if (pointer) {
+            pointer.up = e;
+        }
+        this.onPointerUpBeforePurge(e, true);
+        const pointerIndex = this.pointers.findIndex((pointer) => pointer.id === e.pointerId);
+        if (pointerIndex > -1) {
+            this.pointers.splice(pointerIndex, 1);
+        }
+        if (this.pointers.length === 0) {
+            clearTimeout(this.multiTouchTapTimeoutHandle);
+            clearTimeout(this.multiTouchDownTimeoutHandle);
+            this.multiTouchTapTimeoutHandle = undefined;
+            this.multiTouchDownTimeoutHandle = undefined;
+        }
+        this.purgeTouches();
+        if (this.pointers.length === 0) {
+            canvasStore.set('preventPostProcess', false);
+            historyStore.set('userInputBusy', false);
+        }
     }
 
     onWheel(e: WheelEvent): void {

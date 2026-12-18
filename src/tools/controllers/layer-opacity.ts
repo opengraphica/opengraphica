@@ -148,4 +148,8 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
         }
     }
 
+    onPointerCancel(e: PointerEvent) {
+        this.onPointerUp(e);
+    }
+
 }
