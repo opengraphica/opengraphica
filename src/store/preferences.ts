@@ -25,10 +25,13 @@ interface PreferencesState {
     // Pixel radius that is the distance a pointer needs to move to start a drag event.
     dragStartRadius: number;
 
+    // Enables searching for fonts in Google Fonts.
+    enableGoogleFonts: boolean;
+
     // Was used for canvas renderer to fix seams between images next to each other; currently unused.
     enableMultiLayerBuffer: boolean;
 
-    // Allows the user to open and save files to a WebDAV file server. See webdav* preferences.
+    // Allows the user to open and save files to a WebDAV file server. See "webdav***" preferences.
     enableWebdavServer: boolean;
 
     // The default file type selection that shows in the export dialog.
@@ -138,6 +141,7 @@ const store = new PerformantStore<PreferencesStore>({
         dockHideBreakpoint: 1000,
         dockPosition: 'right',
         dragStartRadius: 5,
+        enableGoogleFonts: false,
         enableMultiLayerBuffer: false,
         enableWebdavServer: false,
         exportDefaultFileType: 'png',

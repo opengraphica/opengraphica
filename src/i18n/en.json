@@ -1302,6 +1302,11 @@
         "fileAddFont": {
             "title": "Add Font",
             "search": "Search",
+            "enableGoogleFonts": {
+                "title": "Google Fonts Search",
+                "body": "Google Fonts may be used to search and download free font files. This requires persistent internet access. If you don't wish to use this feature, you can still use the \"Select files...\" button to browse for font files.",
+                "button": "Enable Google Fonts"
+            },
             "searchPlaceholder": "Search Google Fonts...",
             "offlineFontSearch": "Your device is offline. You need to connect to the internet to search for fonts. You can still browse for font files by using the \"Select Files...\" button below.",
             "noFontsFound": "No fonts found with that search criteria.",

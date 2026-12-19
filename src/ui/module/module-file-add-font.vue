@@ -9,6 +9,7 @@
             class="mt-3"
             @submit="onConfirm"
         >
+            <!-- Edit Uploaded Fonts Before Saving -->
             <template v-if="uploadFamilies.length > 0">
                 <div
                     v-for="uploadFamily of uploadFamilies"
@@ -28,7 +29,8 @@
                     </div>
                 </div>
             </template>
-            <template v-else>
+            <!-- Google Fonts Search -->
+            <template v-else-if="preferencesStore.state.enableGoogleFonts">
                 <el-form-item-aligned-groups>
                     <el-form-item-group>
                         <el-form-item>
@@ -95,6 +97,15 @@
                     class="justify-center"
                 />
             </template>
+            <!-- Prompt to Enable Google Fonts -->
+            <template v-else>
+                <h2 class="text-lg text-center">{{ t('module.fileAddFont.enableGoogleFonts.title') }}</h2>
+                <p class="mt-3 mb-4 mx-5 text-center">{{ t('module.fileAddFont.enableGoogleFonts.body') }}</p>
+                <div class="flex items-center justify-center">
+                    <og-button type="button" solid small primary outline @click="enableGoogleFonts()">{{ t('module.fileAddFont.enableGoogleFonts.button') }}</og-button>
+                </div>
+            </template>
+            <!-- Footer -->
             <el-divider />
             <div class="flex flex-wrap gap-3 justify-between">
                 <og-button type="button" outline solid @click="onSelectFiles">{{ t('button.selectFiles') }}</og-button>
@@ -114,7 +125,7 @@ export default {
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, watch, WatchStopHandle, onUnmounted } from 'vue';
 import { parse as parseFont } from '@opengraphica/opentype.js';
-import { useI18n } from '@/i18n';
+import { createCachedT } from '@/i18n';
 
 import defaultFontFamilies from '@/config/default-font-families.json';
 import googleWebfontsList from '@/config/google-webfonts.json';
@@ -137,11 +148,12 @@ import { toTitleCase } from '@/lib/string';
 
 import editorStore from '@/store/editor';
 import { createStoredFont, generateFontVariantName, type CreateStoredFont } from '@/store/font';
+import preferencesStore from '@/store/preferences';
 import workingFileStore, { addRemoteFont } from '@/store/working-file';
 
 import type { GoogleFontFamilyDefinition, FontFamilyFetchDefinition } from '@/types';
 
-const { t } = useI18n();
+const t = createCachedT();
 const vLoading = ElLoading.directive;
 const $notify = notifyInjector('$notify');
 
@@ -207,6 +219,16 @@ async function initialSetup() {
     } catch (error) {
         console.error('[src/ui/module-file-add-font.vue] Error during initial setup. ', error);
     }
+}
+
+/*-----------------------*\
+|                         |
+|   Enable Google Fonts   |
+|                         |
+\*-----------------------*/
+
+function enableGoogleFonts() {
+    preferencesStore.set('enableGoogleFonts', true);
 }
 
 /*----------------------*\
