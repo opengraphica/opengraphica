@@ -22,19 +22,16 @@ uniform vec4 refOffsetAndSize;
 uniform vec4 brushAlphaConcentrationExtra;
 uniform mat4 selectionMaskTransform;
 
-float srgbChannelToLinearSrgbChannel(float value) {
-    float calculatedValue = 0.0;
-    calculatedValue += step(value, 0.04045) * value / 12.92;
-    calculatedValue += step(0.04045, value) * pow((value + 0.055) / 1.055, 2.4);
-    return calculatedValue;
+vec3 srgbToLinearSrgb(vec3 srgb) {
+    vec3 low = srgb / 12.92;
+    vec3 high = pow((srgb + vec3(0.055)) / 1.055, vec3(2.4));
+    return mix(low, high, step(vec3(0.04045), srgb));
 }
 
-vec3 srgbToLinearSrgb(vec3 srgb) {
-    return vec3(
-        srgbChannelToLinearSrgbChannel(srgb.r),
-        srgbChannelToLinearSrgbChannel(srgb.g),
-        srgbChannelToLinearSrgbChannel(srgb.b)
-    );
+vec3 linearSrgbToSrgb(vec3 rgb) {
+    vec3 low = rgb * 12.92;
+    vec3 high = pow(rgb, vec3(1.0 / 2.4)) * 1.055 - vec3(0.055);
+    return clamp(mix(low, high, step(vec3(0.0031308), rgb)), vec3(0.0), vec3(1.0));
 }
 
 vec3 rgbToOklab(in vec3 rgb) {
@@ -143,19 +140,29 @@ void main() {
         dstColor.rgb, alpha
     );
 #else
+
+srcColor.rgb = srgbToLinearSrgb(srcColor.rgb);
+#if cConvertSrcToLinearSrgb == 0
+    dstColor.rgb = srgbToLinearSrgb(dstColor.rgb);
+#endif
+    srcAlpha *= brushAlphaConcentrationExtra.y;
     float alpha = srcAlpha + dstColor.a * (1.0 - srcAlpha);
-    alpha = mix(alpha, dstColor.a, 1.0 - brushAlphaConcentrationExtra.y);
 
-    // OKLab Variant
-    // gl_FragColor = vec4(
-    //     oklabToRgb((rgbToOklab(srgbToLinearSrgb(srcColor.rgb)) * srcAlpha + (rgbToOklab(dstColor.rgb) * dstColor.a) * (1.0 - srcAlpha)) / alpha), alpha
-    // );
-
-    // Linear Variant
-    gl_FragColor = vec4(
-        (srgbToLinearSrgb(srcColor.rgb) * srcAlpha + ((dstColor.rgb) * dstColor.a) * (1.0 - srcAlpha)) / alpha, alpha
+    vec3 premultipliedRgb = srcColor.rgb * srcAlpha + dstColor.rgb * dstColor.a * (1.0 - srcAlpha);
+    vec3 outLinearRgb = mix(
+        premultipliedRgb / max(alpha, 0.000001),
+        vec3(0.0),
+        step(alpha, 0.0)
     );
+
+#if cConvertSrcToLinearSrgb == 0
+    gl_FragColor = vec4(linearSrgbToSrgb(outLinearRgb), alpha);
+#else
+    gl_FragColor = vec4(outLinearRgb, alpha);
 #endif
 
 #endif
+
+#endif
+
 }

@@ -206,7 +206,7 @@ export async function getStoredImageAsBitmap(
         }
         const imageCanvas = createCanvasFromArrayBuffer(storedImage.pixels, storedImage.width, storedImage.height);
         storedImage.transferCanvas = imageCanvas;
-        storedImage.transferCanvasIsFlippedY = true;
+        storedImage.transferCanvasIsFlippedY = storedImage.pixelsAreFlippedY;
         return await createImageBitmap(
             imageCanvas, 0, 0,
             imageCanvas.width, imageCanvas.height,

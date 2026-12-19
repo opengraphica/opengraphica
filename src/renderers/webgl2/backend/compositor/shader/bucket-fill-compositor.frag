@@ -9,20 +9,16 @@ uniform mat4 selectionMaskTransform;
 
 const float FEATHER_EPSILON = 1e-6;
 
-float srgbChannelToLinearSrgbChannel(float value) {
-    float calculatedValue = 0.0;
-    calculatedValue += step(value, 0.04045) * value / 12.92;
-    calculatedValue += step(0.04045, value) * pow((value + 0.055) / 1.055, 2.4);
-    return calculatedValue;
+vec3 srgbToLinearSrgb(vec3 srgb) {
+    vec3 low = srgb / 12.92;
+    vec3 high = pow((srgb + vec3(0.055)) / 1.055, vec3(2.4));
+    return mix(low, high, step(vec3(0.04045), srgb));
 }
 
-vec4 srgbToLinearSrgb(vec4 srgb) {
-    return vec4(
-        srgbChannelToLinearSrgbChannel(srgb.r),
-        srgbChannelToLinearSrgbChannel(srgb.g),
-        srgbChannelToLinearSrgbChannel(srgb.b),
-        srgb.a
-    );
+vec3 linearSrgbToSrgb(vec3 rgb) {
+    vec3 low = rgb * 12.92;
+    vec3 high = pow(rgb, vec3(1.0 / 2.4)) * 1.055 - vec3(0.055);
+    return clamp(mix(low, high, step(vec3(0.0031308), rgb)), vec3(0.0), vec3(1.0));
 }
 
 void main() {
@@ -75,11 +71,26 @@ void main() {
         dstColor.rgb, alpha
     );
 #else
+
+    vec3 fillColorRgb = srgbToLinearSrgb(fillColor.rgb);
+#if cConvertSrcToLinearSrgb == 0
+    dstColor.rgb = srgbToLinearSrgb(dstColor.rgb);
+#endif
     float alpha = fillAlpha + dstColor.a * (1.0 - fillAlpha);
 
-    gl_FragColor = vec4(
-        ((srgbToLinearSrgb(fillColor).rgb) * fillAlpha + ((dstColor.rgb) * dstColor.a) * (1.0 - fillAlpha)) / alpha, alpha
+    vec3 premultipliedRgb = fillColorRgb * fillAlpha + dstColor.rgb * dstColor.a * (1.0 - fillAlpha);
+    vec3 outLinearRgb = mix(
+        premultipliedRgb / max(alpha, 0.000001),
+        vec3(0.0),
+        step(alpha, 0.0)
     );
+
+#if cConvertSrcToLinearSrgb == 0
+    gl_FragColor = vec4(linearSrgbToSrgb(outLinearRgb), alpha);
+#else
+    gl_FragColor = vec4(outLinearRgb, alpha);
+#endif
+
 #endif
 }
 

@@ -912,7 +912,7 @@ function onFirstHistoryStep(event?: AppEmitterEvents['editor.history.step']) {
     appEmitter.off('editor.history.step', onFirstHistoryStep);
     if (editorStore.state.showBackupRestore && event?.action.id !== 'createNewFile') {
         editorStore.set('showBackupRestore', false);
-        runModule('file', 'quickSave');
+        runModule('file', 'quickSave', {}, { hideWaitAnimation: true });
     }
 }
 appEmitter.on('editor.history.step', onFirstHistoryStep);

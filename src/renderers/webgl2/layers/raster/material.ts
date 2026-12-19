@@ -8,6 +8,7 @@ import rasterMaterialFragmentShaderSetup from './shader/setup.frag';
 import rasterMaterialFragmentShaderMain from './shader/main.frag';
 import { createLayerShader } from '../base/material';
 
+import { isSrgbRenderTargetSupported } from '@/lib/feature-detection/srgb-render-target';
 import { limitMaxDimension } from '@/lib/math';
 
 import type { Texture } from 'three/src/textures/Texture';
@@ -21,7 +22,6 @@ export enum ColorSpaceConversion {
 export interface RasterMaterialUpdateParams {
     srcTexture?: Texture<any>;
     draftTexture?: Texture<any>;
-    colorSpaceConversion?: ColorSpaceConversion;
     canvasFilters?: Array<Webgl2RendererCanvasFilter | null>;
     opacity?: number;
     premultiplyAlphaFix?: boolean; // Created for SVG rendering
@@ -86,7 +86,7 @@ export async function createRasterMaterials(params: RasterMaterialUpdateParams):
             premultipliedAlpha: params.premultiplyAlphaFix ?? false,
         });
 
-        material.defines.cColorSpaceConversion = params.colorSpaceConversion ?? 0;
+        material.defines.cColorSpaceConversion = isSrgbRenderTargetSupported() ? 0 : 1;
         material.defines.cPremultiplyAlphaFix = params.premultiplyAlphaFix ? 1 : 0;
         material.uniforms.srcTexture = {
             value: srcTexture,
@@ -192,7 +192,7 @@ export async function updateRasterMaterials(
             }
         }
 
-        const colorSpaceConversion = params.colorSpaceConversion ?? 0;
+        const colorSpaceConversion = isSrgbRenderTargetSupported() ? 0 : 1;
         if (colorSpaceConversion !== material.defines.cColorSpaceConversion) {
             material.defines.cColorSpaceConversion = colorSpaceConversion;
         }

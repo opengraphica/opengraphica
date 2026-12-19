@@ -10,6 +10,8 @@ import sampleBrushColorFragmentShader from './shader/sample-brush-color.frag';
 
 import { ShaderMaterial } from 'three/src/materials/ShaderMaterial';
 
+import { isSrgbRenderTargetSupported } from '@/lib/feature-detection/srgb-render-target';
+
 export class MaterialCache {
 
     private brushCompositorMaterial: ShaderMaterial | null = null;
@@ -31,6 +33,7 @@ export class MaterialCache {
                     cBrushDrawMode: 0,
                     cLayerBlendingMode: 0,
                     cSelectionMaskEnabled: 0,
+                    cConvertSrcToLinearSrgb: isSrgbRenderTargetSupported() ? 1 : 0,
                 },
                 uniforms: {
                     srcMap: { value: undefined },
@@ -99,6 +102,7 @@ export class MaterialCache {
                 uniforms: {
                     map: { value: undefined },
                     tileOffsetAndSize: { value: undefined },
+                    convertSrgbToLinear: { value: undefined },
                 },
                 vertexShader: copyTileVertexShader,
                 fragmentShader: copyTileFragmentShader,
@@ -122,6 +126,9 @@ export class MaterialCache {
     public createSampleBrushColorMaterial() {
         if (!this.sampleBrushColorMaterial) {
             this.sampleBrushColorMaterial = new ShaderMaterial({
+                defines: {
+                    cConvertSrcToSrgb: isSrgbRenderTargetSupported() ? 0 : 1,
+                },
                 uniforms: {
                     sampleMap: { value: undefined },
                     previousColorMap: { value: undefined },

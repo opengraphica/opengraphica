@@ -22,18 +22,15 @@ float cbrt(float x) {
 #endif
 
 float srgbChannelToLinearSrgbChannel(float value) {
-    float calculatedValue = 0.0;
-    calculatedValue += step(value, 0.04045) * value / 12.92;
-    calculatedValue += step(0.04045, value) * pow((value + 0.055) / 1.055, 2.4);
-    return calculatedValue;
+    float low = value / 12.92;
+    float high = pow((value + 0.055) / 1.055, 2.4);
+    return mix(low, high, step(0.04045, value));
 }
 
 vec3 srgbToLinearSrgb(vec3 srgb) {
-    return vec3(
-        srgbChannelToLinearSrgbChannel(srgb.r),
-        srgbChannelToLinearSrgbChannel(srgb.g),
-        srgbChannelToLinearSrgbChannel(srgb.b)
-    );
+    vec3 low = srgb / 12.92;
+    vec3 high = pow((srgb + vec3(0.055)) / 1.055, vec3(2.4));
+    return mix(low, high, step(vec3(0.04045), srgb));
 }
 
 float linearSrgbChannelToSrgbChannel(float value) {
@@ -44,11 +41,14 @@ float linearSrgbChannelToSrgbChannel(float value) {
 }
 
 vec3 linearSrgbToSrgb(vec3 rgb) {
-    return vec3(
-        linearSrgbChannelToSrgbChannel(rgb.r),
-        linearSrgbChannelToSrgbChannel(rgb.g),
-        linearSrgbChannelToSrgbChannel(rgb.b)
-    );
+    vec3 low = rgb * 12.92;
+    vec3 high = pow(rgb, vec3(1.0 / 2.4)) * 1.055 - vec3(0.055);
+    return clamp(mix(low, high, step(vec3(0.0031308), rgb)), vec3(0.0), vec3(1.0));
+    // return vec3(
+    //     linearSrgbChannelToSrgbChannel(rgb.r),
+    //     linearSrgbChannelToSrgbChannel(rgb.g),
+    //     linearSrgbChannelToSrgbChannel(rgb.b)
+    // );
 }
 
 vec3 rgbToHsv(vec3 rgb) {

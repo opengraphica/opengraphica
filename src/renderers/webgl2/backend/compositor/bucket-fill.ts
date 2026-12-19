@@ -26,6 +26,7 @@ import copyTileFragmentShader from './shader/copy-tile.frag';
 
 import { markRenderDirty } from '..';
 
+import { isSrgbRenderTargetSupported } from '@/lib/feature-detection/srgb-render-target';
 import { limitMaxDimension } from '@/lib/math';
 
 import { WorkingFileLayerLockType } from '@/types';
@@ -117,6 +118,7 @@ export class BucketFill {
                 cLayerBlendingMode: LayerBlendingMode[this.blendingMode],
                 cSelectionMaskEnabled: selectionMaskTexture ? 1 : 0,
                 cAlphaLocked: this.alphaLocked ? 1 : 0,
+                cConvertSrcToLinearSrgb: isSrgbRenderTargetSupported() ? 1 : 0,
             },
             uniforms: {
                 dstMap: { value: texture },
@@ -143,7 +145,7 @@ export class BucketFill {
             format: RGBAFormat,
             internalFormat: this.texture.internalFormat,
             depthBuffer: false,
-            colorSpace: SRGBColorSpace,
+            colorSpace: isSrgbRenderTargetSupported() ? SRGBColorSpace : LinearSRGBColorSpace,
             stencilBuffer: false,
             generateMipmaps: false,
         });

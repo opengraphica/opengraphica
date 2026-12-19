@@ -99,6 +99,9 @@ float sampleCircleAlpha(vec2 center, float radius, float stepSize) {
             float inside = step(dist, radius);
 
             vec4 texel = texture(sampleMap, center + offset);
+            #if cConvertSrcToSrgb == 1
+                texel = srgbToLinearSrgb(texel);
+            #endif
             float weight = (1.0 - dist / radius) * texel.a * inside;
 
             sum += texel.a * weight;
@@ -119,6 +122,9 @@ vec4 sampleArc(vec2 center, float radius, float bearing) {
             vec2 sampleUv = center + offset;
 
             vec4 texel = texture(sampleMap, sampleUv);
+            #if cConvertSrcToSrgb == 1
+                texel = srgbToLinearSrgb(texel);
+            #endif
 
             float dirDot = dot(normalize(offset), vec2(cos(bearing), sin(bearing)));
             float weight = max(dirDot, 0.0) * texel.a;

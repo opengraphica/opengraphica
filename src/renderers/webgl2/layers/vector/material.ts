@@ -1,4 +1,4 @@
-import { FrontSide, BackSide } from 'three/src/constants';
+import { BackSide } from 'three/src/constants';
 import { ShaderMaterial } from 'three/src/materials/ShaderMaterial';
 import { Vector2 } from 'three/src/math/Vector2';
 import { Vector4 } from 'three/src/math/Vector4';
@@ -10,11 +10,6 @@ import rasterMaterialFragmentShaderMain from './shader/main.frag';
 import { createLayerShader } from '../base/material';
 
 import type { Webgl2RendererCanvasFilter } from '@/types';
-
-export enum ColorSpaceConversion {
-    'none' = 0,
-    'srgbToLinearSrgb' = 1,
-}
 
 export interface VectorMaterialUpdateParams {
     canvasFilters?: Array<Webgl2RendererCanvasFilter | null>;

@@ -1,4 +1,4 @@
-import { ClampToEdgeWrapping, RGBAFormat, LinearSRGBColorSpace, SRGBColorSpace, HalfFloatType, FloatType, UnsignedByteType, NearestFilter } from 'three/src/constants';
+import { ClampToEdgeWrapping, RGBAFormat, LinearSRGBColorSpace, SRGBColorSpace, HalfFloatType, FloatType, UnsignedByteType, NearestFilter, type ColorSpace } from 'three/src/constants';
 import { Box2 } from 'three/src/math/Box2';
 import { Matrix4 } from 'three/src/math/Matrix4';
 import { Mesh } from 'three/src/objects/Mesh';
@@ -20,6 +20,8 @@ import sharpenVertexShader from './shader/sharpen.vert';
 import sharpenFragmentShader from './shader/sharpen.frag';
 
 import { markRenderDirty, getWebgl2RendererBackend } from '..';
+
+import { isSrgbRenderTargetSupported } from '@/lib/feature-detection/srgb-render-target';
 
 import { RendererBrushStrokeDrawMode } from '@/types/renderer';
 import type { RenderTargetFactory, ReusableWebGLRenderTarget } from './render-target-factory';
@@ -169,6 +171,7 @@ export class BrushStroke {
         this.copyTileMaterial = this.materialCache.createCopyTileMaterial();
         this.copyTileMaterial.uniforms.map.value = texture;
         this.copyTileMaterial.uniforms.tileOffsetAndSize.value = new Vector4();
+        this.copyTileMaterial.uniforms.convertSrgbToLinear.value = false;
         this.copyTileMaterial.needsUpdate = true;
 
         this.sampleBrushColorMaterial = this.materialCache.createSampleBrushColorMaterial();
@@ -361,6 +364,7 @@ export class BrushStroke {
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.y = 0;
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.z = 1;
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.w = 1;
+            this.copyTileMaterial.uniforms.convertSrgbToLinear.value = false;
             this.copyTileMaterial.uniformsNeedUpdate = true;
             this.renderer.setViewport(0, 0, 1, 1);
             this.renderer.setRenderTarget(this.cloneRenderTarget);
@@ -616,6 +620,7 @@ export class BrushStroke {
                 this.copyTileMaterial.uniforms.tileOffsetAndSize.value.y = 0;
                 this.copyTileMaterial.uniforms.tileOffsetAndSize.value.z = 1;
                 this.copyTileMaterial.uniforms.tileOffsetAndSize.value.w = 1;
+                this.copyTileMaterial.uniforms.convertSrgbToLinear.value = false;
                 this.copyTileMaterial.uniformsNeedUpdate = true;
                 this.renderer.setRenderTarget(brushRenderTarget);
                 this.renderer.clearColor();
@@ -668,6 +673,7 @@ export class BrushStroke {
                 yi,
                 tileWidth,
                 tileHeight,
+                LinearSRGBColorSpace,
             );
 
             brushRenderTarget = this.createBrushTextureRenderTarget(
@@ -749,7 +755,9 @@ export class BrushStroke {
             this.mesh.material = this.copyTileMaterial;
 
             // Read the pixels from this tile on the old texture, already stored during the brush stroke.
-            const oldTextureTile = this.createDestinationTextureRenderTarget(xi, yi, tileWidth, tileHeight);
+            const oldTextureTile = this.createDestinationTextureRenderTarget(
+                xi, yi, tileWidth, tileHeight, this.texture.colorSpace,
+            );
             bufferReads.push(async () => {
                 const oldBuffer = new Uint8Array(tileWidth * tileHeight * 4);
                 try {
@@ -766,6 +774,7 @@ export class BrushStroke {
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.y = tileY / this.texture.image.height;
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.z = tileWidth / this.texture.image.width;
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.w = tileHeight / this.texture.image.height;
+            this.copyTileMaterial.uniforms.convertSrgbToLinear.value = false;
             this.copyTileMaterial.uniformsNeedUpdate = true;
 
             const outputRenderTarget = this.createOutputTileRenderTarget(xi, yi, tileWidth, tileHeight);
@@ -838,15 +847,8 @@ export class BrushStroke {
             width: tileWidth,
             height: tileHeight,
             type: this.texture.type,
-            // minFilter: NearestFilter,
-            // magFilter: NearestFilter,
-            // wrapS: ClampToEdgeWrapping,
-            // wrapT: ClampToEdgeWrapping,
-            // format: RGBAFormat,
             internalFormat: this.texture.internalFormat,
-            // depthBuffer: false,
             colorSpace: this.texture.colorSpace as never,
-            // stencilBuffer: false,
         });
         renderTarget.userData = {
             xi,
@@ -901,16 +903,8 @@ export class BrushStroke {
             width: tileWidth,
             height: tileHeight,
             type: this.isHalfFloat ? HalfFloatType : UnsignedByteType,
-            // minFilter: NearestFilter,
-            // magFilter: NearestFilter,
-            // wrapS: ClampToEdgeWrapping,
-            // wrapT: ClampToEdgeWrapping,
-            // format: RGBAFormat,
             internalFormat: this.isHalfFloat ? null : this.texture.internalFormat,
-            // depthBuffer: false,
             colorSpace: LinearSRGBColorSpace,
-            // stencilBuffer: false,
-            // generateMipmaps: false,
         });
         this.brushBlendRenderTargetStack.push(renderTarget);
         return renderTarget;
@@ -921,6 +915,7 @@ export class BrushStroke {
         yi: number,
         tileWidth: number,
         tileHeight: number,
+        colorSpace: string,
     ): WebGLRenderTarget {
         const tileIndex = yi * this.xTileCount + xi;
         let renderTarget = this.destinationTextureRenderTargets[tileIndex];
@@ -929,16 +924,8 @@ export class BrushStroke {
                 width: tileWidth,
                 height: tileHeight,
                 type: UnsignedByteType, // Required for readRenderTargetPixelsAsync read.
-                // minFilter: NearestFilter,
-                // magFilter: NearestFilter,
-                // wrapS: ClampToEdgeWrapping,
-                // wrapT: ClampToEdgeWrapping,
-                // format: RGBAFormat,
                 internalFormat: this.texture.internalFormat,
-                // depthBuffer: false,
-                colorSpace: SRGBColorSpace,
-                // stencilBuffer: false,
-                // generateMipmaps: false,
+                colorSpace: this.texture.colorSpace as ColorSpace,
             });
             this.destinationTextureRenderTargets[tileIndex] = renderTarget;
 
@@ -948,6 +935,7 @@ export class BrushStroke {
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.y = (yi * this.tileSize) / this.texture.image.height;
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.z = tileWidth / this.texture.image.width;
             this.copyTileMaterial.uniforms.tileOffsetAndSize.value.w = tileHeight / this.texture.image.height;
+            this.copyTileMaterial.uniforms.convertSrgbToLinear.value = colorSpace === SRGBColorSpace;
             this.copyTileMaterial.uniformsNeedUpdate = true;
 
             this.renderer.setViewport(0, 0, tileWidth, tileHeight);
@@ -972,16 +960,8 @@ export class BrushStroke {
                 width: tileWidth,
                 height: tileHeight,
                 type: this.isHalfFloat ? HalfFloatType : UnsignedByteType,
-                // minFilter: NearestFilter,
-                // magFilter: NearestFilter,
-                // wrapS: ClampToEdgeWrapping,
-                // wrapT: ClampToEdgeWrapping,
-                // format: RGBAFormat,
                 internalFormat: this.texture.internalFormat,
-                // depthBuffer: false,
                 colorSpace: LinearSRGBColorSpace,
-                // stencilBuffer: false,
-                // generateMipmaps: false,
             });
             this.brushStrokeRenderTargets[tileIndex] = renderTarget;
         }

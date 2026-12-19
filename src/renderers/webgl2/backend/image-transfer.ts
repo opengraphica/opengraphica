@@ -1,6 +1,8 @@
-import { LinearMipMapLinearFilter, NearestFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three/src/constants';
+import { LinearMipMapLinearFilter, NearestFilter, RGBAFormat, LinearSRGBColorSpace, SRGBColorSpace, UnsignedByteType } from 'three/src/constants';
 import { CanvasTexture } from 'three/src/textures/CanvasTexture';
 import { Texture } from 'three/src/textures/Texture';
+
+import { isSrgbRenderTargetSupported } from '@/lib/feature-detection/srgb-render-target';
 
 import { messageBus } from './message-bus';
 
@@ -11,7 +13,7 @@ export function createTexture(bitmap?: ImageBitmap) {
     texture.type = UnsignedByteType;
     texture.premultiplyAlpha = false;
     texture.generateMipmaps = true;
-    texture.colorSpace = SRGBColorSpace;
+    texture.colorSpace = isSrgbRenderTargetSupported() ? SRGBColorSpace : LinearSRGBColorSpace;
     texture.minFilter = LinearMipMapLinearFilter;
     texture.magFilter = NearestFilter; // Alpha channel in texture copies are corrupted if this isn't nearest. Anti-aliasing should happen in the shader.
     texture.userData = {
@@ -27,7 +29,7 @@ export function createCanvasTexture(canvas: HTMLCanvasElement | OffscreenCanvas)
     texture.type = UnsignedByteType;
     texture.premultiplyAlpha = false;
     texture.generateMipmaps = true;
-    texture.colorSpace = SRGBColorSpace;
+    texture.colorSpace = isSrgbRenderTargetSupported() ? SRGBColorSpace : LinearSRGBColorSpace;
     texture.minFilter = LinearMipMapLinearFilter;
     texture.magFilter = NearestFilter; // Alpha channel in texture copies are corrupted if this isn't nearest. Anti-aliasing should happen in the shader.
     texture.userData = {

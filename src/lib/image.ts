@@ -396,7 +396,11 @@ export function createEmptyCanvasWith2dContext(width: number, height: number): {
  * @param width The image width.
  * @param height The image height.
  */
-export function createCanvasFromArrayBuffer(pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>, width: number, height: number) {
+export function createCanvasFromArrayBuffer(
+    pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>,
+    width: number,
+    height: number,
+) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
