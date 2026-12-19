@@ -29,6 +29,7 @@ import workingFileStore, { getLayerById, getLayerGlobalTransform, getLayersByTyp
 
 import { appliedSelectionMask, activeSelectionMask } from '../store/selection-state';
 import {
+    colorPalette, fillColorPaletteIndex,
     textToolbarEmitter, isEditorTextareaFocused, editingTextLayerId, editingTextLayer,
     editingRenderTextPlacement, editingTextDocumentSelection,
     dragHandleHighlight, createNewTextLayerSize, toolbarTextMeta, toolbarTextDefaults,
@@ -36,8 +37,10 @@ import {
 } from '../store/text-state';
 
 import { runModule } from '@/modules';
+import { useRenderer } from '@/renderers';
 
 import { WorkingFileLayerLockType } from '@/types/working-file';
+import type { StylusPointerEvent } from '@opengraphica/capacitor-stylus';
 import type { UpdateTextLayerOptions, WorkingFileTextLayer, TextDocument, InsertTextLayerOptions, TextDocumentSpanMeta } from '@/types';
 import type { PointerTracker } from './base';
 import type { DecomposedMatrix } from '@/lib/dom-matrix';
@@ -1066,6 +1069,17 @@ export default class CanvasTextController extends BaseCanvasMovementController {
         } else {
             dragHandleHighlight.value = null;
         }
+    }
+
+    async onStylusButtonDown(e: StylusPointerEvent) {
+        super.onStylusButtonDown(e);
+        const devicePixelRatio = window.devicePixelRatio || 1;
+        const viewTransform = canvasStore.get('transform');
+        const viewTransformPoint = new DOMPoint(this.lastStylusButtonX * devicePixelRatio, this.lastStylusButtonY * devicePixelRatio)
+            .matrixTransform(viewTransform.inverse());
+        const color = await (await useRenderer())?.pickColor(-viewTransformPoint.x, -viewTransformPoint.y);
+        if (!color) return;
+        colorPalette.value[fillColorPaletteIndex.value] = color;
     }
 
     private async createNewTextLayerAtPosition(position: DOMPoint, isDynamic = false) {

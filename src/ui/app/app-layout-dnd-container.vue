@@ -115,6 +115,8 @@ import editorStore from '@/store/editor';
 import preferencesStore from '@/store/preferences';
 import { t } from '@/i18n';
 
+import type { StylusPointerEvent } from '@opengraphica/capacitor-stylus';
+
 defineOptions({
     name: 'AppLayoutDndContainer',
 });
@@ -217,9 +219,15 @@ onMounted(async () => {
 
     emit('dnd-ready', { mainElement: mainElement.value });
     appEmitter.emit('app.canvas.resetTransform');
+
+    if (window.Capacitor?.isNativePlatform()) {
+        const { Stylus } = await import('@opengraphica/capacitor-stylus');
+        Stylus.addListener('buttonDown', onStylusButtonDown);
+        Stylus.addListener('buttonUp', onStylusButtonUp);
+    }
 });
 
-onUnmounted(() => {
+onUnmounted( async () => {
     appEmitter.off('app.canvas.calculateDndArea', calculateDndArea);
     appEmitter.off('editor.history.startBlocking', showHistoryNotification);
     appEmitter.off('editor.history.step', stepHistoryNotification);
@@ -231,6 +239,11 @@ onUnmounted(() => {
     window.removeEventListener('pointerup', onPointerUpWindow);
     window.removeEventListener('pointermove', onPointerMoveWindow);
     document.removeEventListener('visibilitychange', onVisibilityChange);
+
+    if (window.Capacitor?.isNativePlatform()) {
+        const { Stylus } = await import('@opengraphica/capacitor-stylus');
+        Stylus.removeAllListeners();
+    }
 });
 
 function calculateDndArea() {
@@ -288,6 +301,17 @@ function onTouchEndWindow(e: TouchEvent) {
         for (const event of translateTouchEventToPointerEvents('pointerup', e)) {
             editorStore.get('toolCanvasController').onPointerUp(event);
         }
+    }
+}
+
+function onStylusButtonDown(e: StylusPointerEvent) {
+    if (isCanvasInteractable.value === true) {
+        editorStore.get('toolCanvasController').onStylusButtonDown(e);
+    }
+}
+function onStylusButtonUp(e: StylusPointerEvent) {
+    if (isCanvasInteractable.value === true) {
+        editorStore.get('toolCanvasController').onStylusButtonUp(e);
     }
 }
 

@@ -157,18 +157,27 @@
                 </og-button>
                 <og-popover
                     v-model:visible="fillShowColorPaletteSettings"
+                    ref="fillColorPaletteSettingsPopover"
                     placement="top" arrow :offset="16"
                     :reference="fillShowColorPaletteSettingsButton?.$el"
                 >
                     <div class="og-popover__content">
                         <el-form action="javascript:void(0)" label-position="top">
                             <el-form-item :label="t('toolbar.drawBrush.paletteCount')" class="!m-0 !p-0 !max-w-30">
-                                <el-input-number
-                                    v-model.lazy="colorPaletteCount"
-                                    size="small"
-                                    :min="1" :max="19" :step="1"
-                                    @keydown.enter="fillShowColorPaletteSettings = false"
-                                />
+                                <div class="flex gap-1">
+                                    <og-button small class="px-1" :aria-label="t('button.decrement')" @click="incrementColorPaletteCount(-1)">
+                                        <span class="bi bi-dash-square-fill" aria-hidden="true" />
+                                    </og-button>
+                                    <el-input-number
+                                        v-model.lazy="colorPaletteCount"
+                                        size="small"
+                                        :min="1" :max="19" :step="1"
+                                        @keydown.enter="fillShowColorPaletteSettings = false"
+                                    />
+                                    <og-button small class="px-1" :aria-label="t('button.increment')" @click="incrementColorPaletteCount(1)">
+                                        <span class="bi bi-plus-square-fill" aria-hidden="true" />
+                                    </og-button>
+                                </div>
                             </el-form-item>
                         </el-form>
                     </div>
@@ -204,18 +213,27 @@
                     </og-button>
                     <og-popover
                         v-model:visible="strokeShowColorPaletteSettings"
+                        ref="strokeColorPaletteSettingsPopover"
                         placement="top" arrow :offset="16"
                         :reference="strokeShowColorPaletteSettingsButton?.$el"
                     >
                         <div class="og-popover__content">
                             <el-form action="javascript:void(0)" label-position="top">
                                 <el-form-item :label="t('toolbar.drawBrush.paletteCount')" class="!m-0 !p-0 !max-w-30">
-                                    <el-input-number
-                                        v-model.lazy="colorPaletteCount"
-                                        size="small"
-                                        :min="1" :max="19" :step="1"
-                                        @keydown.enter="strokeShowColorPaletteSettings = false"
-                                    />
+                                    <div class="flex gap-1">
+                                        <og-button small class="px-1" :aria-label="t('button.decrement')" @click="incrementColorPaletteCount(-1)">
+                                            <span class="bi bi-dash-square-fill" aria-hidden="true" />
+                                        </og-button>
+                                        <el-input-number
+                                            v-model.lazy="colorPaletteCount"
+                                            size="small"
+                                            :min="1" :max="19" :step="1"
+                                            @keydown.enter="strokeShowColorPaletteSettings = false"
+                                        />
+                                        <og-button small class="px-1" :aria-label="t('button.increment')" @click="incrementColorPaletteCount(1)">
+                                            <span class="bi bi-plus-square-fill" aria-hidden="true" />
+                                        </og-button>
+                                    </div>
                                 </el-form-item>
                             </el-form>
                         </div>
@@ -347,6 +365,11 @@ interface ColorPaletteItem {
     color: RGBAColor;
 }
 
+const fillShowColorPaletteSettings = ref<boolean>(false);
+const fillColorPaletteSettingsPopover = ref<typeof OgPopover>();
+const strokeShowColorPaletteSettings = ref<boolean>(false);
+const strokeColorPaletteSettingsPopover = ref<typeof OgPopover>();
+
 const colorPaletteCount = computed<number>({
     get() {
         return colorPalette.value.length;
@@ -374,15 +397,31 @@ const colorPaletteCount = computed<number>({
                 });
             }
         }
+
+        if (fillShowColorPaletteSettings.value) {
+            fillColorPaletteSettingsPopover.value?.updatePlacement();
+        }
+        if (strokeShowColorPaletteSettings.value) {
+            strokeColorPaletteSettingsPopover.value?.updatePlacement();
+        }
     }
 });
+
+function incrementColorPaletteCount(count: number) {
+    colorPaletteCount.value = Math.min(19, Math.max(1, colorPaletteCount.value + count));
+    if (fillShowColorPaletteSettings.value) {
+        fillColorPaletteSettingsPopover.value?.updatePlacement();
+    }
+    if (strokeShowColorPaletteSettings.value) {
+        strokeColorPaletteSettingsPopover.value?.updatePlacement();
+    }
+}
 
 /*----------*\
 | Fill Color |
 \*----------*/
 
 const fillShowColorPaletteSettingsButton = ref<typeof OgButton>();
-const fillShowColorPaletteSettings = ref<boolean>(false);
 
 const fillColorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return colorPalette.value.map((color) => {
@@ -459,7 +498,6 @@ function onEditFillPaletteSettings() {
 \*------------*/
 
 const strokeShowColorPaletteSettingsButton = ref<typeof OgButton>();
-const strokeShowColorPaletteSettings = ref<boolean>(false);
 
 const strokeColorPaletteItems = computed<ColorPaletteItem[]>(() => {
     return colorPalette.value.map((color) => {

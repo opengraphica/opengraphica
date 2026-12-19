@@ -323,7 +323,7 @@ export function isfileFormatSupported(extensionOrMimeType: string) {
 export async function promptClipboardWritePermission(): Promise<boolean> {
     try {
         // The clipboard-write permission is granted automatically to pages
-        // when they are the active tab. So it's not required, but it's more safe.
+        // when they are the active tab. So it's not required, but it's safer.
         const { state } = await navigator.permissions.query({ name: 'clipboard-write' } as any);
         return state === 'granted';
     }

@@ -227,18 +227,27 @@
                 </og-button>
                 <og-popover
                     v-model:visible="showFillColorPaletteSettings"
+                    ref="fillColorPaletteSettingsPopover"
                     placement="top" arrow :offset="16"
                     :reference="showFillColorPaletteSettingsButton?.$el"
                 >
                     <div class="og-popover__content">
                         <el-form action="javascript:void(0)" label-position="top">
                             <el-form-item :label="t('toolbar.text.paletteCount')" class="!m-0 !p-0 !max-w-30">
-                                <el-input-number
-                                    v-model.lazy="colorPaletteCount"
-                                    size="small"
-                                    :min="1" :max="19" :step="1"
-                                    @keydown.enter="showFillColorPaletteSettings = false"
-                                />
+                                <div class="flex gap-1">
+                                    <og-button small class="px-1" :aria-label="t('button.decrement')" @click="incrementColorPaletteCount(-1)">
+                                        <span class="bi bi-dash-square-fill" aria-hidden="true" />
+                                    </og-button>
+                                    <el-input-number
+                                        v-model.lazy="colorPaletteCount"
+                                        size="small"
+                                        :min="1" :max="19" :step="1"
+                                        @keydown.enter="showFillColorPaletteSettings = false"
+                                    />
+                                    <og-button small class="px-1" :aria-label="t('button.increment')" @click="incrementColorPaletteCount(1)">
+                                        <span class="bi bi-plus-square-fill" aria-hidden="true" />
+                                    </og-button>
+                                </div>
                             </el-form-item>
                         </el-form>
                     </div>
@@ -277,18 +286,27 @@
                     </og-button>
                     <og-popover
                         v-model:visible="showStrokeColorPaletteSettings"
+                        ref="strokeColorPaletteSettingsPopover"
                         placement="top" arrow :offset="16"
                         :reference="showStrokeColorPaletteSettingsButton?.$el"
                     >
                         <div class="og-popover__content">
                             <el-form action="javascript:void(0)" label-position="top">
                                 <el-form-item :label="t('toolbar.text.paletteCount')" class="!m-0 !p-0 !max-w-30">
-                                    <el-input-number
-                                        v-model.lazy="colorPaletteCount"
-                                        size="small"
-                                        :min="1" :max="19" :step="1"
-                                        @keydown.enter="showStrokeColorPaletteSettings = false"
-                                    />
+                                    <div class="flex gap-1">
+                                        <og-button small class="px-1" :aria-label="t('button.decrement')" @click="incrementColorPaletteCount(-1)">
+                                            <span class="bi bi-dash-square-fill" aria-hidden="true" />
+                                        </og-button>
+                                        <el-input-number
+                                            v-model.lazy="colorPaletteCount"
+                                            size="small"
+                                            :min="1" :max="19" :step="1"
+                                            @keydown.enter="showStrokeColorPaletteSettings = false"
+                                        />
+                                        <og-button small class="px-1" :aria-label="t('button.increment')" @click="incrementColorPaletteCount(1)">
+                                            <span class="bi bi-plus-square-fill" aria-hidden="true" />
+                                        </og-button>
+                                    </div>
                                 </el-form-item>
                             </el-form>
                         </div>
@@ -338,7 +356,6 @@ import { useI18n } from '@/i18n';
 import ElButton, { ElButtonGroup } from 'element-plus/lib/components/button/index';
 import ElForm, { ElFormItem } from 'element-plus/lib/components/form/index';
 import ElHorizontalScrollbarArrows from '@/ui/el/el-horizontal-scrollbar-arrows.vue';
-import ElInputColor from '@/ui/el/el-input-color.vue';
 import ElInputGroup from '@/ui/el/el-input-group.vue';
 import ElInputNumber from '@/ui/el/el-input-number.vue';
 import ElPopover from '@/ui/el/el-popover.vue';
@@ -752,6 +769,9 @@ interface ColorPaletteItem {
     color: RGBAColor;
 }
 
+const fillColorPaletteSettingsPopover = ref<typeof OgPopover>();
+const strokeColorPaletteSettingsPopover = ref<typeof OgPopover>();
+
 const colorPaletteCount = computed<number>({
     get() {
         return colorPalette.value.length;
@@ -779,6 +799,13 @@ const colorPaletteCount = computed<number>({
                 });
             }
         }
+
+        if (showFillColorPaletteSettings.value) {
+            fillColorPaletteSettingsPopover.value?.updatePlacement();
+        }
+        if (showStrokeColorPaletteSettings.value) {
+            strokeColorPaletteSettingsPopover.value?.updatePlacement();
+        }
     }
 });
 
@@ -790,6 +817,16 @@ const colorPaletteItems = computed<ColorPaletteItem[]>(() => {
         }
     });
 });
+
+function incrementColorPaletteCount(count: number) {
+    colorPaletteCount.value = Math.min(19, Math.max(1, colorPaletteCount.value + count));
+    if (showFillColorPaletteSettings.value) {
+        fillColorPaletteSettingsPopover.value?.updatePlacement();
+    }
+    if (showStrokeColorPaletteSettings.value) {
+        strokeColorPaletteSettingsPopover.value?.updatePlacement();
+    }
+}
 
 /*------------------*\
 |                    |

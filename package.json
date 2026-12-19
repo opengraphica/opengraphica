@@ -53,6 +53,7 @@
         "@capgo/capacitor-updater": "9.0.6",
         "@floating-ui/vue": "1.1.6",
         "@opengraphica/capacitor-media-scanner": "0.0.1",
+        "@opengraphica/capacitor-stylus": "0.0.1",
         "@opengraphica/opentype.js": "2.0.1",
         "bidi-js": "1.0.3",
         "bootstrap-icons": "1.13.2",

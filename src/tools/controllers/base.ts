@@ -6,6 +6,8 @@ import appEmitter from '@/lib/emitter';
 import { isInput } from '@/lib/events';
 import { pointDistance2d } from '@/lib/math';
 
+import type { StylusPointerEvent } from '@opengraphica/capacitor-stylus';
+
 const devicePixelRatio = window.devicePixelRatio || 1;
 
 export interface PointerTracker {
@@ -43,6 +45,9 @@ export default class BaseCanvasController {
     protected touches: PointerTracker[] = []; // Populated at onMultiTouchDown(), once the multi-touch tap timeout extinquishes.
     protected multiTouchDownCount: number = 0;
     protected multiTouchDownTouches: PointerTracker[] = [];
+
+    protected lastStylusButtonX: number = 0;
+    protected lastStylusButtonY: number = 0;
 
     private multiTouchDownTimeoutHandle: number | undefined;
     private multiTouchTapTimeoutHandle: number | undefined;
@@ -229,6 +234,16 @@ export default class BaseCanvasController {
             canvasStore.set('preventPostProcess', false);
             historyStore.set('userInputBusy', false);
         }
+    }
+
+    onStylusButtonDown(e: StylusPointerEvent) {
+        this.lastStylusButtonX = -canvasStore.state.viewportCanvasOffsetLeft + e.x / devicePixelRatio;
+        this.lastStylusButtonY = -canvasStore.state.viewportCanvasOffsetTop + e.y / devicePixelRatio;
+    }
+
+    onStylusButtonUp(e: StylusPointerEvent) {
+        this.lastStylusButtonX = -canvasStore.state.viewportCanvasOffsetLeft + e.x / devicePixelRatio;
+        this.lastStylusButtonY = -canvasStore.state.viewportCanvasOffsetTop + e.y / devicePixelRatio;
     }
 
     onWheel(e: WheelEvent): void {

@@ -28,6 +28,7 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 import { UpdateVectorLayerAttributesAction } from '@/actions/update-vector-layer-attributes';
 
 import { WorkingFileLayerLockType } from '@/types/working-file';
+import type { StylusPointerEvent } from '@opengraphica/capacitor-stylus';
 import type {
     InsertRasterLayerOptions, UpdateRasterLayerOptions,
     RendererFrontend,
@@ -358,6 +359,17 @@ export default class CanvasDrawBucketFillController extends BaseCanvasMovementCo
         } catch (error) {
             await historyStore.dispatch('unreserve', { token: updateLayerReserveToken });
         }
+    }
+
+    async onStylusButtonDown(e: StylusPointerEvent) {
+        super.onStylusButtonDown(e);
+        const devicePixelRatio = window.devicePixelRatio || 1;
+        const viewTransform = canvasStore.get('transform');
+        const viewTransformPoint = new DOMPoint(this.lastStylusButtonX * devicePixelRatio, this.lastStylusButtonY * devicePixelRatio)
+            .matrixTransform(viewTransform.inverse());
+        const color = await this.renderer?.pickColor(-viewTransformPoint.x, -viewTransformPoint.y);
+        if (!color) return;
+        colorPalette.value[colorPaletteIndex.value] = color;
     }
 
     private async onDelete() {

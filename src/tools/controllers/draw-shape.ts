@@ -6,6 +6,7 @@ import {
     cursorHoverPosition, previewInvisibleStrokeStart,
     drawShapeToolbarEmitter, pixelSnap, isExtendingPaths,
     fillColor, strokeColor, strokeWidth, selectedShapeType,
+    colorPalette, fillColorPaletteIndex,
     editControlPoints, editControlPointsDirty, hoveringEditControlPointIndices,
     selectedEditControlPointIndices, selectedEditControlAttachPointIndices,
     selectedShapes, getSelectedLayerShapeMap,
@@ -53,13 +54,14 @@ import { UpdateVectorLayerAttributesAction } from '@/actions/update-vector-layer
 
 import { useRenderer } from '@/renderers';
 
+import { StylusPointerEvent } from '@opengraphica/capacitor-stylus';
 import { WorkingFileLayerLockType } from '@/types/working-file';
-import {
-    type RendererFrontend, type RGBAColor,
-    type WorkingFileVectorLayer,
-    type InsertVectorLayerOptions, type UpdateVectorLayerOptions,
-    type VectorPathCommand,
-    VectorPathCommandType
+import { VectorPathCommandType } from '@/types/vector';
+import type {
+    RendererFrontend, RGBAColor,
+    WorkingFileVectorLayer,
+    InsertVectorLayerOptions, UpdateVectorLayerOptions,
+    VectorPathCommand
 } from '@/types';
 
 const EPSILON = 1e-6;
@@ -2673,6 +2675,17 @@ export default class CanvasDrawShapetController extends BaseCanvasMovementContro
             selectedEditControlAttachPointIndices.value = [];
             isExtendingPaths.value = false;
         }
+    }
+
+    async onStylusButtonDown(e: StylusPointerEvent) {
+        super.onStylusButtonDown(e);
+        const devicePixelRatio = window.devicePixelRatio || 1;
+        const viewTransform = canvasStore.get('transform');
+        const viewTransformPoint = new DOMPoint(this.lastStylusButtonX * devicePixelRatio, this.lastStylusButtonY * devicePixelRatio)
+            .matrixTransform(viewTransform.inverse());
+        const color = await this.renderer?.pickColor(-viewTransformPoint.x, -viewTransformPoint.y);
+        if (!color) return;
+        colorPalette.value[fillColorPaletteIndex.value] = color;
     }
 
     private async onDelete(shapesOnly?: boolean) {

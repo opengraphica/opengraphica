@@ -26,6 +26,7 @@ import {
     brushPressureMinSize, brushPressureTaper, brushConcentration, brushPressureMinConcentration,
     brushColorBlendingStrength, brushPressureMinColorBlendingStrength,
     brushColorBlendingPersistence, brushHardness, isPreviewingSize,
+    colorPalette, colorPaletteIndex,
     applyPixelSnapping
 } from '../store/draw-brush-state';
 
@@ -40,12 +41,12 @@ import { UpdateLayerAction } from '@/actions/update-layer';
 import { useRenderer, transferRendererTilesToRasterLayerUpdates } from '@/renderers';
 
 import { WorkingFileLayerLockType } from '@/types/working-file';
+import type { StylusPointerEvent } from '@opengraphica/capacitor-stylus';
 import type {
     InsertRasterLayerOptions, RendererFrontend, RendererTextureTile,
     UpdateRasterLayerOptions, WorkingFileAnyLayer,
     WorkingFileRasterLayer
 } from '@/types';
-
 
 const devicePixelRatio = window.devicePixelRatio || 1;
 
@@ -372,7 +373,7 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                 brushPressureMinSize.value + (1 - brushPressureMinSize.value) * Math.pow(pressure, brushPressureTaper.value)
             );
             const density = this.calculateDensity(pressure, size);
-            const colorBlendingStrength = brushPressureMinColorBlendingStrength.value + (brushColorBlendingStrength.value - brushPressureMinColorBlendingStrength.value) * (1 - pressure);
+            const colorBlendingStrength = brushPressureMinColorBlendingStrength.value + (brushColorBlendingStrength.value - brushPressureMinColorBlendingStrength.value) * pressure;
             const concentration = brushPressureMinConcentration.value + (brushConcentration.value - brushPressureMinConcentration.value) * pressure;
             this.drawingBrushStroke = new BrushStroke(
                 brushSmoothing.value,
@@ -644,6 +645,17 @@ export default class CanvasDrawBrushController extends BaseCanvasMovementControl
                 await historyStore.dispatch('unreserve', { token: updateLayerReserveToken });
             }
         }
+    }
+
+    async onStylusButtonDown(e: StylusPointerEvent) {
+        super.onStylusButtonDown(e);
+        const devicePixelRatio = window.devicePixelRatio || 1;
+        const viewTransform = canvasStore.get('transform');
+        const viewTransformPoint = new DOMPoint(this.lastStylusButtonX * devicePixelRatio, this.lastStylusButtonY * devicePixelRatio)
+            .matrixTransform(viewTransform.inverse());
+        const color = await this.renderer?.pickColor(-viewTransformPoint.x, -viewTransformPoint.y);
+        if (!color) return;
+        colorPalette.value[colorPaletteIndex.value] = color;
     }
 
     private async onDelete() {

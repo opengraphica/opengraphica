@@ -15,12 +15,12 @@ interface CanvasState {
     cursorY: number;
     decomposedTransform: DecomposedMatrix;
     dirty: boolean;
-    dndAreaLeft: number; // devicePixelRatio IS applied.
-    dndAreaTop: number; // devicePixelRatio IS applied.
-    dndAreaWidth: number; // devicePixelRatio IS applied.
-    dndAreaHeight: number; // devicePixelRatio IS applied.
-    dndAreaOffsetLeft: number; // devicePixelRatio IS applied.
-    dndAreaOffsetTop: number; // devicePixelRatio IS applied.
+    dndAreaLeft: number; // devicePixelRatio IS applied. [actual pixels]
+    dndAreaTop: number; // devicePixelRatio IS applied. [actual pixels]
+    dndAreaWidth: number; // devicePixelRatio IS applied. [actual pixels]
+    dndAreaHeight: number; // devicePixelRatio IS applied. [actual pixels]
+    dndAreaOffsetLeft: number; // devicePixelRatio IS applied. [actual pixels]
+    dndAreaOffsetTop: number; // devicePixelRatio IS applied. [actual pixels]
     drawing: boolean;
     isBufferInUse: boolean;
     isDisplayingNonRasterLayer: boolean;
@@ -33,10 +33,10 @@ interface CanvasState {
     transform: DOMMatrix;
     transformResetOptions: undefined | true | CanvasViewResetOptions;
     viewDirty: boolean;
-    viewHeight: number; // Maps to screen height; devicePixelRatio IS applied.
-    viewportCanvasOffsetLeft: number; // Offset of the image canvas from the left of the browser window.
-    viewportCanvasOffsetTop: number; // Offset of the image canvas from the top of the browser window.
-    viewWidth: number; // Maps to screen width; devicePixelRatio IS applied.
+    viewHeight: number; // Maps to screen height; devicePixelRatio IS applied. [actual pixels]
+    viewportCanvasOffsetLeft: number; // Offset of the image canvas from the left of the browser window. [virtual pixels]
+    viewportCanvasOffsetTop: number; // Offset of the image canvas from the top of the browser window. [virtual pixels]
+    viewWidth: number; // Maps to screen width; devicePixelRatio IS applied. [actual pixels]
     workingImageBorderColor: string;
 }
 

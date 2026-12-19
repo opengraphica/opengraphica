@@ -30,5 +30,8 @@ project(':capgo-capacitor-updater').projectDir = new File('../node_modules/@capg
 include ':opengraphica-capacitor-media-scanner'
 project(':opengraphica-capacitor-media-scanner').projectDir = new File('../node_modules/@opengraphica/capacitor-media-scanner/android')
 
+include ':opengraphica-capacitor-stylus'
+project(':opengraphica-capacitor-stylus').projectDir = new File('../node_modules/@opengraphica/capacitor-stylus/android')
+
 include ':capacitor-blob-writer'
 project(':capacitor-blob-writer').projectDir = new File('../node_modules/capacitor-blob-writer/android')

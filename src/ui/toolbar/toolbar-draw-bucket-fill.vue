@@ -70,18 +70,27 @@
                 </og-button>
                 <og-popover
                     v-model:visible="showColorPaletteSettings"
+                    ref="colorPaletteSettingsPopover"
                     placement="top" arrow :offset="16"
                     :reference="showColorPaletteSettingsButton?.$el"
                 >
                     <div class="og-popover__content">
                         <el-form action="javascript:void(0)" label-position="top">
                             <el-form-item :label="t('toolbar.drawBucketFill.paletteCount')" class="!m-0 !p-0 !max-w-30">
-                                <el-input-number
-                                    v-model.lazy="colorPaletteCount"
-                                    size="small"
-                                    :min="1" :max="19" :step="1"
-                                    @keydown.enter="showColorPaletteSettings = false"
-                                />
+                                <div class="flex gap-1">
+                                    <og-button small class="px-1" :aria-label="t('button.decrement')" @click="incrementColorPaletteCount(-1)">
+                                        <span class="bi bi-dash-square-fill" aria-hidden="true" />
+                                    </og-button>
+                                    <el-input-number
+                                        v-model.lazy="colorPaletteCount"
+                                        size="small"
+                                        :min="1" :max="19" :step="1"
+                                        @keydown.enter="showColorPaletteSettings = false"
+                                    />
+                                    <og-button small class="px-1" :aria-label="t('button.increment')" @click="incrementColorPaletteCount(1)">
+                                        <span class="bi bi-plus-square-fill" aria-hidden="true" />
+                                    </og-button>
+                                </div>
                             </el-form-item>
                         </el-form>
                     </div>
@@ -203,6 +212,7 @@ interface ColorPaletteItem {
 
 const showColorPaletteSettingsButton = ref<typeof OgButton>();
 const showColorPaletteSettings = ref<boolean>(false);
+const colorPaletteSettingsPopover = ref<typeof OgPopover>();
 
 const colorPaletteCount = computed<number>({
     get() {
@@ -228,6 +238,10 @@ const colorPaletteCount = computed<number>({
                 });
             }
         }
+
+        if (showColorPaletteSettings.value) {
+            colorPaletteSettingsPopover.value?.updatePlacement();
+        }
     }
 });
 
@@ -239,6 +253,11 @@ const colorPaletteItems = computed<ColorPaletteItem[]>(() => {
         }
     });
 });
+
+function incrementColorPaletteCount(count: number) {
+    colorPaletteCount.value = Math.min(19, Math.max(1, colorPaletteCount.value + count));
+    colorPaletteSettingsPopover.value?.updatePlacement();
+}
 
 function onClickColorPalette(e: MouseEvent, index: number) {
     if (index === colorPaletteIndex.value) {

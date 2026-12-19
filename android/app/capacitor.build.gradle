@@ -17,6 +17,7 @@ dependencies {
     implementation project(':capgo-capacitor-share-target')
     implementation project(':capgo-capacitor-updater')
     implementation project(':opengraphica-capacitor-media-scanner')
+    implementation project(':opengraphica-capacitor-stylus')
     implementation project(':capacitor-blob-writer')
 
 }
