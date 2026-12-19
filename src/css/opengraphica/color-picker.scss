@@ -92,12 +92,26 @@
             }
         }
         &.og-color-picker-preview__input-lightness .el-input__wrapper::before {
+            background: linear-gradient(90deg, #000000 0%, #FFFFFF 100%);
             background: linear-gradient(90deg in oklab, #000000 0%, #FFFFFF 100%);
         }
         &.og-color-picker-preview__input-chroma .el-input__wrapper::before {
+            background: linear-gradient(90deg, var(--zero-chroma, #000000) 0%, var(--full-chroma, #FF0000) 100%);
             background: linear-gradient(90deg in oklab, var(--zero-chroma, #000000) 0%, var(--full-chroma, #FF0000) 100%);
         }
         &.og-color-picker-preview__input-hue .el-input__wrapper::before {
+            background: linear-gradient(
+                90deg,
+                #F48099,
+                #F6722C,
+                #CA9600,
+                #69B632,
+                #00C1A3,
+                #00B3F3,
+                #7494FF,
+                #C877EA,
+                #F48099
+            );
             background: linear-gradient(
                 90deg in oklab,
                 oklch(70% 0.18 0deg),

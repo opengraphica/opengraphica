@@ -40,7 +40,10 @@ export class GroupLayerWatcher implements RendererLayerWatcher<WorkingFileGroupL
             this.meshController?.updateBlendingMode(blendingMode);
         }, { immediate: true });
         this.stopWatchFilters = watch([filters], async ([filters]) => {
-            this.meshController?.updateFilters(toRaw(filters));
+            await this.meshController?.updateFilters(toRaw(filters));
+            setTimeout(() => {
+                this.rendererBackend.queueCreateLayerPasses();
+            }, 0);
         }, { deep: true, immediate: true });
         this.stopWatchName = watch([name], ([name]) => {
             this.meshController?.updateName(name);

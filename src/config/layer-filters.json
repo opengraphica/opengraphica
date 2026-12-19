@@ -138,11 +138,6 @@
         "isSafeForGroupLayer": true
     },
 
-    "dropShadow": {
-        "name": "layerFilter.dropShadow.name",
-        "group": "lightShadow",
-        "isSafeForGroupLayer": false
-    },
     "highlightBloom": {
         "name": "layerFilter.highlightBloom.name",
         "group": "lightShadow",

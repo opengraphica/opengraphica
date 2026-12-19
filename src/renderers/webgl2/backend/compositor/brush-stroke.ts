@@ -394,8 +394,8 @@ export class BrushStroke {
         // this.renderer.setRenderTarget(null);
         // this.renderer.setViewport(this.originalViewport);
 
-        // this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value.y = Math.max(0.001, (1.0 - this.brushColorBlendingPersistence) * 0.01);
-        // this.sampleBrushColorMaterial.uniformsNeedUpdate = true;
+        this.sampleBrushColorMaterial.uniforms.brushBlendingPersistenceBearingConcentration.value.y = Math.max(0.001, (1.0 - this.brushColorBlendingPersistence) * 0.01);
+        this.sampleBrushColorMaterial.uniformsNeedUpdate = true;
     }
 
     move(

@@ -576,6 +576,7 @@ async function onLayerSettingsSelect(action: string) {
         editorStore.dispatch('setActiveTool', { group: 'layer', tool: 'opacity' });
     } else if (action === 'effect') {
         runModule('layer', 'layerEffectBrowser', { layerId: layer.id });
+        emit('close');
     } else if (action === 'rasterize') {
         historyStore.dispatch('runAction', {
             action: new RasterizeLayerAction(layer.id)

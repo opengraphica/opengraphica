@@ -9056,12 +9056,16 @@ body.og-full-page .opengraphica {
   background: #0050BA;
 }
 .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-lightness .el-input__wrapper::before {
+  background: linear-gradient(90deg, #000000 0%, #FFFFFF 100%);
   background: linear-gradient(90deg in oklab, #000000 0%, #FFFFFF 100%);
 }
 .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-chroma .el-input__wrapper::before {
+  background: linear-gradient(90deg, #000000 0%, #FF0000 100%);
+  background: linear-gradient(90deg, var(--zero-chroma, #000000) 0%, var(--full-chroma, #FF0000) 100%);
   background: linear-gradient(90deg in oklab, var(--zero-chroma, #000000) 0%, var(--full-chroma, #FF0000) 100%);
 }
 .opengraphica .og-color-picker-preview .el-input.og-color-picker-preview__input-hue .el-input__wrapper::before {
+  background: linear-gradient(90deg, #F48099, #F6722C, #CA9600, #69B632, #00C1A3, #00B3F3, #7494FF, #C877EA, #F48099);
   background: linear-gradient(90deg in oklab, oklch(70% 0.18 0deg), oklch(70% 0.18 45deg), oklch(70% 0.18 90deg), oklch(70% 0.18 135deg), oklch(70% 0.18 180deg), oklch(70% 0.18 225deg), oklch(70% 0.18 270deg), oklch(70% 0.18 315deg), oklch(70% 0.18 360deg));
 }
 .opengraphica .og-color-picker-gradient {

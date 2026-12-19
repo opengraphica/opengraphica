@@ -145,7 +145,7 @@ srcColor.rgb = srgbToLinearSrgb(srcColor.rgb);
 #if cConvertSrcToLinearSrgb == 0
     dstColor.rgb = srgbToLinearSrgb(dstColor.rgb);
 #endif
-    srcAlpha *= brushAlphaConcentrationExtra.y;
+    srcAlpha = mix(srcAlpha, min(srcAlpha, dstColor.a), 1.0 - brushAlphaConcentrationExtra.y);
     float alpha = srcAlpha + dstColor.a * (1.0 - srcAlpha);
 
     vec3 premultipliedRgb = srcColor.rgb * srcAlpha + dstColor.rgb * dstColor.a * (1.0 - srcAlpha);

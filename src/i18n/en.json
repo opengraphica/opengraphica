@@ -1304,7 +1304,7 @@
             "search": "Search",
             "enableGoogleFonts": {
                 "title": "Google Fonts Search",
-                "body": "Google Fonts may be used to search and download free font files. This requires persistent internet access. If you don't wish to use this feature, you can still use the \"Select files...\" button to browse for font files.",
+                "body": "Google Fonts can be used to search and download free font files. This requires persistent internet access. If you don't wish to use this feature, you can still use the \"Select files...\" button to browse for font files.",
                 "button": "Enable Google Fonts"
             },
             "searchPlaceholder": "Search Google Fonts...",

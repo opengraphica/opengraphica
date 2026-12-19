@@ -57,10 +57,13 @@ function handleTapEvent(el: any, binding: DirectiveBinding<any>) {
     let pointerDownTimeoutHandle: number | undefined;
     let mouseClickAfterUpTimeoutHandle: number | undefined;
     let pointerDownType: string = '';
+    let pointerDownTimestamp: number = 0;
     let isPointerDownValid: boolean = false;
     let isMouseClickAfterUpValid: boolean = false;
     function onMouseDown(e: MouseEvent) {
+        if (window.performance.now() - pointerDownTimestamp < multiTouchTapTimeout.value) return;
         pointerDownType = 'mouse';
+        pointerDownTimestamp = window.performance.now();
     }
     function onMouseUp(e: MouseEvent) {
         isMouseClickAfterUpValid = true;
@@ -74,8 +77,10 @@ function handleTapEvent(el: any, binding: DirectiveBinding<any>) {
         }
     }
     function onPointerDown(e: PointerEvent) {
+        if (window.performance.now() - pointerDownTimestamp < multiTouchTapTimeout.value) return;
         if (e.pointerType === 'pen' && e.isPrimary) {
             pointerDownType = 'pen';
+            pointerDownTimestamp = window.performance.now();
             isPointerDownValid = true;
             clearTimeout(pointerDownTimeoutHandle);
             pointerDownTimeoutHandle = window.setTimeout(() => {
@@ -89,10 +94,12 @@ function handleTapEvent(el: any, binding: DirectiveBinding<any>) {
         }
     }
     function onTouchStart(e: TouchEvent) {
+        if (window.performance.now() - pointerDownTimestamp < multiTouchTapTimeout.value) return;
         for (let i = 0; i < e.changedTouches.length; i++) {
             const touch = e.changedTouches[i];
             if ((e.touches[0] && e.touches[0].identifier === touch.identifier) || e.touches.length === 0) {
                 pointerDownType = 'touch';
+                pointerDownTimestamp = window.performance.now();
                 isPointerDownValid = true;
                 clearTimeout(pointerDownTimeoutHandle);
                 pointerDownTimeoutHandle = window.setTimeout(() => {
