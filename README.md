@@ -6,7 +6,7 @@
 
 OpenGraphica is a raster and vector image editing program that runs in your web browser. It is free to use and open source under the MIT license, and works as an alternative to Photoshop for most common photo editing tasks.
 
-**[Website](https://opengraphica.com) · [YouTube Tutorials](https://www.youtube.com/@OpenGraphica) · [Wiki](https://github.com/opengraphica/opengraphica/wiki) · [Relases](https://github.com/opengraphica/opengraphica/releases)**
+**[Website](https://opengraphica.com) · [YouTube Tutorials](https://www.youtube.com/@OpenGraphica) · [Wiki](https://github.com/opengraphica/opengraphica/wiki) · [Releases](https://github.com/opengraphica/opengraphica/releases)**
 
 Use OpenGraphica at https://opengraphica.com/
 
