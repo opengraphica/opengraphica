@@ -168,6 +168,12 @@
                                                         </el-link>
                                                     </div>
                                                     <div class="el-form-item el-form-item--menu-item">
+                                                        <el-link href="https://www.youtube.com/@OpenGraphica" type="primary" target="_blank">
+                                                            <span>{{ t('dock.settings.prefs.help.youtubeTutorials') }}</span>
+                                                            <i class="bi bi-box-arrow-up-right ml-2"></i>
+                                                        </el-link>
+                                                    </div>
+                                                    <div class="el-form-item el-form-item--menu-item">
                                                         <el-link href="javascript:void(0)" type="primary" @click="onClickShowDesignSystem()">
                                                             <span>{{ t('dock.settings.prefs.help.designSystem') }}</span>
                                                             <i class="bi bi-box-arrow-up-right ml-2"></i>

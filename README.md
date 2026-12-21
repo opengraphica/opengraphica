@@ -1,12 +1,22 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/opengraphica/opengraphica/main/src/assets/favicon/android-chrome-192x192.png"  alt="OpenGraphica" width="128">
+
 # OpenGraphica
 
 OpenGraphica is a raster and vector image editing program that runs in your web browser. It is free to use and open source under the MIT license, and works as an alternative to Photoshop for most common photo editing tasks.
 
+**[Website](https://opengraphica.com) · [YouTube Tutorials](https://www.youtube.com/@OpenGraphica) · [Wiki](https://github.com/opengraphica/opengraphica/wiki) · [Relases](https://github.com/opengraphica/opengraphica/releases)**
+
 Use OpenGraphica at https://opengraphica.com/
+
+</div>
 
 ## User Guide
 
 Visit the [Wiki page on github](https://github.com/opengraphica/opengraphica/wiki) for all sorts of information from how to use the application, to deployment and development.
+
+There are also [video tutorials on YouTube](https://www.youtube.com/@OpenGraphica) if you prefer to learn through demonstration.
 
 ## Deployment
 
