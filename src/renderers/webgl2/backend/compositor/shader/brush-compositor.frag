@@ -141,24 +141,23 @@ void main() {
     );
 #else
 
-srcColor.rgb = srgbToLinearSrgb(srcColor.rgb);
+    srcColor.rgb = srgbToLinearSrgb(srcColor.rgb);
 #if cConvertSrcToLinearSrgb == 0
     dstColor.rgb = srgbToLinearSrgb(dstColor.rgb);
 #endif
-    srcAlpha = mix(srcAlpha, min(srcAlpha, dstColor.a), 1.0 - brushAlphaConcentrationExtra.y);
+    vec3 preserveAlphaRgb = mix(dstColor.rgb, srcColor.rgb, srcAlpha);
     float alpha = srcAlpha + dstColor.a * (1.0 - srcAlpha);
 
     vec3 premultipliedRgb = srcColor.rgb * srcAlpha + dstColor.rgb * dstColor.a * (1.0 - srcAlpha);
-    vec3 outLinearRgb = mix(
-        premultipliedRgb / max(alpha, 0.000001),
-        vec3(0.0),
-        step(alpha, 0.0)
-    );
+    premultipliedRgb /= max(alpha, 0.000001);
+
+    vec3 outLinearRgb = mix(preserveAlphaRgb, premultipliedRgb, brushAlphaConcentrationExtra.y);
+    float outAlpha = mix(dstColor.a, alpha, brushAlphaConcentrationExtra.y);
 
 #if cConvertSrcToLinearSrgb == 0
-    gl_FragColor = vec4(linearSrgbToSrgb(outLinearRgb), alpha);
+    gl_FragColor = vec4(linearSrgbToSrgb(outLinearRgb), outAlpha);
 #else
-    gl_FragColor = vec4(outLinearRgb, alpha);
+    gl_FragColor = vec4(outLinearRgb, outAlpha);
 #endif
 
 #endif
