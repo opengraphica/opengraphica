@@ -10,7 +10,6 @@ import { t, tm, rt } from '@/i18n';
 
 import canvasStore from '@/store/canvas';
 import editorStore from '@/store/editor';
-import { prepareStoredImageForArchival } from '@/store/image';
 import historyStore, { createHistoryReserveToken, historyReserveQueueFree, historyBlockInteractionUntilComplete } from '@/store/history';
 import preferencesStore from '@/store/preferences';
 import workingFileStore, { getSelectedLayers, getSelectedLayersLock, getLayerById } from '@/store/working-file';
@@ -152,12 +151,6 @@ export default class CanvasDeformBlurController extends BaseCanvasMovementContro
 
         appEmitter.off('editor.tool.delete', this.onDelete);
         appEmitter.off('editor.tool.selectAll', this.onSelectAll);
-
-        for (const layer of getSelectedLayers()) {
-            if (layer.type === 'raster') {
-                prepareStoredImageForArchival(layer.data.sourceUuid);
-            }
-        }
 
         // Tutorial Message
         if (!editorStore.state.tutorialFlags.deformBlurToolIntroduction) {

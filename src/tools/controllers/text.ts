@@ -1411,8 +1411,8 @@ export default class CanvasTextController extends BaseCanvasMovementController {
                             break findVerticalCursor;
                         }
                         for (const glyph of line.glyphs) {
-                            const top = Math.min(glyph.advanceOffset, glyph.advanceOffset + glyph.advance);
-                            const bottom = Math.max(glyph.advanceOffset, glyph.advanceOffset + glyph.advance);
+                            const top = line.lineStartOffset + Math.min(glyph.advanceOffset, glyph.advanceOffset + glyph.advance);
+                            const bottom = line.lineStartOffset + Math.max(glyph.advanceOffset, glyph.advanceOffset + glyph.advance);
                             if (layerTransformPoint.y >= top && layerTransformPoint.y <= bottom) {
                                 const glyphCharacterIndex = Math.round(
                                     ((layerTransformPoint.y - top) / (bottom - top))

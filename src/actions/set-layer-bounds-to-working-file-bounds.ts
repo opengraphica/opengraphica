@@ -2,7 +2,7 @@
 import { BaseAction } from './base';
 import { limitMaxDimension } from '@/lib/math';
 import canvasStore from '@/store/canvas';
-import { createStoredImage, prepareStoredImageForEditing, prepareStoredImageForArchival } from '@/store/image';
+import { createStoredImage, getStoredImageCanvas } from '@/store/image';
 import workingFileStore, { getLayerById, getCanvasRenderingContext2DSettings } from '@/store/working-file';
 import { ApplyLayerTransformAction } from './apply-layer-transform';
 import { UpdateLayerAction } from './update-layer';
@@ -32,7 +32,7 @@ export class SetLayerBoundsToWorkingFileBoundsAction extends BaseAction {
 
         const maxTextureSize = await (await useRenderer()).getMaxTextureSize();
 
-        const layerCanvas = await prepareStoredImageForEditing(layer.data.sourceUuid);
+        const layerCanvas = await getStoredImageCanvas(layer.data.sourceUuid);
         if (!layerCanvas) throw new Error('[src/actions/set-layer-bounds-to-working-file-bounds.ts] Unable to edit existing layer image.');
 
         const newWidth = workingFileStore.get('width');
@@ -51,8 +51,6 @@ export class SetLayerBoundsToWorkingFileBoundsAction extends BaseAction {
         workingCanvasCtx.transform(transform.a, transform.b, transform.c, transform.d, transform.e, transform.f);
         workingCanvasCtx.drawImage(layerCanvas, 0, 0);
         workingCanvasCtx.restore();
-
-        prepareStoredImageForArchival(layer.data.sourceUuid);
 
         this.updateLayerAction = new UpdateLayerAction({
             id: this.layerId,

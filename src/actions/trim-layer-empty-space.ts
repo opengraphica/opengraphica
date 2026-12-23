@@ -2,7 +2,7 @@
 import { BaseAction } from './base';
 
 import canvasStore from '@/store/canvas';
-import { createStoredImage, prepareStoredImageForEditing, prepareStoredImageForArchival } from '@/store/image';
+import { createStoredImage, getStoredImageCanvas } from '@/store/image';
 import { createStoredSvg, getStoredSvgDocument } from '@/store/svg';
 import { getLayerById, getCanvasRenderingContext2DSettings } from '@/store/working-file';
 
@@ -47,7 +47,7 @@ export class TrimLayerEmptySpaceAction extends BaseAction {
 
         if (layer.type === 'raster') {
 
-            const layerCanvas = await prepareStoredImageForEditing(layer.data.sourceUuid);
+            const layerCanvas = await getStoredImageCanvas(layer.data.sourceUuid);
             if (!layerCanvas) throw new Error('[src/actions/trim-layer-empty-space.ts] Unable to edit existing layer image.');
             const emptyBounds = getImageDataEmptyBounds(getImageDataFromCanvas(layerCanvas));
             const emptyCropBounds = findPointListBounds([
@@ -75,8 +75,6 @@ export class TrimLayerEmptySpaceAction extends BaseAction {
                 emptyBounds.left,
                 emptyBounds.top,
             );
-
-            prepareStoredImageForArchival(layer.data.sourceUuid);
 
             this.updateLayerAction = new UpdateLayerAction({
                 id: this.layerId,

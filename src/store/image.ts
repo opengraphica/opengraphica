@@ -216,64 +216,6 @@ export async function getStoredImageAsBitmap(
 }
 
 /**
- * Converts the stored image to an HTML canvas if it isn't one already and returns it. Prevents auto-conversion back to an Image object.
- * @param uuid - ID of the database entry for the image
- * @returns The canvas source of the image, or null if a problem occurred
- */
-export async function prepareStoredImageForEditing(uuid?: string): Promise<HTMLCanvasElement | null> {
-    const storedImage = imageUuidMap.get(uuid);
-    if (!storedImage) return null;
-    if (storedImage.transferCanvas == null) {
-        let transferBitmap: ImageBitmap | null = null;
-        if (!transferBitmap && storedImage.databaseUuid) {
-            const imageBlob = await imageDatabase.get<Blob>(storedImage.databaseUuid);
-            let width = 1;
-            let height = 1;
-            const imageBlobUrl = URL.createObjectURL(imageBlob);
-            await new Promise<void>((resolve) => {
-                const image = new Image();
-                image.src = imageBlobUrl;
-                image.onload = () => {
-                    width = image.width;
-                    height = image.height;
-                    resolve();
-                };
-                image.onerror = () => {
-                    resolve();
-                };
-            });
-            URL.revokeObjectURL(imageBlobUrl);
-            transferBitmap = await createImageBitmap(
-                await imageDatabase.get<Blob>(storedImage.databaseUuid),
-                0, 0, width, height, {
-                    imageOrientation: canvasStore.get('renderer') === '2d' ? 'none' : 'flipY',
-                    premultiplyAlpha: 'none',
-                },
-            );
-        }
-        if (!transferBitmap) return null;
-        try {
-            const canvas = await createCanvasFromImage(transferBitmap, { imageOrientation: 'flipY' });
-            storedImage.transferCanvas = canvas;
-        } catch (error) {
-            return null;
-        }
-    }
-    storedImage.lockedForEditing = true;
-    return storedImage.transferCanvas;
-}
-
-/**
- * Call when the image is no longer being edited, so it can eventually be archived back to a PNG.
- * @param uuid - ID of the database entry for the image
- */
-export async function prepareStoredImageForArchival(uuid?: string) {
-    const storedImage = imageUuidMap.get(uuid);
-    if (!storedImage) return;
-    storedImage.lockedForEditing = false;
-}
-
-/**
  * Replaces the rectangular portion of the stored image with the given pixels.
  * @param uuid - ID of the database entry for the image
  * @param pixels - Image data

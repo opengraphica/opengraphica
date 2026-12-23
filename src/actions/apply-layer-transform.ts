@@ -1,7 +1,7 @@
 
 import { BaseAction } from './base';
 import canvasStore from '@/store/canvas';
-import { createStoredImage, prepareStoredImageForEditing, prepareStoredImageForArchival } from '@/store/image';
+import { createStoredImage, getStoredImageCanvas } from '@/store/image';
 import { getLayerById, getCanvasRenderingContext2DSettings } from '@/store/working-file';
 import { updateWorkingFileLayer } from '@/store/data/working-file-database';
 import { getImageDataEmptyBounds, getImageDataFromCanvas, resizeImage } from '@/lib/image';
@@ -29,7 +29,7 @@ export class ApplyLayerTransformAction extends BaseAction {
         if (!layer) throw new Error('[src/actions/apply-layer-transform.ts] Layer with specified id not found.');
         if (layer.type !== 'raster') return;
 
-        const layerCanvas = await prepareStoredImageForEditing(layer.data.sourceUuid);
+        const layerCanvas = await getStoredImageCanvas(layer.data.sourceUuid);
         if (!layerCanvas) throw new Error('[src/actions/apply-layer-transform.ts] Unable to edit existing layer image.');
         const emptyBounds = getImageDataEmptyBounds(getImageDataFromCanvas(layerCanvas));
 
@@ -83,8 +83,6 @@ export class ApplyLayerTransformAction extends BaseAction {
             originalTextureWidth / textureWidth,
             originalTextureHeight / textureHeight,
         );
-
-        prepareStoredImageForArchival(layer.data.sourceUuid);
 
         this.updateLayerAction = new UpdateLayerAction({
             id: this.layerId,
