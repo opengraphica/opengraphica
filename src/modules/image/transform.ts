@@ -1,7 +1,7 @@
 import { t } from '@/i18n';
 
 import historyStore from '@/store/history';
-import { createStoredImage, getStoredImageCanvas } from '@/store/image';
+import { createStoredImage, getStoredImageCanvas, getStoredImagePixels } from '@/store/image';
 import { createStoredSvg, getStoredSvgDocument } from '@/store/svg';
 import workingFileStore, { getSelectedLayers, getSelectedLayersLock } from '@/store/working-file';
 
@@ -27,28 +27,16 @@ import type {
     WorkingFileGradientLayer, WorkingFileRasterSequenceLayer
 } from '@/types';
 
-function flipImageDataX(imageData: ImageData) {
-    const width = imageData.width;
-    const height = imageData.height;
+function flipImageDataX(oldPixels: Uint8Array | Float16Array, width: number, height: number) {
+    const newPixels = new (oldPixels instanceof Uint8Array ? Uint8Array : Float16Array)(oldPixels.length);
     for (let y = 0; y < height; y++) {
-        for (let x = 0; x < Math.floor(width / 2); x++) {
-            const leftIndex = (y * 4 * width) + (x * 4);
-            const rightIndex = (y * 4 * width) + ((width - x) * 4);
-            const tmpR = imageData.data[leftIndex];
-            const tmpG = imageData.data[leftIndex + 1];
-            const tmpB = imageData.data[leftIndex + 2];
-            const tmpA = imageData.data[leftIndex + 3];
-            imageData.data[leftIndex] = imageData.data[rightIndex];
-            imageData.data[leftIndex + 1] = imageData.data[rightIndex + 1];
-            imageData.data[leftIndex + 2] = imageData.data[rightIndex + 2];
-            imageData.data[leftIndex + 3] = imageData.data[rightIndex + 3];
-            imageData.data[rightIndex] = tmpR;
-            imageData.data[rightIndex + 1] = tmpG;
-            imageData.data[rightIndex + 2] = tmpB;
-            imageData.data[rightIndex + 3] = tmpA;
+        for (let x = 0; x < width; x++) {
+            const source = (y * width + x) * 4;
+            const target = (y * width + (width - 1 - x)) * 4;
+            newPixels.set(oldPixels.subarray(source, source + 4), target);
         }
     }
-    return imageData;
+    return { pixels: newPixels, width, height };
 }
 
 function flipGradientDataX(data: WorkingFileGradientLayer['data']): WorkingFileGradientLayer['data'] {
@@ -154,28 +142,17 @@ function flipVectorDataX(svgDocument: Document) {
     }
 }
 
-function flipImageDataY(imageData: ImageData) {
-    const width = imageData.width;
-    const height = imageData.height;
-    for (let x = 0; x < width; x++) {
-        for (let y = 0; y < Math.floor(height / 2); y++) {
-            const topIndex = (y * 4 * width) + (x * 4);
-            const bottomIndex = ((height - y) * 4 * width) + (x * 4);
-            const tmpR = imageData.data[topIndex];
-            const tmpG = imageData.data[topIndex + 1];
-            const tmpB = imageData.data[topIndex + 2];
-            const tmpA = imageData.data[topIndex + 3];
-            imageData.data[topIndex] = imageData.data[bottomIndex];
-            imageData.data[topIndex + 1] = imageData.data[bottomIndex + 1];
-            imageData.data[topIndex + 2] = imageData.data[bottomIndex + 2];
-            imageData.data[topIndex + 3] = imageData.data[bottomIndex + 3];
-            imageData.data[bottomIndex] = tmpR;
-            imageData.data[bottomIndex + 1] = tmpG;
-            imageData.data[bottomIndex + 2] = tmpB;
-            imageData.data[bottomIndex + 3] = tmpA;
-        }
+function flipImageDataY(oldPixels: Uint8Array | Float16Array, width: number, height: number) {
+    const newPixels = new (oldPixels instanceof Uint8Array ? Uint8Array : Float16Array)(oldPixels.length);
+    for (let y = 0; y < height; y++) {
+        const source = (height - 1 - y) * (width * 4);
+        const target = y * (width * 4);
+        newPixels.set(
+            oldPixels.subarray(source, source + (width * 4)),
+            target,
+        );
     }
-    return imageData;
+    return { pixels: newPixels, width, height };
 }
 
 function flipGradientDataY(data: WorkingFileGradientLayer['data']): WorkingFileGradientLayer['data'] {
@@ -281,21 +258,16 @@ function flipVectorDataY(svgDocument: Document) {
     }
 }
 
-function rotateImageData90Clockwise(imageData: ImageData) {
-    const width = imageData.width;
-    const height = imageData.height;
-    const rotatedData = new Uint8ClampedArray(imageData.data.length);
+function rotateImageData90Clockwise(oldPixels: Uint8Array | Float16Array, width: number, height: number) {
+    const rotatedPixels = new (oldPixels instanceof Uint8Array ? Uint8Array : Float16Array)(oldPixels.length);
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const srcIndex = (y * width + x) * 4;
             const dstIndex = (x * height + (height - 1 - y)) * 4;
-            rotatedData[dstIndex] = imageData.data[srcIndex];
-            rotatedData[dstIndex + 1] = imageData.data[srcIndex + 1];
-            rotatedData[dstIndex + 2] = imageData.data[srcIndex + 2];
-            rotatedData[dstIndex + 3] = imageData.data[srcIndex + 3];
+            rotatedPixels.set(oldPixels.subarray(srcIndex, srcIndex + 4), dstIndex);
         }
     }
-    return new ImageData(rotatedData, height, width);
+    return { pixels: rotatedPixels, width: height, height: width };
 }
 
 function rotateGradientData(data: WorkingFileGradientLayer['data'], rotateDegrees: number): WorkingFileGradientLayer['data'] {
@@ -418,21 +390,16 @@ function rotateVectorData(svgDocument: Document, rotateDegrees: number) {
     }
 }
 
-function rotateImageData90Counterclockwise(imageData: ImageData) {
-    const width = imageData.width;
-    const height = imageData.height;
-    const rotatedData = new Uint8ClampedArray(imageData.data.length);
+function rotateImageData90Counterclockwise(oldPixels: Uint8Array | Float16Array, width: number, height: number) {
+    const rotatedPixels = new (oldPixels instanceof Uint8Array ? Uint8Array : Float16Array)(oldPixels.length);
     for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
             const srcIndex = (y * width + x) * 4;
             const dstIndex = ((width - 1 - x) * height + y) * 4;
-            rotatedData[dstIndex] = imageData.data[srcIndex];
-            rotatedData[dstIndex + 1] = imageData.data[srcIndex + 1];
-            rotatedData[dstIndex + 2] = imageData.data[srcIndex + 2];
-            rotatedData[dstIndex + 3] = imageData.data[srcIndex + 3];
+            rotatedPixels.set(oldPixels.subarray(srcIndex, srcIndex + 4), dstIndex);
         }
     }
-    return new ImageData(rotatedData, height, width);
+    return { pixels: rotatedPixels, width: height, height: width };
 }
 
 function rotateTransform(oldTransform: DOMMatrix, layerWidth: number, layerHeight: number, rotateDegrees: number): DOMMatrix {
@@ -447,7 +414,7 @@ function rotateTransform(oldTransform: DOMMatrix, layerWidth: number, layerHeigh
 
 async function transformLayersGeneral(
     actionId: string,
-    imageDataModifier: (imageData: ImageData) => ImageData,
+    imageDataModifier: (pixels: Uint8Array | Float16Array, width: number, height: number) => { pixels: Uint8Array<ArrayBuffer> | Float16Array<ArrayBuffer>; width: number; height: number; },
     gradientModifier: (gradientData: WorkingFileGradientLayer['data']) => WorkingFileGradientLayer['data'],
     vectorModifier: (svgDocument: Document) => void,
     transformModifier: ((transform: DOMMatrix, layerWidth: number, layerHeight: number) => DOMMatrix) | undefined,
@@ -467,23 +434,23 @@ async function transformLayersGeneral(
         } else if (layer.type === 'group') {
             // NOOP
         } else if (layer.type === 'raster') {
-            const storedImage = await getStoredImageCanvas(layer.data.sourceUuid);
-            if (!storedImage) continue;
-            const oldWidth = storedImage.width;
-            const oldHeight = storedImage.height;
-            let imageData = getImageDataFromCanvas(storedImage);
-            imageData = imageDataModifier(imageData);
+            const storedImageData = getStoredImagePixels(layer.data.sourceUuid);
+            if (!storedImageData) continue;
+            const { pixels: oldPixels, width: oldWidth, height: oldHeight, pixelsAreFlippedY } = storedImageData;
+            const newImageData = imageDataModifier(oldPixels, oldWidth, oldHeight);
             const updateOptions: UpdateRasterLayerOptions = {
                 id: layer.id,
-                width: imageData.width,
-                height: imageData.height,
+                width: newImageData.width,
+                height: newImageData.height,
                 data: {
-                    sourceUuid: await createStoredImage(
-                        await createImageFromImageData(imageData),
-                    ),
+                    sourceUuid: await createStoredImage(newImageData.pixels, {
+                        width: newImageData.width,
+                        height: newImageData.height,
+                        flipY: pixelsAreFlippedY,
+                    }),
                 },
             };
-            if (imageData.width !== oldWidth || imageData.height !== oldHeight) {
+            if (newImageData.width !== oldWidth || newImageData.height !== oldHeight) {
                 const oldCenter = layer.transform.transformPoint(
                     new DOMPoint(oldWidth / 2, oldHeight / 2),
                 );
@@ -492,8 +459,8 @@ async function transformLayersGeneral(
                     layer.transform.b,
                     layer.transform.c,
                     layer.transform.d,
-                    oldCenter.x - layer.transform.a * imageData.width / 2 - layer.transform.c * imageData.height / 2,
-                    oldCenter.y - layer.transform.b * imageData.width / 2 - layer.transform.d * imageData.height / 2,
+                    oldCenter.x - layer.transform.a * newImageData.width / 2 - layer.transform.c * newImageData.height / 2,
+                    oldCenter.y - layer.transform.b * newImageData.width / 2 - layer.transform.d * newImageData.height / 2,
                 ]);
                 updateOptions.transform = transform;
             }
@@ -503,15 +470,17 @@ async function transformLayersGeneral(
             let newWidth = layer.width;
             let newHeight = layer.height;
             for (const [frameIndex, frame] of layer.data.sequence.entries()) {
-                const storedImage = await getStoredImageCanvas(frame.image.sourceUuid);
-                if (!storedImage) continue;
-                let imageData = getImageDataFromCanvas(storedImage);
-                imageData = imageDataModifier(imageData);
-                newWidth = imageData.width;
-                newHeight = imageData.height;
-                newSequence[frameIndex].image.sourceUuid = await createStoredImage(
-                    await createImageFromImageData(imageData),
-                );
+                const storedImageData = getStoredImagePixels(frame.image.sourceUuid);
+                if (!storedImageData) continue;
+                const { pixels: oldPixels, width: oldWidth, height: oldHeight, pixelsAreFlippedY } = storedImageData;
+                const newImageData = imageDataModifier(oldPixels, oldWidth, oldHeight);
+                newWidth = newImageData.width;
+                newHeight = newImageData.height;
+                newSequence[frameIndex].image.sourceUuid = await createStoredImage(newImageData.pixels, {
+                    width: newImageData.width,
+                    height: newImageData.height,
+                    flipY: pixelsAreFlippedY,
+                });
             }
             const updateOptions: UpdateRasterSequenceLayerOptions = {
                 id: layer.id,
